@@ -1,6 +1,22 @@
 # Highlights - Yakuda Connect
 
 
+### 🚀 v1.5.4 — 2026-11-29
+
+#### 🇩🇪 Deutsch
+
+* **Neu im Tools-Tab: QuestLHSync (Beta)** – richtet deine Lighthouse-Tracker und -Controller automatisch am Tracking deiner Brille aus. Die Kameras der Brille sehen die Basisstationen, an der Brille muss nichts befestigt werden.
+* **Einfach installieren:** Für WiVRn gibt es noch kein fertiges Paket, darum baut die App es mit einem Klick direkt aus dem Quellcode (neue Installationsart **Aus Quellcode bauen**, sichtbar im Terminal). Updates erkennt sie automatisch.
+* **Vorher wissen, ob es passt:** Vor der Installation zeigt ein Popup, was deine Brille braucht – Quest Pro/3/3S nur mit Root, Steam Frame ohne Root, Pico wird nicht unterstützt.
+
+#### 🇬🇧 English
+
+* **New in the Tools tab: QuestLHSync (beta)** – automatically aligns your lighthouse trackers and controllers to your headset's tracking. The headset's cameras see the base stations, nothing has to be mounted on the headset.
+* **Easy to install:** there is no ready-made package for WiVRn yet, so the app builds it straight from source in one click (new install method **Build from source**, visible in a terminal). It detects updates by itself.
+* **Know beforehand if it fits:** before installing, a popup shows what your headset needs – Quest Pro/3/3S only with root, Steam Frame without root, Pico is not supported.
+
+---
+
 ### 🚀 v1.5.3 — 2026-11-26
 
 #### 🇩🇪 Deutsch

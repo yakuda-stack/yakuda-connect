@@ -4,7 +4,7 @@
 
 [![Discord](https://img.shields.io/badge/Join_Our_Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/ShNKvvZu74)
 [![Ko-fi](https://img.shields.io/badge/Support_me_on_Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/yakuda_)
-[![Version](https://img.shields.io/badge/Version-v1.5.3-81a1c1?style=for-the-badge)](https://github.com/yakuda-stack/yakuda-connect/releases)
+[![Version](https://img.shields.io/badge/Version-v1.5.4-81a1c1?style=for-the-badge)](https://github.com/yakuda-stack/yakuda-connect/releases)
 
 `yakuda-connect` is a powerful configuration hub and dashboard for Linux VR. It eliminates the need for complex terminal commands, allowing you to manage, configure, and launch your WiVRn environment with a single click.
 
@@ -113,6 +113,7 @@ All screenshots: [assets/README.md](assets/README.md)
 * **Advanced Autostart Chain:** Launch multiple VR companion tools (such as WayVR, VRCX, OpenComposite, SlimeVR, or OSC tools) automatically in a custom sequence.
 * **VRChat launch options:** `--enable-avpro-in-proton` (and on AMD `--disable-amd-stutter-workaround`) stay on by default, but can now be turned off in the game's launch options.
 * **VRCX-0 in the Tools tab:** [VRCX-0](https://github.com/Map1en/VRCX-0), the Rust rewrite of VRCX (beta), can be installed as AppImage, from the AUR (`vrcx-0-bin`) or as RPM — always the newest release. **⇄ Replace VRCX** on its card installs VRCX-0 and removes VRCX in one go; your VRCX data stays and VRCX-0 imports it on first start.
+* **QuestLHSync in the Tools tab (beta):** [QuestLHSync](https://github.com/CreoleVR/QuestLHSync/tree/linux-support) aligns lighthouse trackers, controllers and base stations to your headset's own tracking (the headset's cameras see the base stations). There is no package for WiVRn yet, so the new install method **Build from source** clones the `linux-support` branch and builds it in a visible terminal (missing build packages are installed first); a newer commit shows up as an update. Needs native WiVRn (not the Flatpak) with SteamVR lighthouse support turned on and SteamVR installed. Headset: Quest Pro/3/3S only with root (Magisk), Steam Frame without root, Pico is not supported.
 * **Tools via Steam:** VRCFaceTracking and Baballonia can be installed through Steam. For VRCFaceTracking the app shows which beta (`avalonia`) to pick for the Linux version.
 * **Save launch options:** **💾 Save** in a game's settings stores your selection and writes it to Steam. If Steam is running, the app offers to close it first, because Steam would otherwise overwrite the change.
 * **✨ Optimize button (game popup, next to Play):** A few quick questions and the game is set up: for VRChat the cache size (avatars & worlds, default 30 GB — keep or change), launch options one by one with an explanation (only the recommendations are pre-ticked, not what you had on before), then a summary. For VRChat it also shows how to set the SteamVR launch option in Steam. On apply the picture fix runs automatically and the recommended Proton version is selected — installed first if it's missing.

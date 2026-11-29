@@ -25,6 +25,8 @@ from appimage_installer import AppImageInstallWorker
 import cargo_installer
 from cargo_installer import CargoInstallWorker
 from script_installer import ScriptInstallWorker
+import source_installer
+from source_installer import SourceInstallWorker
 from install_worker import InstallWorker, RemoveWorker, RpmInstallWorker
 from jsonio import read_json, update_json, write_json_atomic
 from translations import tr, get_language
@@ -129,11 +131,11 @@ class ToolsTabMixin:
         st = card.get("status") or {}
         installed = (st.get("appimage_installed") or st.get("pm_installed")
                      or st.get("flatpak_installed") or st.get("cargo_installed")
-                     or st.get("steam_installed"))
+                     or st.get("source_installed") or st.get("steam_installed"))
         if not installed:
             return "missing"
         if (st.get("appimage_has_update") or st.get("pm_has_update")
-                or st.get("cargo_has_update")):
+                or st.get("cargo_has_update") or st.get("source_has_update")):
             return "update"
         return "installed"
 
@@ -239,6 +241,9 @@ class ToolsTabMixin:
         cargo_inst    = status.get("cargo_installed", False)
         cargo_ver     = status.get("cargo_version", "")
         cargo_upd     = status.get("cargo_has_update", False)
+        source_inst   = status.get("source_installed", False)
+        source_ver    = status.get("source_version", "")
+        source_upd    = status.get("source_has_update", False)
         script_inst   = status.get("script_installed", False)
         steam_inst    = status.get("steam_installed", False)
         config_ok     = status.get("config_present", False)
@@ -252,7 +257,8 @@ class ToolsTabMixin:
         # Dropdown nur zeigen, wenn Auswahl besteht UND noch installiert/aktualisiert werden kann
         show_combo = (combo is not None and len(methods) >= 2
                       and not appimage_inst and not pm_inst and not flatpak_inst
-                      and not cargo_inst and not script_inst and not steam_inst)
+                      and not cargo_inst and not source_inst and not script_inst
+                      and not steam_inst)
         if combo is not None:
             combo.setVisible(show_combo)
 
@@ -277,6 +283,21 @@ class ToolsTabMixin:
             st.setStyleSheet("color: #a3be8c; font-size: 12px; font-weight: bold;")
             card["cmd_widget"].setVisible(True)
             if cargo_upd:
+                card["lbl_update"].setText(tr("tools_update"))
+                btn.setText(tr("tools_update_btn"))
+            else:
+                card["lbl_update"].setText("")
+                btn.setText(tr("tools_delete"))
+            btn.setEnabled(True)
+
+        elif source_inst:
+            # Wie Cargo: eigener Tool-Ordner, Loeschen ohne sudo; neuer
+            # Commit im Branch -> Update (baut neu).
+            card["lbl_version"].setText(source_ver)
+            st.setText(tr("tools_source_ok"))
+            st.setStyleSheet("color: #a3be8c; font-size: 12px; font-weight: bold;")
+            card["cmd_widget"].setVisible(True)
+            if source_upd:
                 card["lbl_update"].setText(tr("tools_update"))
                 btn.setText(tr("tools_update_btn"))
             else:
@@ -417,7 +438,8 @@ class ToolsTabMixin:
         card["methods"] = methods
         labels = {"appimage": "AppImage", "yay": "yay", "paru": "paru", "shelly": "Shelly",
                   "flatpak": "Flatpak", "rpm": "RPM (dnf)", "cargo": "Cargo",
-                  "script": tr("tools_method_script"), "steam": "Steam"}
+                  "script": tr("tools_method_script"), "source": tr("tools_method_source"),
+                  "steam": "Steam"}
         combo.blockSignals(True)
         combo.clear()
         for mthd in methods:
@@ -450,6 +472,8 @@ class ToolsTabMixin:
         if status.get("appimage_installed") and not status.get("appimage_has_update"):
             self.delete_tool(key)
         elif status.get("cargo_installed") and not status.get("cargo_has_update"):
+            self.delete_tool(key)
+        elif status.get("source_installed") and not status.get("source_has_update"):
             self.delete_tool(key)
         elif status.get("script_installed"):
             self.remove_tool_script(key)
@@ -511,11 +535,14 @@ class ToolsTabMixin:
             return
 
         updating = bool((status.get("appimage_installed") and status.get("appimage_has_update"))
-                        or (status.get("cargo_installed") and status.get("cargo_has_update")))
+                        or (status.get("cargo_installed") and status.get("cargo_has_update"))
+                        or (status.get("source_installed") and status.get("source_has_update")))
         if status.get("cargo_installed"):
             # Update eines Cargo-Tools laeuft immer ueber Cargo — egal, was im
             # (dann ausgeblendeten) Dropdown steht.
             method = "cargo"
+        elif status.get("source_installed"):
+            method = "source"
 
         # AppImage, aber Config-Ordner schon vorhanden -> vorher warnen (Konflikte vermeiden)
         if method == "appimage" and status.get("config_present") and not status.get("appimage_installed"):
@@ -530,6 +557,10 @@ class ToolsTabMixin:
             if reply != QMessageBox.Yes:
                 self._render_tool_card(key, status)
                 return
+
+        if not updating and not self._confirm_install_notice(tool):
+            self._render_tool_card(key, status)
+            return
 
         if method == "steam":
             if self._confirm_steam_beta(tool):
@@ -565,6 +596,17 @@ class ToolsTabMixin:
             # Sichtbares Terminal: Compiler/Rust nachinstallieren, bauen,
             # verlinken. Bei Fehlern bleibt das Fenster offen.
             self.tool_worker = CargoInstallWorker(tool, lang=get_language())
+            self.tool_worker.status_signal.connect(
+                lambda msg, k=key: self._set_tool_status(k, msg)
+            )
+            self.tool_worker.finished_signal.connect(
+                lambda success, k=key: self.on_tool_installed(k, success)
+            )
+            self.tool_worker.start()
+        elif method == "source":
+            # Wie Cargo: sichtbares Terminal, Build-Pakete nachinstallieren,
+            # klonen, bauen, verlinken.
+            self.tool_worker = SourceInstallWorker(tool, lang=get_language())
             self.tool_worker.status_signal.connect(
                 lambda msg, k=key: self._set_tool_status(k, msg)
             )
@@ -624,6 +666,8 @@ class ToolsTabMixin:
         try:
             if (card.get("status") or {}).get("cargo_installed"):
                 cargo_installer.uninstall(tool)
+            elif (card.get("status") or {}).get("source_installed"):
+                source_installer.uninstall(tool)
             else:
                 appimg.uninstall(tool)
         except Exception as e:
@@ -733,7 +777,7 @@ class ToolsTabMixin:
         status = status or {}
         return any(status.get(k) for k in (
             "appimage_installed", "pm_installed", "flatpak_installed",
-            "cargo_installed", "script_installed", "steam_installed"))
+            "cargo_installed", "source_installed", "script_installed", "steam_installed"))
 
     def _update_replace_buttons(self):
         """Ersetzen-Knopf nur zeigen, wenn das alte Tool installiert ist."""
@@ -867,6 +911,21 @@ class ToolsTabMixin:
         box.exec()
         return box.clickedButton() is btn_open
 
+    def _confirm_install_notice(self, tool):
+        """Rueckfrage vor der ersten Installation, wenn tools.json einen
+        install_notice hat (z. B. QuestLHSync: welche Brille Root braucht)."""
+        text = programs.tool_text(tool, "install_notice", get_language())
+        if not text:
+            return True
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Warning)
+        box.setWindowTitle(tool.get("name", ""))
+        box.setText(text)
+        btn_install = box.addButton(tr("tools_install_btn"), QMessageBox.AcceptRole)
+        box.addButton(tr("cancel"), QMessageBox.RejectRole)
+        box.exec()
+        return box.clickedButton() is btn_install
+
     def fetch_tool_icon(self, key, manual=False):
         """Icon in die Warteschlange legen und laden."""
         self._icon_queue.append((key, manual))
@@ -933,6 +992,9 @@ class ToolsTabMixin:
                     and os.path.exists(cargo_installer.log_path(tool)):
                 # Der Nutzer soll wissen, wo er nachlesen kann.
                 msg += " — " + cargo_installer.log_path(tool).replace(os.path.expanduser("~"), "~", 1)
+            elif "source" in appimg.supported_methods(tool) \
+                    and os.path.exists(source_installer.log_path(tool)):
+                msg += " — " + source_installer.log_path(tool).replace(os.path.expanduser("~"), "~", 1)
             card["lbl_status"].setText(msg)
             card["lbl_status"].setStyleSheet("color: #bf616a; font-size: 12px;")
             card["btn_install"].setText(tr("tools_retry"))

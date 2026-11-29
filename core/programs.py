@@ -14,7 +14,7 @@ Felder:
 
 Installationsmethoden (distro-abhängig automatisch gefiltert):
   install_methods : Liste erlaubter Methoden, Teilmenge von
-                    {"appimage", "aur", "flatpak", "rpm", "cargo", "script", "steam"}. Fehlt das Feld, wird aus
+                    {"appimage", "aur", "flatpak", "rpm", "cargo", "script", "source", "steam"}. Fehlt das Feld, wird aus
                     install_type/Feldern abgeleitet.
                       * "aur"     -> nur auf Arch-Distros, wenn yay oder paru da ist
                       * "appimage"-> überall, wenn github_repo/appimage_url gesetzt
@@ -25,6 +25,11 @@ Installationsmethoden (distro-abhängig automatisch gefiltert):
                       * "script"  -> überall mit curl; führt das offizielle
                                      'curl -fsSL <script_url> | bash' des Projekts
                                      im Terminal aus (core/script_installer.py)
+                      * "source"  -> überall; klont source_git und baut mit
+                                     source_build nach
+                                     ~/.config/yakuda-connect/tools/source/<key>/
+                                     (Build-Pakete werden bei Bedarf nachinstalliert,
+                                     core/source_installer.py)
                     Sind mehrere Methoden verfügbar, zeigt die Karte ein
                     Dropdown. Vorauswahl: AppImage; sonst yay; sonst die erste.
   github_repo      : "owner/repo" -> neueste passende Release wird automatisch geholt
@@ -43,6 +48,12 @@ Installationsmethoden (distro-abhängig automatisch gefiltert):
   steam_beta       : Beta-Zweig, den man in Steam auswählen muss — vor dem
                      Installieren erscheint dazu ein Hinweis mit Bild
   script_url       : Roh-URL des install.sh für "script"
+  source_git       : Git-URL für "source"
+  source_branch    : Branch für "source" (Standard: Standard-Branch des Repos)
+  source_build     : Shell-Befehl, der im Quellordner baut
+  source_bin       : gebaute Datei, relativ zum Quellordner
+  source_sys_deps  : {"arch": [...], "fedora": [...], "debian": [...], "suse": [...]}
+                     Build-Pakete (geprüft über "provides")
   script_uninstall_args : Argumente zum Entfernen per Skript (Standard: "uninstall")
   config_dirs      : Ordnernamen in ~/.config zur Erkennung/zum Löschen
   icon_url         : Icon (GitHub blob- oder raw-URL)
@@ -61,6 +72,16 @@ Installationsmethoden (distro-abhängig automatisch gefiltert):
                      „⇄ <Name> ersetzen“: installiert dieses Tool (falls noetig)
                      und entfernt danach das alte — dessen Daten/Config bleiben.
   replace_note / replace_note_eng / replace_note_fr : Zusatz im Ersetzen-Popup.
+  app_version      : Ab welcher yakuda-connect-Version das Tool in der Liste
+                     erscheint (z. B. "1.5.4"). Aeltere Apps blenden den Eintrag
+                     aus — gedacht fuer Tools, die eine neue Installationsart
+                     oder neue Felder brauchen, die eine alte App nicht kennt.
+                     Fehlt das Feld oder ist es nicht lesbar: immer sichtbar.
+                     "Appversion" wird ebenfalls gelesen; " 1.0.0" und "v1.0.0"
+                     sind erlaubt.
+  install_notice / install_notice_eng / install_notice_fr : Rueckfrage-Popup vor
+                     der ersten Installation (Installieren / Abbrechen), z. B.
+                     QuestLHSync: welche Brille Root braucht. Nicht bei Updates.
   note / note_eng / note_fr : Optionaler Hinweis (klein, kursiv, gelb) unter der
                      Beschreibung — z. B. Installations-Hinweise für Nutzer,
                      denen keine Methode zur Verfügung steht (kein AppImage
@@ -80,6 +101,7 @@ import os
 
 import paths
 from logging_setup import get_logger
+from version import version_tuple
 
 log = get_logger("programs")
 
@@ -374,13 +396,46 @@ def _merge_tools(base, extra):
     return out
 
 
+def min_app_version(tool):
+    """Feld app_version (bzw. "Appversion") eines Tools, sonst ''."""
+    return str(tool.get("app_version") or tool.get("Appversion") or "").strip()
+
+
+def supported_by_app(tool, app_version=None):
+    """Darf diese App-Version das Tool anzeigen?
+
+    Ohne lesbares app_version-Feld immer True — lieber ein Tool zu viel
+    zeigen als eines verlieren, nur weil jemand die Zahl vertippt hat.
+    """
+    need = version_tuple(min_app_version(tool)) if min_app_version(tool) else None
+    if need is None:
+        return True
+    have = version_tuple(app_version)
+    return have is None or need <= have
+
+
+def _filter_for_app(entries):
+    kept = []
+    for tool in entries:
+        if isinstance(tool, dict) and not supported_by_app(tool):
+            log.info("Tool '%s' ausgeblendet: braucht yakuda-connect %s",
+                     tool.get("key"), min_app_version(tool))
+            continue
+        kept.append(tool)
+    return kept
+
+
 def load_tools_config():
-    """Liest die mitgelieferte tools.json und ergaenzt sie um die Nutzerkopie."""
+    """Liest die mitgelieferte tools.json und ergaenzt sie um die Nutzerkopie.
+
+    Danach fallen Eintraege weg, die eine neuere App-Version brauchen
+    (app_version) — auch aus der Nutzerkopie, die ein Downgrade ueberlebt.
+    """
     bundled = _read_tools_json(TOOLS_JSON_BUNDLED)
     user    = _read_tools_json(TOOLS_JSON_USER)
     apps = _merge_tools(bundled.get("apps", []) or [], user.get("apps", []) or [])
     osc  = _merge_tools(bundled.get("osc", [])  or [], user.get("osc", [])  or [])
-    return apps, osc
+    return _filter_for_app(apps), _filter_for_app(osc)
 
 
 TOOLS_APPS, TOOLS_OSC = load_tools_config()

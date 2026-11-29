@@ -575,6 +575,11 @@ def detect_install_methods(tool):
         import script_installer
         if script_installer.available(tool):
             methods.append("script")
+    if "source" in supported:
+        # Aus dem Quellcode bauen (core/source_installer.py), distro-unabhaengig.
+        import source_installer
+        if source_installer.available(tool):
+            methods.append("source")
     if "steam" in supported and tool.get("steam_appid"):
         import steam_tools
         if steam_tools.available():
@@ -866,6 +871,7 @@ def compute_status(tool):
         "pm_installed": False, "pm_helper": "", "pm_version": "", "pm_has_update": False,
         "flatpak_installed": False, "flatpak_version": "",
         "cargo_installed": False, "cargo_version": "", "cargo_has_update": False,
+        "source_installed": False, "source_version": "", "source_has_update": False,
         "config_present": False,
     }
     supported = supported_methods(tool)
@@ -912,6 +918,14 @@ def compute_status(tool):
         import script_installer
         st["script_installed"] = script_installer.local_status(tool)[0]
 
+    if "source" in supported:
+        import source_installer
+        inst, ver = source_installer.local_status(tool)
+        st["source_installed"] = inst
+        st["source_version"] = ver
+        if inst:
+            st["source_has_update"] = source_installer.update_available(tool)
+
     if "steam" in supported and tool.get("steam_appid"):
         import steam_tools
         st["steam_installed"] = steam_tools.is_installed(tool["steam_appid"])
@@ -942,6 +956,10 @@ def installed_locally(tool):
     if "script" in supported:
         import script_installer
         if script_installer.local_status(tool)[0]:
+            return True
+    if "source" in supported:
+        import source_installer
+        if source_installer.local_status(tool)[0]:
             return True
     if "aur" in supported and tool.get("pkg"):
         helpers = available_aur_helpers()

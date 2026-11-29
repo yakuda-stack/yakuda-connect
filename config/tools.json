@@ -1,7 +1,7 @@
 {
   "info": {
-    "version": "1.3.4",
-    "last_updated": "2026-11-26"
+    "version": "1.3.5",
+    "last_updated": "2026-11-29"
   },
   "_comment": "Werkzeugliste des Tools-Tabs. Feldbedeutung siehe Kopf von core/programs.py. Eigene Eintraege gehoeren NICHT hier hinein, sondern in die Nutzerkopie unter ~/.config/yakuda-connect/config/tools.json — die wird zusaetzlich eingelesen und ueberlebt jedes App-Update.",
   "apps": [
@@ -230,6 +230,62 @@
       "note": "Braucht eine laufende Monado-basierte Runtime (WiVRn oder Monado). Debian/Ubuntu: .deb aus dem GitHub-Release, NixOS:  nix run github:99oblivius/spacecal-for-monado",
       "note_eng": "Requires a running Monado-based runtime (WiVRn or Monado). Debian/Ubuntu: .deb from the GitHub release, NixOS:  nix run github:99oblivius/spacecal-for-monado",
       "note_fr": "Nécessite un runtime basé sur Monado en cours d'exécution (WiVRn ou Monado). Debian/Ubuntu : .deb depuis la release GitHub, NixOS :  nix run github:99oblivius/spacecal-for-monado"
+    },
+    {
+      "key": "questlhsync",
+      "name": "QuestLHSync (Beta)",
+      "pkg": "questlhsync",
+      "app_version": "1.5.4",
+      "category": "tracking",
+      "desc": "Richtet Lighthouse-Tracker, -Controller und Basisstationen am eigenen Tracking der Brille aus: Die Kameras der Brille sehen die Laserblitze der Basisstationen, an der Brille muss nichts befestigt werden. Linux-Version für WiVRn/Monado (Beta).",
+      "desc_eng": "Aligns lighthouse trackers, controllers and base stations to the headset's own tracking: the headset's cameras see the base stations' laser flashes, nothing has to be mounted on the headset. Linux version for WiVRn/Monado (beta).",
+      "desc_fr": "Aligne les trackers, manettes et stations de base Lighthouse sur le suivi du casque : les caméras du casque voient les flashs laser des stations de base, rien n'est à fixer sur le casque. Version Linux pour WiVRn/Monado (bêta).",
+      "start_cmd": "questlhsync-xr",
+      "link": "https://github.com/CreoleVR/QuestLHSync/tree/linux-support",
+      "install_methods": [
+        "source"
+      ],
+      "source_git": "https://github.com/CreoleVR/QuestLHSync.git",
+      "source_branch": "linux-support",
+      "source_build": "mkdir -p out && g++ -O2 -std=c++17 -pthread -Ithird_party -Ithird_party/openxr -Ithird_party/stb $(pkg-config --cflags sdl2) src/xr/xr_main.cpp src/driver/sync.cpp src/driver/net.cpp $(pkg-config --libs sdl2) -ldl -o out/questlhsync-xr",
+      "source_bin": "out/questlhsync-xr",
+      "source_sys_deps": {
+        "arch": [
+          "gcc",
+          "pkgconf",
+          "git",
+          "sdl2",
+          "openxr"
+        ],
+        "fedora": [
+          "gcc-c++",
+          "pkgconf-pkg-config",
+          "git",
+          "SDL2-devel",
+          "openxr-devel"
+        ],
+        "debian": [
+          "g++",
+          "pkg-config",
+          "git",
+          "libsdl2-dev",
+          "libopenxr-dev"
+        ],
+        "suse": [
+          "gcc-c++",
+          "pkg-config",
+          "git",
+          "SDL2-devel",
+          "openxr-devel"
+        ]
+      },
+      "icon_url": "https://raw.githubusercontent.com/CreoleVR/QuestLHSync/linux-support/frame/installer/io.github.CreoleVR.QuestLHSync.Installer.svg",
+      "install_notice": "Bevor du QuestLHSync installierst – das braucht deine VR-Brille:\n\n• Quest Pro / Quest 3 / Quest 3S: nur mit Root (Magisk). Root gibt es nur über einen Exploit auf älterer Firmware, auf aktueller Firmware geht es meist nicht. Rooten auf eigenes Risiko.\n• Steam Frame: kein Root nötig, das Brillen-Modul installiert sich als normaler Benutzer.\n• Pico: wird nicht unterstützt, dafür gibt es kein Brillen-Modul.\n\nAußerdem nötig: Lighthouse-Basisstationen (1.0 oder 2.0), mindestens ein eingeschaltetes Lighthouse-Gerät (Tracker oder Index-Controller), natives WiVRn (nicht als Flatpak) mit eingeschalteter SteamVR-Lighthouse-Unterstützung und installiertes SteamVR.\n\nJetzt installieren?",
+      "install_notice_eng": "Before you install QuestLHSync – what your VR headset needs:\n\n• Quest Pro / Quest 3 / Quest 3S: root only (Magisk). Root is only possible through an exploit on older firmware; on current firmware it usually isn't. Rooting is at your own risk.\n• Steam Frame: no root needed, the headset module installs as a normal user.\n• Pico: not supported, there is no headset module for it.\n\nAlso needed: lighthouse base stations (1.0 or 2.0), at least one lighthouse device switched on (tracker or Index controller), native WiVRn (not the Flatpak) with SteamVR lighthouse support turned on, and SteamVR installed.\n\nInstall now?",
+      "install_notice_fr": "Avant d'installer QuestLHSync – ce dont ton casque VR a besoin :\n\n• Quest Pro / Quest 3 / Quest 3S : uniquement avec root (Magisk). Le root n'est possible que via un exploit sur un ancien firmware ; sur le firmware actuel, ce n'est généralement pas possible. Le root se fait à tes risques.\n• Steam Frame : pas besoin de root, le module du casque s'installe en tant qu'utilisateur normal.\n• Pico : non pris en charge, il n'existe pas de module pour ce casque.\n\nÉgalement nécessaire : des stations de base Lighthouse (1.0 ou 2.0), au moins un appareil Lighthouse allumé (tracker ou manette Index), WiVRn natif (pas le Flatpak) avec la prise en charge Lighthouse de SteamVR activée, et SteamVR installé.\n\nInstaller maintenant ?",
+      "note": "Brille: Quest Pro/3/3S nur mit Root (Magisk, meist nur auf älterer Firmware möglich), Steam Frame ohne Root, Pico wird nicht unterstützt. Das Brillen-Modul kommt auf die Brille selbst (siehe Webseite). PC: WiVRn nativ (nicht als Flatpak) mit eingeschalteter SteamVR-Lighthouse-Unterstützung (Dashboard), SteamVR muss installiert sein. Reihenfolge: Lighthouse-Geräte einschalten → App starten → Brille verbinden. SpaceCal dabei nicht gleichzeitig nutzen.",
+      "note_eng": "Headset: Quest Pro/3/3S only with root (Magisk, usually only possible on older firmware), Steam Frame without root, Pico is not supported. The headset module goes on the headset itself (see website). PC: native WiVRn (not the Flatpak) with SteamVR lighthouse support turned on (Dashboard), SteamVR must be installed. Order: turn on lighthouse devices → start the app → connect the headset. Don't use SpaceCal at the same time.",
+      "note_fr": "Casque : Quest Pro/3/3S uniquement avec root (Magisk, généralement possible seulement sur un ancien firmware), Steam Frame sans root, Pico n'est pas pris en charge. Le module du casque s'installe sur le casque lui-même (voir le site). PC : WiVRn natif (pas le Flatpak) avec la prise en charge Lighthouse de SteamVR activée (Dashboard), SteamVR doit être installé. Ordre : allumer les appareils Lighthouse → lancer l'application → connecter le casque. Ne pas utiliser SpaceCal en même temps."
     },
     {
       "key": "obah",

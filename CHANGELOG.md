@@ -1,6 +1,24 @@
 # Changelog - Yakuda Connect
 
 
+### 🚀 v1.5.4 — 2026-11-29
+
+#### 🇩🇪 Deutsch
+
+* **Neu im Tools-Tab: QuestLHSync (Beta)**, Linux-Version für WiVRn/Monado aus dem Branch `linux-support` ([CreoleVR/QuestLHSync](https://github.com/CreoleVR/QuestLHSync/tree/linux-support)). Richtet Lighthouse-Tracker, -Controller und Basisstationen am eigenen Tracking der Brille aus: Die Kameras der Brille sehen die Laserblitze der Basisstationen. Kategorie „Tracking & Kalibrierung“ neben SpaceCal (`config/tools.json` 1.3.5).
+* **Neue Installationsart „Aus Quellcode bauen“** (`core/source_installer.py`), für Projekte ohne fertiges Paket. Die App schreibt `~/.config/yakuda-connect/tools/source/<key>/install.sh` und startet es im Terminal: fehlende Build-Pakete installieren (geprüft über „provides“: `pacman -T`, `rpm -q --whatprovides`, `dpkg -s`), Branch flach klonen, bauen, Datei nach `bin/` kopieren, Link in `~/.local/bin`, Quellordner wieder löschen. Die Karte zeigt Branch und Commit, ein neuerer Commit erscheint als Update. Neue Felder `source_git`, `source_branch`, `source_build`, `source_bin`, `source_sys_deps`.
+* **Neu: Rückfrage vor der ersten Installation** über das Feld `install_notice` in `tools.json` (Installieren / Abbrechen, nicht bei Updates, `_confirm_install_notice` in `core/tabs/tools_mixin.py`). Bei QuestLHSync steht dort, welche Brille Root braucht: Quest Pro/3/3S nur mit Root (Magisk), Steam Frame ohne Root, Pico nicht unterstützt.
+* **Neues Feld `app_version` in `tools.json`:** ab welcher App-Version ein Tool in der Liste erscheint. Ältere Versionen blenden den Eintrag aus (auch in der eigenen Nutzerkopie), damit ein Tool mit neuer Installationsart dort keine Fehler auslöst. Fehlt das Feld, ist das Tool immer sichtbar. QuestLHSync hat `1.5.4` (`supported_by_app` in `core/programs.py`).
+* Tests: neu `test_source_installer.py` und `test_tools_app_version.py`.
+
+#### 🇬🇧 English
+
+* **New in the Tools tab: QuestLHSync (beta)**, the Linux version for WiVRn/Monado from the `linux-support` branch ([CreoleVR/QuestLHSync](https://github.com/CreoleVR/QuestLHSync/tree/linux-support)). Aligns lighthouse trackers, controllers and base stations to the headset's own tracking: the headset's cameras see the base stations' laser flashes. Category "Tracking & calibration" next to SpaceCal (`config/tools.json` 1.3.5).
+* **New install method "Build from source"** (`core/source_installer.py`), for projects without a ready-made package. The app writes `~/.config/yakuda-connect/tools/source/<key>/install.sh` and runs it in a terminal: install missing build packages (checked via provides: `pacman -T`, `rpm -q --whatprovides`, `dpkg -s`), shallow-clone the branch, build, copy the file to `bin/`, link in `~/.local/bin`, delete the source folder again. The card shows branch and commit, a newer commit shows up as an update. New fields `source_git`, `source_branch`, `source_build`, `source_bin`, `source_sys_deps`.
+* **New: confirmation before the first install** via the `install_notice` field in `tools.json` (Install / Cancel, not on updates, `_confirm_install_notice` in `core/tabs/tools_mixin.py`). For QuestLHSync it says which headset needs root: Quest Pro/3/3S only with root (Magisk), Steam Frame without root, Pico not supported.
+* **New field `app_version` in `tools.json`:** from which app version a tool shows up in the list. Older versions hide the entry (also in your own user copy), so a tool with a new install method can't cause errors there. Without the field the tool is always shown. QuestLHSync has `1.5.4` (`supported_by_app` in `core/programs.py`).
+* Tests: new `test_source_installer.py` and `test_tools_app_version.py`.
+
 ### 🚀 v1.5.3 — 2026-11-26
 
 #### 🇩🇪 Deutsch
