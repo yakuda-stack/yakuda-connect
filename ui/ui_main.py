@@ -6,7 +6,8 @@ from PySide6.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout, QListWidget,
                                QComboBox, QLineEdit, QGroupBox, QFormLayout,
                                QTextEdit, QFrame, QGridLayout,
                                QTabWidget, QToolButton, QPlainTextEdit,
-                               QScrollArea, QSizePolicy, QApplication, QTabBar)
+                               QScrollArea, QSizePolicy, QApplication, QTabBar,
+                               QSlider)
 from PySide6.QtCore import Qt, QPropertyAnimation, Property, QRectF, QSize
 from PySide6.QtGui import QPainter, QColor
 
@@ -511,11 +512,7 @@ class Ui_MainWindow:
 
     def set_welcome_open(self, is_open):
         """Willkommenstext auf-/zuklappen (Pfeil folgt)."""
-        self.btn_welcome_toggle.blockSignals(True)
-        self.btn_welcome_toggle.setChecked(bool(is_open))
-        self.btn_welcome_toggle.blockSignals(False)
-        self.btn_welcome_toggle.setArrowType(Qt.DownArrow if is_open else Qt.RightArrow)
-        self.txt_free_info.setVisible(bool(is_open))
+        self.btn_welcome_toggle.set_open(is_open, save=False)
 
     def set_server_timer_state(self, enabled, seconds):
         """Knopf "Timer Server Check": leuchtet bei AN und zeigt den Abstand."""
@@ -572,12 +569,12 @@ class Ui_MainWindow:
         self.pkg_group.setTitle(tr("install_deps_title"))
         self.btn_install.setText(tr("install_btn"))
         self.btn_update.setText(tr("update_btn"))
-        self.info_group.setTitle(tr_amp("install_hints_title"))
         self.btn_welcome_toggle.setText(tr("welcome_title"))
         self.btn_welcome_toggle.setToolTip(tr("welcome_toggle_tip"))
         if hasattr(self, "lbl_aur_help"):
             self.aur_help_header.setText(tr("install_aur_help_title"))
-            self.lbl_aur_help.setText(tr("install_aur_help"))
+            from ui.install_help import help_html
+            self.lbl_aur_help.setText(help_html(tr("install_aur_help")))
 
         # --- Dashboard-Tab ---
         self.server_group.setTitle(tr("dashboard_server"))
@@ -590,7 +587,12 @@ class Ui_MainWindow:
         self.tracking_group.setTitle(tr_amp("dashboard_tracking"))
         self.check_usb_autoconnect.setText(tr("streaming_usb_autoconnect"))
         self.check_usb_autoconnect.setToolTip(tr("streaming_usb_autoconnect_tip"))
-        self.chk_steamvr_tracker.setText(tr("dashboard_steam"))
+        self.chk_steamvr_tracker.setText(tr("dashboard_steamvr_lh"))
+        self.chk_lh_clamp.setText(tr("dashboard_lh_clamp"))
+        self.lbl_lh_extrapolation.setText(tr("dashboard_lh_extrapolation"))
+        self.lbl_lh_deadzone.setText(tr("dashboard_lh_deadzone"))
+        self.lbl_lh_restart.setText("⚠ " + tr("dashboard_wivrn_restart_hint"))
+        self.btn_lh_restart.setText(tr("dashboard_wivrn_restart"))
         self.btn_openxr_shortcut.setText(tr_amp("dashboard_openxr_btn"))
         self.btn_openxr_shortcut.setToolTip(tr("dashboard_openxr_btn_tip"))
         if hasattr(self, "btn_vrcvideocacher"):
@@ -798,6 +800,109 @@ class Ui_MainWindow:
                 card["btn_start"].setText(tr("tools_start_btn"))
                 card["btn_start"].setToolTip(tr("tools_start_tip"))
 
+    def _build_lh_rows(self, tracking_layout):
+        """SteamVR-Lighthouse: Begrenzen, Schieberegler, Neustart-Hinweis
+        (wie in der Rust-Version, Werte in WiVRns config.json)."""
+        self.lh_clamp_row = QWidget()
+        clamp = QHBoxLayout(self.lh_clamp_row)
+        clamp.setContentsMargins(24, 0, 0, 0)
+        clamp.setSpacing(6)
+        self.chk_lh_clamp = QCheckBox(tr("dashboard_lh_clamp"))
+        clamp.addWidget(self.chk_lh_clamp)
+        clamp.addWidget(self._info_button(lambda: tr("dashboard_lh_clamp_hint")))
+        clamp.addStretch()
+        tracking_layout.addWidget(self.lh_clamp_row)
+
+        self.lh_extrapolation_row = QWidget()
+        extra = QHBoxLayout(self.lh_extrapolation_row)
+        extra.setContentsMargins(48, 0, 0, 0)
+        extra.setSpacing(8)
+        self.lbl_lh_extrapolation = QLabel(tr("dashboard_lh_extrapolation"))
+        self.lbl_lh_extrapolation.setStyleSheet("color:#d8dee9;")
+        extra.addWidget(self.lbl_lh_extrapolation)
+        self.slider_lh_extrapolation = QSlider(Qt.Horizontal)
+        self.slider_lh_extrapolation.setRange(0, 100)
+        self.slider_lh_extrapolation.setSingleStep(1)
+        self.slider_lh_extrapolation.setPageStep(10)
+        self.slider_lh_extrapolation.setFixedWidth(220)
+        extra.addWidget(self.slider_lh_extrapolation)
+        self.lbl_lh_extrapolation_value = QLabel("50 ms")
+        self.lbl_lh_extrapolation_value.setMinimumWidth(50)
+        self.lbl_lh_extrapolation_value.setStyleSheet("color:#d8dee9;")
+        extra.addWidget(self.lbl_lh_extrapolation_value)
+        self.btn_lh_extrapolation_reset = QPushButton("↺")
+        self.btn_lh_extrapolation_reset.setCursor(Qt.PointingHandCursor)
+        self.btn_lh_extrapolation_reset.setFixedWidth(34)
+        self.btn_lh_extrapolation_reset.setStyleSheet("""
+            QPushButton { background-color:#3b4252; color:#d8dee9; border:none;
+                          border-radius:4px; padding:5px 0; font-weight:bold; }
+            QPushButton:hover { background-color:#4c566a; }
+        """)
+        extra.addWidget(self.btn_lh_extrapolation_reset)
+        extra.addWidget(self._info_button(lambda: tr("dashboard_lh_extrapolation_hint")))
+        extra.addStretch()
+        tracking_layout.addWidget(self.lh_extrapolation_row)
+
+        self.lh_deadzone_row = QWidget()
+        dz = QHBoxLayout(self.lh_deadzone_row)
+        dz.setContentsMargins(24, 0, 0, 0)
+        dz.setSpacing(8)
+        self.lbl_lh_deadzone = QLabel(tr("dashboard_lh_deadzone"))
+        self.lbl_lh_deadzone.setStyleSheet("color:#d8dee9;")
+        dz.addWidget(self.lbl_lh_deadzone)
+        self.slider_lh_deadzone = QSlider(Qt.Horizontal)
+        self.slider_lh_deadzone.setRange(0, 18)
+        self.slider_lh_deadzone.setSingleStep(1)
+        self.slider_lh_deadzone.setPageStep(2)
+        self.slider_lh_deadzone.setTickPosition(QSlider.TicksBelow)
+        self.slider_lh_deadzone.setTickInterval(1)
+        self.slider_lh_deadzone.setFixedWidth(220)
+        dz.addWidget(self.slider_lh_deadzone)
+        self.lbl_lh_deadzone_value = QLabel("0.00")
+        self.lbl_lh_deadzone_value.setMinimumWidth(40)
+        self.lbl_lh_deadzone_value.setStyleSheet("color:#d8dee9;")
+        dz.addWidget(self.lbl_lh_deadzone_value)
+        dz.addWidget(self._info_button(lambda: tr("dashboard_lh_deadzone_hint")))
+        dz.addStretch()
+        tracking_layout.addWidget(self.lh_deadzone_row)
+
+        self.lh_restart_row = QWidget()
+        restart = QHBoxLayout(self.lh_restart_row)
+        restart.setContentsMargins(0, 0, 0, 0)
+        restart.setSpacing(8)
+        self.lbl_lh_restart = QLabel("⚠ " + tr("dashboard_wivrn_restart_hint"))
+        self.lbl_lh_restart.setStyleSheet("color:#ebcb8b;")
+        restart.addWidget(self.lbl_lh_restart)
+        self.btn_lh_restart = QPushButton(tr("dashboard_wivrn_restart"))
+        self.btn_lh_restart.setCursor(Qt.PointingHandCursor)
+        self.btn_lh_restart.setStyleSheet("""
+            QPushButton { background-color:#3b4252; color:#eceff4; border:none;
+                          border-radius:4px; padding:6px 12px; }
+            QPushButton:hover { background-color:#4c566a; }
+            QPushButton:disabled { background-color:#2e3440; color:#4c566a; }
+        """)
+        restart.addWidget(self.btn_lh_restart)
+        restart.addStretch()
+        self.lh_restart_row.setVisible(False)
+        tracking_layout.addWidget(self.lh_restart_row)
+
+    @staticmethod
+    def _install_card():
+        """Karte im Stil der WiVRn-APK-Karte (Installations-Tab)."""
+        card = QFrame()
+        card.setObjectName("settingsCard")
+        card.setStyleSheet("""
+            QFrame#settingsCard {
+                background-color: #21252b;
+                border: 1px solid #2e3440;
+                border-radius: 6px;
+            }
+        """)
+        box = QVBoxLayout(card)
+        box.setContentsMargins(12, 10, 12, 12)
+        box.setSpacing(8)
+        return card
+
     def setup_installation_tab(self):
         # Scrollbereich: Sonst wird der Inhalt bei kleinem Fenster gestaucht und
         # der Willkommenstext verschwindet hinter der APK-Karte.
@@ -872,18 +977,17 @@ class Ui_MainWindow:
         # Hilfe fuer Linux-Neulinge (z. B. von Windows): was im Terminal bei
         # einer AUR-Installation (yay/paru) passiert und welche Taste man
         # drueckt. Nur auf Arch-basierten Systemen — nur dort gibt es das AUR.
-        self.lbl_aur_help = QLabel(tr("install_aur_help"))
+        from ui.install_help import help_html
+        self.lbl_aur_help = QLabel(help_html(tr("install_aur_help")))
         self.lbl_aur_help.setWordWrap(True)
         self.lbl_aur_help.setTextFormat(Qt.RichText)
         self.lbl_aur_help.setStyleSheet("""
-            QLabel { background-color: #1e222a; border: 1px solid #3b4252;
-                     border-left: 3px solid #88c0d0; border-radius: 4px;
-                     padding: 8px 10px; color: #d8dee9; font-size: 11px; }
+            QLabel { background-color: #1e222a; border: none;
+                     border-left: 3px solid #88c0d0; border-radius: 3px;
+                     padding: 4px 4px 4px 6px; color: #d8dee9; font-size: 11px; }
         """)
-        aur_help_box = QWidget()
-        aur_help_layout = QVBoxLayout(aur_help_box)
-        aur_help_layout.setContentsMargins(0, 0, 0, 0)
-        aur_help_layout.setSpacing(4)
+        aur_help_box = self._install_card()
+        aur_help_layout = aur_help_box.layout()
         self.aur_help_header = CollapsibleHeader("install_aur_help", self.lbl_aur_help)
         self.aur_help_header.setText(tr("install_aur_help_title"))
         self.aur_help_header.setToolTip(tr("welcome_toggle_tip"))
@@ -900,29 +1004,8 @@ class Ui_MainWindow:
 
 # --- INFO-KASTEN ---
 
-        self.info_group = QGroupBox(tr_amp("install_hints_title"))
-        info_layout = QVBoxLayout(self.info_group)
-        info_layout.setSpacing(10)
-
-        # Kopfzeile „▾ Willkommen bei Yakuda Connect!“ klappt den Text ein/aus
-        # (Zustand merkt sich main.py in config.json: welcome_collapsed).
-        from PySide6.QtWidgets import QToolButton
-        self.btn_welcome_toggle = QToolButton()
-        self.btn_welcome_toggle.setObjectName("welcomeToggle")
-        self.btn_welcome_toggle.setCheckable(True)
-        self.btn_welcome_toggle.setChecked(True)
-        self.btn_welcome_toggle.setCursor(Qt.PointingHandCursor)
-        self.btn_welcome_toggle.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-        self.btn_welcome_toggle.setArrowType(Qt.DownArrow)
-        self.btn_welcome_toggle.setText(tr("welcome_title"))
-        self.btn_welcome_toggle.setToolTip(tr("welcome_toggle_tip"))
-        self.btn_welcome_toggle.setStyleSheet("""
-            QToolButton#welcomeToggle { background:transparent; border:none; color:#88c0d0;
-                                        font-size:15px; font-weight:bold; padding:2px 0; }
-            QToolButton#welcomeToggle:hover { color:#eceff4; }
-        """)
-        self.btn_welcome_toggle.toggled.connect(self.set_welcome_open)
-        info_layout.addWidget(self.btn_welcome_toggle, 0, Qt.AlignLeft)
+        self.info_group = self._install_card()
+        info_layout = self.info_group.layout()
 
         # So hoch wie der Text: gescrollt wird die ganze Seite.
         self.txt_free_info = AutoHeightTextEdit()
@@ -935,17 +1018,26 @@ class Ui_MainWindow:
         self.txt_free_info.setStyleSheet("""
             QTextEdit {
                 background-color: #1e222a;
-                border: 1px solid #3b4252;
+                border: none;
                 border-left: 3px solid #88c0d0;
-                border-radius: 6px;
-                padding: 12px 14px;
+                border-radius: 3px;
+                padding: 10px 12px;
                 color: #d8dee9;
                 font-size: 13px;
             }
         """)
+
+        # Kopfzeile „▸ Willkommen bei Yakuda Connect!“ im gleichen Stil wie die
+        # WiVRn-APK-Karte. Der Zustand wird zusaetzlich in welcome_collapsed
+        # gemerkt (main.py), das bleibt fuer bestehende Configs gueltig.
+        self.btn_welcome_toggle = CollapsibleHeader("install_welcome", self.txt_free_info)
+        self.btn_welcome_toggle.setText(tr("welcome_title"))
+        self.btn_welcome_toggle.setToolTip(tr("welcome_toggle_tip"))
+        info_layout.addWidget(self.btn_welcome_toggle, 0, Qt.AlignLeft)
         info_layout.addWidget(self.txt_free_info)
 
         layout.addWidget(self.info_group)
+        layout.addSpacing(10)
         # ------------------------------------------------------------
 
         # --- WiVRn-APK auf dem Headset installieren (Umzug aus Settings) ---
@@ -1212,7 +1304,7 @@ class Ui_MainWindow:
         # den Eindruck erweckt, es sei damit getan. Die Config-Schluessel
         # bleiben erhalten (siehe core/config_manager.py), damit bestehende
         # Konfigurationen unveraendert weiterlaufen.
-        self.chk_steamvr_tracker = QCheckBox(tr("dashboard_steam"))
+        self.chk_steamvr_tracker = QCheckBox(tr("dashboard_steamvr_lh"))
 
         # --- Auto-Connect per USB ---------------------------------------
         # Entspricht "Auto connect from USB" im WiVRn-Dashboard. Der Wert
@@ -1256,7 +1348,14 @@ class Ui_MainWindow:
         self.lbl_refresh_hint.setStyleSheet("color:#7b88a1; font-size:11px;")
 
         tracking_layout.addWidget(self.check_usb_autoconnect)
-        tracking_layout.addWidget(self.chk_steamvr_tracker)
+        lh_row = QHBoxLayout()
+        lh_row.setSpacing(6)
+        lh_row.addWidget(self.chk_steamvr_tracker)
+        lh_row.addWidget(self._info_button(lambda: tr("dashboard_steamvr_lh_hint")))
+        lh_row.addStretch()
+        tracking_layout.addLayout(lh_row)
+        self._build_lh_rows(tracking_layout)
+        self.lbl_tracker_note.setVisible(False)
         tracking_layout.addWidget(self.lbl_tracker_note)
         tracking_layout.addLayout(refresh_layout)
         tracking_layout.addWidget(self.lbl_refresh_hint)

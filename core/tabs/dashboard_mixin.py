@@ -963,6 +963,109 @@ class DashboardMixin:
         self.ui.lbl_autostart_notice.setVisible(True)
         update_json(paths.config_file("config.json"), {"autostart_disconnect_notice_seen": True})
 
+    # ------------------------------------------------------------------ #
+    #  SteamVR-Lighthouse-Geraete (WiVRns config.json, wie Rust-Version)
+    # ------------------------------------------------------------------ #
+    def _connect_lh_settings(self):
+        ui = self.ui
+        self._lh_restart_needed = False
+        ui.chk_steamvr_tracker.toggled.connect(self.on_steamvr_lh_toggled)
+        ui.chk_lh_clamp.toggled.connect(self.on_lh_clamp_toggled)
+        slider = ui.slider_lh_extrapolation
+        slider.valueChanged.connect(
+            lambda v: ui.lbl_lh_extrapolation_value.setText(f"{v} ms"))
+        slider.sliderReleased.connect(self.on_lh_extrapolation_changed)
+        slider.actionTriggered.connect(
+            lambda action: QTimer.singleShot(0, self.on_lh_extrapolation_changed)
+            if action != slider.SliderMove else None)
+        ui.btn_lh_extrapolation_reset.clicked.connect(self.on_lh_extrapolation_reset)
+        dz = ui.slider_lh_deadzone
+        dz.valueChanged.connect(
+            lambda v: ui.lbl_lh_deadzone_value.setText(f"{v * 0.05:.2f}"))
+        dz.sliderReleased.connect(self.on_lh_deadzone_changed)
+        dz.actionTriggered.connect(
+            lambda action: QTimer.singleShot(0, self.on_lh_deadzone_changed)
+            if action != dz.SliderMove else None)
+        ui.btn_lh_restart.clicked.connect(self.on_lh_restart_clicked)
+
+    def _load_lh_settings(self):
+        """Stand direkt aus WiVRns config.json (dort ist er massgeblich)."""
+        import wivrn_lh
+        ui = self.ui
+        widgets = (ui.chk_steamvr_tracker, ui.chk_lh_clamp,
+                   ui.slider_lh_extrapolation, ui.slider_lh_deadzone)
+        for w in widgets:
+            w.blockSignals(True)
+        ui.chk_steamvr_tracker.setChecked(wivrn_lh.steamvr_lh())
+        ui.chk_lh_clamp.setChecked(wivrn_lh.lh_clamp())
+        ui.slider_lh_extrapolation.setValue(wivrn_lh.lh_extrapolation())
+        ui.slider_lh_deadzone.setValue(
+            round(wivrn_lh.lh_stick_deadzone() / wivrn_lh.LH_STICK_DEADZONE_STEP))
+        for w in widgets:
+            w.blockSignals(False)
+        ui.lbl_lh_extrapolation_value.setText(f"{ui.slider_lh_extrapolation.value()} ms")
+        ui.lbl_lh_deadzone_value.setText(f"{ui.slider_lh_deadzone.value() * 0.05:.2f}")
+        self._update_lh_view()
+
+    def _update_lh_view(self):
+        ui = self.ui
+        if not hasattr(ui, "lh_clamp_row"):
+            return
+        lh_on = ui.chk_steamvr_tracker.isChecked()
+        ui.lh_clamp_row.setVisible(lh_on)
+        ui.lh_extrapolation_row.setVisible(lh_on and ui.chk_lh_clamp.isChecked())
+        ui.lh_deadzone_row.setVisible(lh_on)
+        running = bool(getattr(self, "_server_running", False))
+        if not running and not getattr(self, "_server_stopping", False):
+            self._lh_restart_needed = False
+        ui.lh_restart_row.setVisible(getattr(self, "_lh_restart_needed", False) and running)
+        ui.btn_lh_restart.setEnabled(not getattr(self, "_server_stopping", False))
+
+    def _lh_saved(self, ok):
+        if ok and getattr(self, "_server_running", False):
+            self._lh_restart_needed = True
+        elif not ok:
+            log.warning("WiVRn-config.json: SteamVR-Lighthouse-Einstellung nicht gespeichert.")
+        self._load_lh_settings()
+
+    def on_steamvr_lh_toggled(self, on):
+        import wivrn_lh
+        self._lh_saved(wivrn_lh.set_steamvr_lh(on))
+
+    def on_lh_clamp_toggled(self, on):
+        import wivrn_lh
+        self._lh_saved(wivrn_lh.set_lh_clamp(on))
+
+    def on_lh_extrapolation_changed(self):
+        import wivrn_lh
+        value = self.ui.slider_lh_extrapolation.value()
+        if wivrn_lh.lh_clamp() and value == wivrn_lh.lh_extrapolation():
+            return
+        self._lh_saved(wivrn_lh.set_lh_extrapolation(value))
+
+    def on_lh_extrapolation_reset(self):
+        import wivrn_lh
+        self._lh_saved(wivrn_lh.reset_lh_extrapolation())
+
+    def on_lh_deadzone_changed(self):
+        import wivrn_lh
+        value = round(self.ui.slider_lh_deadzone.value() * wivrn_lh.LH_STICK_DEADZONE_STEP, 2)
+        if value == wivrn_lh.lh_stick_deadzone():
+            return
+        self._lh_saved(wivrn_lh.set_lh_stick_deadzone(value))
+
+    def on_lh_restart_clicked(self):
+        """WiVRn-Server neu starten, damit die Aenderung greift."""
+        self._lh_restart_needed = False
+        self.ui.lh_restart_row.setVisible(False)
+        if getattr(self, "_server_running", False):
+            log.info("[Server] Neustart nach SteamVR-Lighthouse-Aenderung.")
+            self._restart_after_stop = True
+            self._set_toggle_silently(False)
+            self.stop_wivrn_server()
+        else:
+            self._restart_server_now()
+
     def on_restart_on_poweroff_toggled(self, checked):
         """Schalter unter Einstellungen -> Erweitert / System."""
         self._restart_server_on_poweroff = bool(checked)

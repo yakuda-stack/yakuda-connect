@@ -397,6 +397,19 @@ class XrControlsMixin:
             "✔ " + tr("bd_deadzone_xr_saved").format(game=xb.display_app_name(app)))
         self.ui.lbl_obah_editor_status.setStyleSheet("color:#a3be8c; font-size:11px;")
 
+    def save_lh_stick_deadzone(self, dlg):
+        """WiVRns lh-stick-deadzone aus dem Deadzone-Dialog (nur bei
+        Lighthouse-Controllern sichtbar) — gilt ab dem naechsten Serverstart."""
+        if not getattr(dlg, "lh_deadzone_changed", False):
+            return
+        import wivrn_lh
+        ok = wivrn_lh.set_lh_stick_deadzone(dlg.lh_deadzone)
+        if ok:
+            self.ui.lbl_obah_editor_status.setText(
+                "✔ " + tr("dzd_lh_saved").format(value=f"{dlg.lh_deadzone:.2f}"))
+            self.ui.lbl_obah_editor_status.setStyleSheet("color:#a3be8c; font-size:11px;")
+        self._lh_saved(ok)
+
     def open_deadzone_dialog(self):
         """Knopf „◎ Deadzone“ neben den Action Sets: beide Sticks auf einmal.
         OpenXR-Spiel: Umbelegungen wie gewohnt (Speichern im Tab).
@@ -413,6 +426,8 @@ class XrControlsMixin:
             self._obah_open_dialog = dlg
             accepted = dlg.exec() == DeadzoneDialog.Accepted
             self._obah_open_dialog = None
+            if accepted:
+                self.save_lh_stick_deadzone(dlg)
             if accepted and dlg.dz_mappings != self._xr_mappings:
                 self._xr_mappings = dlg.dz_mappings
                 self._set_obah_dirty(True)
@@ -429,6 +444,7 @@ class XrControlsMixin:
         self._obah_open_dialog = None
         if not accepted:
             return
+        self.save_lh_stick_deadzone(dlg)
         if dlg.dz_steamvr != bool(dz.get("steamvr")):
             link.set_steamvr_mode(dlg.dz_steamvr)
         if dlg.dz_steamvr:

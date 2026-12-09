@@ -2163,6 +2163,9 @@ class GamesTabMixin:
             row.addStretch()
             box.addLayout(row)
 
+        if "deadspace_vr_patch" in fixes:
+            self._build_deadspace_vr_row(box)
+
         if fixes:
             lbl_fix_status = QLabel("")
             lbl_fix_status.setStyleSheet("font-size: 11px; border: none;")
@@ -2281,6 +2284,68 @@ class GamesTabMixin:
         row.addWidget(slider, 1)
         row.addWidget(lbl_val)
         box.addLayout(row)
+
+    # ----------------------------------------------------------------- #
+    #  Dead Space VR Mod
+    # ----------------------------------------------------------------- #
+    def _build_deadspace_vr_row(self, box):
+        """Knoepfe fuer dsvr-patch-exe.sh: EXE vorbereiten / Original zurueck."""
+        import deadspace_vr as dsvr
+        row = QHBoxLayout()
+        btn_patch = self._fix_button("games_fix_dsvr",
+                                     lambda _=False: self.run_deadspace_vr_patch(False))
+        btn_undo = self._fix_button("games_fix_dsvr_undo",
+                                    lambda _=False: self.run_deadspace_vr_patch(True))
+        btn_guide = self._fix_button("games_fix_dsvr_guide",
+                                     lambda _=False: QDesktopServices.openUrl(QUrl(dsvr.GUIDE_URL)))
+        btn_undo.setEnabled(dsvr.has_backup())
+        row.addWidget(btn_patch)
+        row.addWidget(btn_undo)
+        row.addWidget(btn_guide)
+        row.addStretch()
+        box.addLayout(row)
+        box.addWidget(self._fix_desc_label("games_fix_dsvr_desc"))
+        self._dsvr_buttons = (btn_patch, btn_undo)
+        QTimer.singleShot(0, self._show_deadspace_vr_state)
+
+    def _show_deadspace_vr_state(self):
+        import deadspace_vr as dsvr
+        st = dsvr.state()
+        color = {"patched": "#a3be8c", "unpatched": "#ebcb8b"}.get(st, "#bf616a")
+        self._detail_status(tr(f"games_dsvr_state_{st}"), color)
+        buttons = getattr(self, "_dsvr_buttons", None)
+        if buttons:
+            try:
+                buttons[0].setEnabled(st in ("unpatched", "no_mod"))
+                buttons[1].setEnabled(dsvr.has_backup())
+            except RuntimeError:
+                self._dsvr_buttons = None
+
+    def run_deadspace_vr_patch(self, undo=False):
+        """Startet dsvr-patch-exe.sh im Terminal (bzw. --undo)."""
+        import deadspace_vr as dsvr
+        from install_worker import find_terminal
+        path = dsvr.game_dir()
+        if not path:
+            self._detail_status(tr("games_dsvr_state_no_game"), "#bf616a")
+            return
+        terminal = find_terminal()
+        if not terminal[0]:
+            self._detail_status(tr("games_dsvr_no_terminal"), "#bf616a")
+            return
+        texts = {"download_failed": tr("games_dsvr_download_failed"),
+                 "exit_code": tr("controls_exit_code"),
+                 "press_enter": tr("controls_press_enter")}
+        try:
+            subprocess.Popen(dsvr.terminal_argv(terminal, path, undo, texts),
+                             start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError as exc:
+            log.warning("dsvr-patch-exe.sh nicht startbar: %s", exc)
+            self._detail_status(str(exc), "#bf616a")
+            return
+        self._detail_status(tr("games_dsvr_started"), "#88c0d0")
+        QTimer.singleShot(8000, self._show_deadspace_vr_state)
 
     @staticmethod
     def _widen_dialog_buttons(box):

@@ -1,6 +1,26 @@
 # Highlights - Yakuda Connect
 
 
+### 🚀 v1.5.5 — 2026-12-09
+
+#### 🇩🇪 Deutsch
+
+* **Neu: Proton Renegade** für Little Nightmares VR: Altered Echoes, Dead Space (VR-Mod) und Aces of Thunder – mit einem Klick installiert.
+* **Dead Space VR:** Ein Knopf bereitet die Dead Space.exe für den VR-Mod vor, inklusive „Original zurück“.
+* **SteamVR-Tracking-Geräte (Lighthouse)** wie in der Rust-Version: Extrapolation begrenzen, Schieberegler und **Jetzt neu starten**.
+* **Joystick-Totzone für Index & Co.** gegen Stick-Drift – im Dashboard und automatisch im Deadzone-Dialog im Controls-Tab, sobald Lighthouse an ist.
+* **Installations-Tab** aufgeräumt: alle Bereiche lassen sich im gleichen Stil ein- und ausklappen.
+
+#### 🇬🇧 English
+
+* **New: Proton Renegade** for Little Nightmares VR: Altered Echoes, Dead Space (VR mod) and Aces of Thunder – installed in one click.
+* **Dead Space VR:** one button prepares Dead Space.exe for the VR mod, including "Restore original".
+* **SteamVR tracked devices (Lighthouse)** like in the Rust version: clamp extrapolation, slider and **Restart now**.
+* **Joystick deadzone for Index & co.** against stick drift – in the Dashboard and automatically in the Deadzone dialog in the Controls tab once lighthouse is on.
+* **Install tab** tidied up: every section collapses in the same style.
+
+---
+
 ### 🚀 v1.5.4 — 2026-11-29
 
 #### 🇩🇪 Deutsch

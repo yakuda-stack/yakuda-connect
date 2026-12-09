@@ -1,6 +1,26 @@
 # Changelog - Yakuda Connect
 
 
+### 🚀 v1.5.5 — 2026-12-09
+
+#### 🇩🇪 Deutsch
+
+* **Neu: Proton Renegade** (`Pro11Renegade`, [Patola/Proton](https://github.com/Patola/Proton/releases)), inoffizieller Build auf Basis von Proton Experimental bleeding-edge mit VR-Fixes. Nur manuell, immer das neueste Release von GitHub.
+* **Neue Spiele mit Proton Renegade als Empfehlung:** Little Nightmares VR: Altered Echoes (Absturz beim Start), Dead Space mit VR-Mod (schwarzes/flackerndes Bild, eigene Startparameter, Valve-Proton als Alternative ohne Mod), Aces of Thunder (falsche VR-Darstellung).
+* **Neu: Dead-Space-VR-Knöpfe** unter „Spielspezifisch“ (`deadspace_vr_patch`, `core/deadspace_vr.py`): „EXE für VR-Mod vorbereiten“ lädt `dsvr-patch-exe.sh` (neuestes Patola-Release, sonst Renegade 11.0-20261207) und führt es im Terminal aus, „Original zurück“ ruft es mit `--undo` auf, „Anleitung“ öffnet Patolas Guide. Statuszeile: Spiel fehlt / EA-App / Mod fehlt / nicht vorbereitet / vorbereitet. Tests: `test_deadspace_vr.py`.
+* **Neu: SteamVR-Tracking-Geräte wie in der Rust-Version** (Dashboard → Tracking, `core/wivrn_lh.py`). Der Haken schreibt jetzt wirklich `use-steamvr-lh` in WiVRns config.json (vorher nur in die eigene Config). Darunter „Extrapolation begrenzen“ (`lh-max-extrapolation`, AUS entfernt den Schlüssel) und ein Schieberegler 0–100 ms mit ↺ (Standard 50 ms), jeweils mit (ⓘ). Läuft der Server, erscheint „⚠ Änderung gilt erst nach einem Neustart …“ mit **Jetzt neu starten**. Tests: `test_wivrn_lh.py`.
+* **Neu: SteamVR Joystick-Totzone** (`lh-stick-deadzone`, 0.00–0.90 in 0.05-Schritten wie im WiVRn-Dashboard) für Lighthouse-Controller wie die Index. Im Dashboard unter dem SteamVR-Haken, außerdem im Controls-Tab im Dialog **◎ Deadzone**: Dort erscheint sie automatisch, sobald in WiVRn `use-steamvr-lh` an ist, und wird mit „Übernehmen“ gespeichert. Die xrBinder-Deadzone kannte Lighthouse bisher nicht.
+* **Installations-Tab:** „Neu bei Linux?“ und „Willkommen bei Yakuda Connect!“ sind jetzt Karten im gleichen Stil wie die WiVRn-APK-Karte (gleiche Klapp-Kopfzeile), der Text darin behält den blauen Strich links, nur weniger abgerundet. „Neu bei Linux?“ ist jetzt eine zweispaltige Tabelle: links, was im Terminal passiert, rechts, was du tust (`ui/install_help.py`, Sprachdateien unverändert, Tests: `test_install_help.py`). Die Gruppe „Hinweise & Informationen“ entfällt, der Klappzustand bleibt erhalten (`welcome_collapsed`).
+
+#### 🇬🇧 English
+
+* **New: Proton Renegade** (`Pro11Renegade`, [Patola/Proton](https://github.com/Patola/Proton/releases)), unofficial build based on Proton Experimental bleeding-edge with VR fixes. Manual only, always the newest release from GitHub.
+* **New games with Proton Renegade as the recommendation:** Little Nightmares VR: Altered Echoes (crash at startup), Dead Space with the VR mod (black/flickering image, own launch options, Valve Proton as alternative without the mod), Aces of Thunder (broken VR rendering).
+* **New: Dead Space VR buttons** under "Game-specific" (`deadspace_vr_patch`, `core/deadspace_vr.py`): "Prepare EXE for VR mod" downloads `dsvr-patch-exe.sh` (newest Patola release, otherwise Renegade 11.0-20261207) and runs it in a terminal, "Restore original" runs it with `--undo`, "Guide" opens Patola's guide. Status line: game missing / EA app / mod missing / not prepared / prepared. Tests: `test_deadspace_vr.py`.
+* **New: SteamVR tracked devices like in the Rust version** (Dashboard → Tracking, `core/wivrn_lh.py`). The checkbox now really writes `use-steamvr-lh` to WiVRn's config.json (before only to our own config). Below it "Clamp extrapolation" (`lh-max-extrapolation`, off removes the key) and a 0–100 ms slider with ↺ (default 50 ms), each with (ⓘ). While the server runs, "⚠ The change takes effect after restarting …" shows up with **Restart now**. Tests: `test_wivrn_lh.py`.
+* **New: SteamVR joystick deadzone** (`lh-stick-deadzone`, 0.00–0.90 in 0.05 steps like the WiVRn dashboard) for lighthouse controllers such as Index. In the Dashboard below the SteamVR checkbox, and in the Controls tab in the **◎ Deadzone** dialog: it shows up there automatically as soon as `use-steamvr-lh` is on in WiVRn and is saved with "Apply". The xrBinder deadzone didn't know about lighthouse before.
+* **Install tab:** "New to Linux?" and "Welcome to Yakuda Connect!" are now cards in the same style as the WiVRn APK card (same collapsible header), the text inside keeps the blue stripe on the left, just less rounded. "New to Linux?" is now a two-column table: left what happens in the terminal, right what to do (`ui/install_help.py`, language files unchanged, tests: `test_install_help.py`). The "Notes & Information" group is gone, the collapsed state is kept (`welcome_collapsed`).
+
 ### 🚀 v1.5.4 — 2026-11-29
 
 #### 🇩🇪 Deutsch

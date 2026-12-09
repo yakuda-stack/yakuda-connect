@@ -1,7 +1,7 @@
 {
   "info": {
-    "version": "1.3.5",
-    "last_updated": "2026-11-21"
+    "version": "1.3.6",
+    "last_updated": "2026-12-09"
   },
   "picture_template": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{appid}/header.jpg",
   "proton_versions": {
@@ -47,6 +47,18 @@
       "download_url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261015-slr/proton-cachyos-11.0-20261015-slr-x86_64.tar.xz",
       "checksum_url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261015-slr/proton-cachyos-11.0-20261015-slr-x86_64.sha512sum",
       "release_url": "https://github.com/CachyOS/proton-cachyos/releases"
+    },
+    "Pro11Renegade": {
+      "version": "proton-renegade-11.0-20261207",
+      "tool_prefix": [
+        "proton-renegade"
+      ],
+      "protonplus_runner": null,
+      "manual": true,
+      "download_url": "https://github.com/Patola/Proton/releases/download/proton-renegade-11.0-20261207/proton-renegade-11.0-20261207.tar.xz",
+      "checksum_url": "https://github.com/Patola/Proton/releases/download/proton-renegade-11.0-20261207/proton-renegade-11.0-20261207.sha512sum",
+      "release_url": "https://github.com/Patola/Proton/releases",
+      "github_repo": "Patola/Proton"
     }
   },
   "proton_descriptions": {
@@ -69,6 +81,10 @@
     "Pro11WaylandGE": {
       "de": "RTSP-Proton mit nativen Wayland-Patches aus Proton-GE — fuer KDE/GNOME unter Wayland zusammen mit WiVRn/xrizer. Nur manuell installierbar.",
       "en": "RTSP Proton with native Wayland patches from Proton-GE — for KDE/GNOME on Wayland together with WiVRn/xrizer. Manual install only."
+    },
+    "Pro11Renegade": {
+      "de": "Inoffizieller Proton-Build von Patola (Basis: Proton Experimental bleeding-edge) mit VR-Fixes, die Valves Proton nicht hat. Nur manuell installierbar.",
+      "en": "Unofficial Proton build by Patola (based on Proton Experimental bleeding-edge) with VR fixes that Valve's Proton does not carry. Manual install only."
     }
   },
   "games": {
@@ -177,6 +193,45 @@
           "en": "Proton-GE with extra media/audio codecs. Unreal Engine 5 — GPUs below 10 GB VRAM benefit noticeably from gamemoderun."
         },
         "alternative": "Pro11"
+      }
+    },
+    "2482940": {
+      "name": "Little Nightmares VR: Altered Echoes",
+      "proton": {
+        "default": "Pro11Renegade",
+        "default_desc": {
+          "de": "Proton Renegade behebt den Absturz beim Start (wineopenxr prüft die Vulkan-Queue-Anfragen des Unity-OpenXR-Plugins). Mit Valves Proton startet das Spiel nur mit PROTON_LOG=+openxr.",
+          "en": "Proton Renegade fixes the crash at startup (wineopenxr validates the Unity OpenXR plugin's Vulkan queue requests). With Valve's Proton the game only starts with PROTON_LOG=+openxr."
+        }
+      }
+    },
+    "17470": {
+      "name": "Dead Space (VR-Mod)",
+      "proton": {
+        "default": "Pro11Renegade",
+        "default_desc": {
+          "de": "Für den Dead-Space-VR-Mod: Proton Renegade behebt das schwarze/flackernde Bild im Headset. Mod per Protontricks installieren, danach unten bei „Spielspezifisch“ die EXE vorbereiten.",
+          "en": "For the Dead Space VR mod: Proton Renegade fixes the black/flickering image in the headset. Install the mod with Protontricks, then prepare the EXE below under \"Game-specific\"."
+        },
+        "alternative": "Pro11",
+        "alt_desc": {
+          "de": "Steams eingebautes Proton — nur für Dead Space ohne VR-Mod.",
+          "en": "Steam's built-in Proton — only for Dead Space without the VR mod."
+        }
+      },
+      "base_start": "PROTON_USE_WOW64=1 WINEDLLOVERRIDES=\"dinput8=n,b;openxr_loader=n,b;d3d9_dxvk=n,b;dsvr_tex=n,b;dsvr_core=n,b\" %command%",
+      "fixes": [
+        "deadspace_vr_patch"
+      ]
+    },
+    "2754090": {
+      "name": "Aces of Thunder",
+      "proton": {
+        "default": "Pro11Renegade",
+        "default_desc": {
+          "de": "Proton Renegade behebt die falsche VR-Darstellung (kopfstehendes Flugzeug, schwebende Formen): vkd3d-proton meldet hier kein View Instancing, das Spiel nutzt seinen eigenen Stereo-Pfad.",
+          "en": "Proton Renegade fixes the broken VR rendering (upside-down plane, floating shapes): vkd3d-proton reports no view instancing here, so the game uses its own stereo path."
+        }
       }
     }
   }

@@ -8,6 +8,8 @@ gewaehlten Spiels, ohne erst auf die Joystick-Karte zu klicken.
   * Standard: xrBinder (OpenXR) — wirkt auch mit xrizer (DeadzonePanel).
   * Haken „nicht xrizer“ (nur OpenVR-Spiele): deadzone_pct in die
     SteamVR-Bindings, ueber alle Action Sets.
+  * Lighthouse-Controller (z. B. Index): ist in WiVRn use-steamvr-lh an,
+    erscheint zusaetzlich WiVRns lh-stick-deadzone (gilt fuer alle Spiele).
 
 Gearbeitet wird auf Kopien; der Aufrufer speichert nach „Übernehmen“.
 """
@@ -59,6 +61,13 @@ class DeadzoneDialog(QDialog):
         self.pct_box = self._build_pct_box() if self.binding is not None else None
         if self.pct_box is not None:
             root.addWidget(self.pct_box, 1)
+
+        import wivrn_lh
+        self.lh_deadzone = None
+        self.lh_deadzone_changed = False
+        if wivrn_lh.steamvr_lh():
+            self.lh_deadzone = wivrn_lh.lh_stick_deadzone()
+            root.addWidget(self._build_lh_box())
 
         foot = QHBoxLayout()
         foot.addStretch()
@@ -144,6 +153,50 @@ class DeadzoneDialog(QDialog):
         lay.addWidget(self.pct_hint)
         lay.addStretch()
         return panel
+
+    def _build_lh_box(self):
+        """WiVRns Stick-Totzone fuer Lighthouse-Controller (lh-stick-deadzone)."""
+        import wivrn_lh
+        panel = QFrame()
+        panel.setObjectName("bdpanel")
+        lay = QVBoxLayout(panel)
+        lay.setContentsMargins(14, 10, 14, 10)
+        lay.setSpacing(6)
+        info = QLabel(tr("dzd_lh_info"))
+        info.setWordWrap(True)
+        info.setStyleSheet("color:#7b88a1; font-size:11px;")
+        lay.addWidget(info)
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        name = QLabel(tr("dashboard_lh_deadzone"))
+        name.setObjectName("bdsection")
+        row.addWidget(name)
+        self.lh_slider = QSlider(Qt.Horizontal)
+        self.lh_slider.setRange(0, round(wivrn_lh.LH_STICK_DEADZONE_MAX / wivrn_lh.LH_STICK_DEADZONE_STEP))
+        self.lh_slider.setPageStep(2)
+        self.lh_slider.setValue(round(self.lh_deadzone / wivrn_lh.LH_STICK_DEADZONE_STEP))
+        row.addWidget(self.lh_slider, 1)
+        self.lh_value = QLabel(f"{self.lh_deadzone:.2f}")
+        self.lh_value.setObjectName("bdfield")
+        self.lh_value.setMinimumWidth(44)
+        self.lh_value.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        row.addWidget(self.lh_value)
+        rst = QToolButton()
+        rst.setObjectName("bdx")
+        rst.setText("↺")
+        rst.setCursor(Qt.PointingHandCursor)
+        rst.clicked.connect(lambda _=False: self.lh_slider.setValue(0))
+        row.addWidget(rst)
+        lay.addLayout(row)
+        self.lh_slider.valueChanged.connect(self._lh_changed)
+        return panel
+
+    def _lh_changed(self, steps):
+        import wivrn_lh
+        value = round(steps * wivrn_lh.LH_STICK_DEADZONE_STEP, 2)
+        self.lh_value.setText(f"{value:.2f}")
+        self.lh_deadzone = value
+        self.lh_deadzone_changed = value != wivrn_lh.lh_stick_deadzone()
 
     @staticmethod
     def _sides(key):

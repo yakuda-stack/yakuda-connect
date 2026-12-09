@@ -42,7 +42,7 @@ import webbrowser
 # scripts/bump_version.py haelt sie automatisch mit core/version.py gleich,
 # und der Smoke-Test bricht ab, falls beide auseinanderlaufen oder das Muster
 # mehr als einmal vorkommt.
-APP_VERSION = "v1.5.4"
+APP_VERSION = "v1.5.5"
 
 # Community-Links (Settings -> "Community & Updates").
 # HIER werden Discord und Ko-fi gepflegt — es gibt keine zweite Stelle im
@@ -1297,6 +1297,7 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
 
         # Autosave Trigger
         self.ui.chk_steamvr_tracker.clicked.connect(self.trigger_auto_save)
+        self._connect_lh_settings()
         self.ui.chk_pairing.toggled.connect(self.toggle_pairing_mode)
 
         # Autostart Zeilen-Generierung
@@ -3290,6 +3291,7 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
 
         self.ui.chk_steamvr_tracker.blockSignals(False)
         self.ui.num_apps.blockSignals(False)
+        self._load_lh_settings()
 
     def _release_worker_on_finish(self, attr):
         """
@@ -4135,6 +4137,7 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
         # Jeder Zustandswechsel des Servers laeuft hier durch — also auch
         # der richtige Ort, um den Waechter auf dem Laufenden zu halten.
         self._sync_exit_guard()
+        self._update_lh_view()
 
     def on_server_toggled(self, checked):
         """Reagiert auf eine ECHTE Nutzer-Betätigung des Schalters."""

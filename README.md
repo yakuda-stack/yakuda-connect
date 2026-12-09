@@ -4,7 +4,7 @@
 
 [![Discord](https://img.shields.io/badge/Join_Our_Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/ShNKvvZu74)
 [![Ko-fi](https://img.shields.io/badge/Support_me_on_Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/yakuda_)
-[![Version](https://img.shields.io/badge/Version-v1.5.4-81a1c1?style=for-the-badge)](https://github.com/yakuda-stack/yakuda-connect/releases)
+[![Version](https://img.shields.io/badge/Version-v1.5.5-81a1c1?style=for-the-badge)](https://github.com/yakuda-stack/yakuda-connect/releases)
 
 `yakuda-connect` is a powerful configuration hub and dashboard for Linux VR. It eliminates the need for complex terminal commands, allowing you to manage, configure, and launch your WiVRn environment with a single click.
 
@@ -107,6 +107,8 @@ All screenshots: [assets/README.md](assets/README.md)
 * **WiVRn APK without adb:** clicking **Download & install APK** without android-tools opens a popup to pick the install method; the install runs via the Tools tab and the APK install continues automatically.
 * **Game settings popup:** hover over a game for a big ▶ (start right away) and "⚙ Settings". Settings open in the middle of the window with collapsible sections: Proton versions (description, Wayland switch, dropdown with Use / Copy / Install), game-specific options and launch options.
 * **VRChat pictures are kept:** when you switch Proton for VRChat, the app offers to move your old pictures to `Pictures/Backup_VRchat/VRchat_<date>` so a fresh Proton prefix doesn't take them with it. Buttons open the pictures folder in the prefix and the backup folder. Video Player Fix & Check point to Proton-RTSP-Wayland-GE-Beta4, which makes VRCVideoCacher unnecessary.
+* **Dead Space VR mod:** with Proton Renegade as recommendation, a button in the game popup downloads and runs `dsvr-patch-exe.sh` (Steamless + 4 GB patch) in a terminal, with "Restore original" and a status line.
+* **SteamVR tracked devices (Dashboard):** turns on `use-steamvr-lh` in WiVRn's config.json, optionally clamps the pose extrapolation with a slider (0–100 ms, default 50, ↺ resets). If the server is running, a "Restart now" button applies the change. The **SteamVR joystick deadzone** (`lh-stick-deadzone`, 0.00–0.90) for Index & co. sits below it and also appears automatically in the Controls tab's ◎ Deadzone dialog when lighthouse is on.
 * **VRChat options:** start straight in VR with `--launch-in-vr`, and make VRChat's cache bigger with a slider — from 30 GB (default) up to 130 GB. More cache = worlds and avatars need re-downloading less often. Saved in VRChat's own `config.json` inside the Proton prefix, applies from the next VRChat start.
 * **ⓘ Proton info:** The small **ⓘ** next to a Proton version opens its website (release notes, changelog) when one is known.
 * **ProtonPlus Integration:** Install the recommended Proton builds (Proton-GE, GE-RTSP, Proton-CachyOS) straight from a game's panel via the ProtonPlus CLI.
@@ -424,7 +426,7 @@ The full changelog lives in its own file — it is kept in both English and Germ
 - **Tabs stay locked until all components are installed** (a WiVRn Flatpak unlocks them too).
 - **Faster start:** once everything is installed, the app opens straight on the Dashboard and checks in the background.
 - **New Dashboard layout:** server and headset side by side, collapsible cards, small (i) hints instead of long texts. The GPU selection moved to the Streaming tab.
-- **SteamVR tracked devices** (Lighthouse) options with an extrapolation slider, plus a "Restart now" hint when a change needs a server restart.
+- **SteamVR tracked devices** (Lighthouse) options with an extrapolation slider, plus a "Restart now" hint when a change needs a server restart. (Also in the Python version since v1.5.5.)
 - **The WiVRn server is also stopped on Ctrl+C or a closed terminal**, not only when closing the window.
 - **Streaming:** resolution, bitrate, codec and foveated encoding are gone — since WiVRn 25.12 they're set in the headset. The encoder is written in the current WiVRn format.
 - **Tools started from the app keep running** when you close yakuda-connect.
