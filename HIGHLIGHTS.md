@@ -1,6 +1,18 @@
 # Highlights - Yakuda Connect
 
 
+### 🚀 v1.5.6 — 2026-12-09
+
+#### 🇩🇪 Deutsch
+
+* **10 Bit mit Vulkan:** Wer den Vulkan-Encoder nutzt (z. B. mit AV1), kann jetzt auch 10 Bit Farbtiefe einstellen – weniger Farbstreifen.
+
+#### 🇬🇧 English
+
+* **10-bit with Vulkan:** if you use the Vulkan encoder (e.g. with AV1), you can now pick 10-bit colour depth too – less colour banding.
+
+---
+
 ### 🚀 v1.5.5 — 2026-12-09
 
 #### 🇩🇪 Deutsch

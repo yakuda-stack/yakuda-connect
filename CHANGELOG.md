@@ -1,6 +1,16 @@
 # Changelog - Yakuda Connect
 
 
+### 🚀 v1.5.6 — 2026-12-09
+
+#### 🇩🇪 Deutsch
+
+* **Fix: 10 Bit Farbtiefe jetzt auch mit dem Vulkan-Encoder** (Streaming → Verbindung & Bildqualität). Laut WiVRn (`docs/configuration.md`) kann Vulkan 10 Bit mit H.265/AV1 genauso wie vaapi und nvenc; die Auswahl war bei Vulkan bisher gesperrt und `bit-depth` wurde nicht geschrieben (`TEN_BIT_ENCODERS` in `core/wivrn_net.py`, Texte in de/en/fr, Tests angepasst).
+
+#### 🇬🇧 English
+
+* **Fix: 10-bit colour depth now also with the Vulkan encoder** (Streaming → Connection & picture quality). According to WiVRn (`docs/configuration.md`), Vulkan supports 10-bit with H.265/AV1 just like vaapi and nvenc; the option was locked for Vulkan and `bit-depth` was not written (`TEN_BIT_ENCODERS` in `core/wivrn_net.py`, texts in de/en/fr, tests updated).
+
 ### 🚀 v1.5.5 — 2026-12-09
 
 #### 🇩🇪 Deutsch

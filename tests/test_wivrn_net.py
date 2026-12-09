@@ -33,9 +33,10 @@ def test_apply_sets_and_removes_keys():
     assert d == {"encoder": {"encoder": "vaapi"}, "other": 1}
 
 
-def test_ten_bit_only_with_vaapi_nvenc():
+def test_ten_bit_only_with_vulkan_vaapi_nvenc():
     assert wivrn_net.ten_bit_possible("nvenc") and wivrn_net.ten_bit_possible("Auto")
-    assert not wivrn_net.ten_bit_possible("Vulkan") and not wivrn_net.ten_bit_possible("x264")
+    assert wivrn_net.ten_bit_possible("Vulkan") and wivrn_net.ten_bit_possible("vaapi")
+    assert not wivrn_net.ten_bit_possible("x264")
     d = {}
     wivrn_net.apply(d, {"bit10": True}, "x264")
     assert "bit-depth" not in d
@@ -78,12 +79,12 @@ def test_streaming_card_writes_wivrn_config(window, tmp_path, monkeypatch):
     assert not form.isRowVisible(st.port_row)
 
 
-def test_ten_bit_disabled_for_vulkan(window):
+def test_ten_bit_disabled_for_x264(window):
     st = window.streaming_settings
-    st.combo_encoder.setCurrentText("Vulkan")
+    st.combo_encoder.setCurrentText("x264")
     st._sync_ten_bit()
     assert not st.combo_bit_depth.isEnabled()
-    st.combo_encoder.setCurrentText("nvenc")
+    st.combo_encoder.setCurrentText("Vulkan")
     st._sync_ten_bit()
     assert st.combo_bit_depth.isEnabled()
 

@@ -5,7 +5,7 @@ core/wivrn_net.py — Verbindung & Bildqualitaet (WiVRn-Server-Konfiguration)
 Vier Einstellungen aus WiVRns docs/configuration.md, die es nur in der
 config.json gibt (nicht im Headset):
 
-  bit-depth        10 = weniger Farbstreifen. Nur vaapi/nvenc mit h265/av1.
+  bit-depth        10 = weniger Farbstreifen. Nur vulkan/vaapi/nvenc mit h265/av1.
   tcp-only         Nur TCP (VPN, strenge Firewall). Etwas mehr Latenz.
   hostname         Eigener Name in der Serverliste im Headset.
   publish-service  null = keine automatische Erkennung (Avahi), im Headset
@@ -20,12 +20,13 @@ Kein Qt — mit einfachen Tests pruefbar.
 import socket
 
 DEFAULT_PORT = 9757
-TEN_BIT_ENCODERS = ("auto", "nvenc", "vaapi")
+TEN_BIT_ENCODERS = ("auto", "nvenc", "vaapi", "vulkan")
 
 
 def ten_bit_possible(encoder_name):
-    """10 Bit geht nur mit vaapi oder nvenc (Auto waehlt eines davon,
-    ausser es gibt keine GPU-Kodierung — dann ignoriert WiVRn den Wert)."""
+    """10 Bit geht mit vulkan, vaapi oder nvenc (WiVRn docs/configuration.md,
+    jeweils mit h265/av1). Auto waehlt eines davon, ausser es gibt keine
+    GPU-Kodierung — dann ignoriert WiVRn den Wert."""
     return (encoder_name or "auto").strip().lower() in TEN_BIT_ENCODERS
 
 
