@@ -341,6 +341,47 @@
       "note_fr": "Compilé avec Cargo directement depuis le dépôt GitHub (la bibliothèque OpenXR et Rust sont installés si besoin). Nécessite l'accès en écriture à /dev/uinput : les règles udev de Steam le fournissent (paquet steam-devices ou steam)."
     },
     {
+      "key": "vrturner",
+      "name": "vrturner (Beta)",
+      "pkg": "vrturner",
+      "category": "input",
+      "desc": "Drehen per rechtem Stick (smooth oder snap) für jedes PC-VR-Spiel – auch für Spiele, die sich gar nicht drehen lassen (z. B. DOOM VFR, UEVR-Mods) oder zu langsam drehen. Dreht den Play-Space um deinen Kopf, das Spiel selbst bleibt unverändert. Einstellungen pro Spiel.",
+      "desc_eng": "Right-stick turning (smooth or snap) for any PC VR game – also for games that can't turn at all (e.g. DOOM VFR, UEVR mods) or turn too slowly. Rotates the play space around your head; the game itself is not touched. Settings per game.",
+      "desc_fr": "Rotation au stick droit (fluide ou par paliers) pour n'importe quel jeu VR PC – aussi pour les jeux qui ne peuvent pas tourner du tout (p. ex. DOOM VFR, mods UEVR) ou qui tournent trop lentement. Fait pivoter l'espace de jeu autour de ta tête, le jeu lui-même n'est pas modifié. Réglages par jeu.",
+      "start_cmd": "vrturner",
+      "link": "https://github.com/Patola/vrturner",
+      "icon_url": "https://raw.githubusercontent.com/Patola/vrturner/main/data/icons/hicolor/512x512/apps/vrturner.png",
+      "install_methods": [
+        "rpm",
+        "cargo"
+      ],
+      "github_repo": "Patola/vrturner",
+      "include_prerelease": false,
+      "rpm_asset_match": ".x86_64.rpm",
+      "cargo_git": "https://github.com/Patola/vrturner.git",
+      "cargo_sys_deps": {
+        "arch": [
+          "qt6-base",
+          "qt6-declarative",
+          "openvr",
+          "openxr"
+        ],
+        "fedora": [
+          "gcc-c++",
+          "qt6-qtbase-devel",
+          "qt6-qtdeclarative-devel",
+          "openvr-devel",
+          "openxr-devel"
+        ]
+      },
+      "config_dirs": [
+        "vrturner"
+      ],
+      "note": "Noch früh (Beta). Läuft mit WiVRn/Monado und SteamVR. Die Drehung kommt zur Drehung des Spiels hinzu – in Spielen mit eigener Stick-Drehung diese am besten ausschalten. Noch nicht im AUR: auf Arch baut \"Cargo\" vrturner aus dem Quellcode (Qt 6, OpenVR, OpenXR); dabei fehlen die SteamVR-Bindings, mit WiVRn läuft es normal. Alternativ das Arch-Paket aus dem GitHub-Release mit pacman -U installieren. Debian/Ubuntu: passende .deb aus dem GitHub-Release.",
+      "note_eng": "Still early (beta). Works with WiVRn/Monado and SteamVR. Its turning adds to the game's own – in games with their own stick turning, best switch that off. Not in the AUR yet: on Arch, \"Cargo\" builds vrturner from source (Qt 6, OpenVR, OpenXR); the SteamVR bindings are missing then, with WiVRn it works normally. Alternatively install the Arch package from the GitHub release with pacman -U. Debian/Ubuntu: matching .deb from the GitHub release.",
+      "note_fr": "Encore jeune (bêta). Fonctionne avec WiVRn/Monado et SteamVR. Sa rotation s'ajoute à celle du jeu – dans les jeux qui tournent déjà au stick, mieux vaut désactiver celle du jeu. Pas encore dans l'AUR : sur Arch, « Cargo » compile vrturner depuis les sources (Qt 6, OpenVR, OpenXR) ; les bindings SteamVR manquent alors, avec WiVRn tout fonctionne normalement. Sinon, installe le paquet Arch de la release GitHub avec pacman -U. Debian/Ubuntu : .deb correspondant depuis la release GitHub."
+    },
+    {
       "key": "vivehub-linux",
       "name": "VIVE Hub for Linux (Beta)",
       "pkg": "vivehub-linux",
