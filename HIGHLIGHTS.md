@@ -1,6 +1,24 @@
 # Highlights - Yakuda Connect
 
 
+### 🚀 v1.5.7 — 2026-12-17
+
+#### 🇩🇪 Deutsch
+
+* **Neu im Tools-Tab: Kaon (Pre-Alpha)** – UEVR und andere VR-Mods für Flatscreen-Spiele unter Proton mit ein paar Klicks installieren, mit Ansicht direkt in der Brille (WiVRn).
+* **Neu im Tools-Tab: X4VRMOD** – VR-Mod für die native Linux-Version von X4: Foundations, mit eigenem Launcher.
+* **Tools-Liste ohne App-Update:** Gibt es neue oder geänderte Tools, erscheint ein **⬆** neben „Tools“ – ein Klick im Tools-Tab holt die neue Liste.
+* **OpenXR-Import bei allen Spielen:** Die Startoption, mit der Steam-Spiele WiVRn finden, ist jetzt überall automatisch an (pro Spiel abschaltbar).
+
+#### 🇬🇧 English
+
+* **New in the Tools tab: Kaon (pre-alpha)** – install UEVR and other VR mods for flatscreen games under Proton in a few clicks, with a view right inside the headset (WiVRn).
+* **New in the Tools tab: X4VRMOD** – VR mod for the native Linux version of X4: Foundations, with its own launcher.
+* **Tools list without an app update:** when there are new or changed tools, a **⬆** shows up next to "Tools" – one click in the Tools tab gets the new list.
+* **OpenXR import for all games:** the launch option that lets Steam games find WiVRn is now on everywhere automatically (can be turned off per game).
+
+---
+
 ### 🚀 v1.5.6 — 2026-12-09
 
 #### 🇩🇪 Deutsch

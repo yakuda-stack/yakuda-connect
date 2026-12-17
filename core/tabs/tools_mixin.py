@@ -27,7 +27,7 @@ from cargo_installer import CargoInstallWorker
 from script_installer import ScriptInstallWorker
 import source_installer
 from source_installer import SourceInstallWorker
-from install_worker import InstallWorker, RemoveWorker, RpmInstallWorker
+from install_worker import InstallWorker, RemoveWorker, RpmInstallWorker, ToolsListWorker
 from jsonio import read_json, update_json, write_json_atomic
 from translations import tr, get_language
 
@@ -417,6 +417,48 @@ class ToolsTabMixin:
         self.ui.btn_tools_check.setEnabled(True)
         self.ui.btn_tools_check.setText(tr("tools_check_btn"))
         self._tools_status_worker = None
+
+    # ------------------------------------------------------------------ #
+    #  Werkzeugliste (config/tools.json) von GitHub
+    # ------------------------------------------------------------------ #
+    def check_tools_list_update(self):
+        """Stiller Check beim Start: liegt auf GitHub eine neuere Liste?"""
+        from main import startup_netcheck_disabled
+        if startup_netcheck_disabled():
+            return
+        self._tools_list_check_worker = ToolsListWorker(mode="check")
+        self._tools_list_check_worker.check_result.connect(self._on_tools_list_checked)
+        self._tools_list_check_worker.start()
+
+    def _on_tools_list_checked(self, available, remote_version):
+        """Pfeil in der Seitenleiste und Knopf im Tools-Tab ein-/ausblenden."""
+        self.ui.set_tools_list_update(remote_version if available else "")
+
+    def start_tools_list_update(self):
+        """Klick auf „Tools-Liste aktualisieren“."""
+        # Der Tab wird danach neu gebaut — nicht mitten in einer Installation,
+        # deren Fortschritt auf einer der Karten steht.
+        worker = getattr(self, "tool_worker", None)
+        if worker is not None and worker.isRunning():
+            QMessageBox.information(self, tr("tools_title"), tr("tools_list_busy"))
+            return
+        self.ui.btn_tools_list_update.setEnabled(False)
+        self.ui.btn_tools_list_update.setText("⏳ " + tr("tools_list_updating"))
+        self._tools_list_dl_worker = ToolsListWorker(mode="download")
+        self._tools_list_dl_worker.apply_result.connect(self._on_tools_list_updated)
+        self._tools_list_dl_worker.start()
+
+    def _on_tools_list_updated(self, ok, _version):
+        if not ok:
+            self.ui.btn_tools_list_update.setEnabled(True)
+            self.ui.btn_tools_list_update.setText(tr("tools_list_update_btn"))
+            QMessageBox.warning(self, tr("tools_title"), tr("tools_list_update_failed"))
+            return
+        programs.reload_tools_config()
+        self.ui.set_tools_list_update("")
+        self.ui.reset_tools_tab()
+        self._ensure_tools_ui()
+        self.check_tools_status()
 
     def _load_programs_cache(self) -> dict:
         """Gemerkte Tool-Versionen (verhindert, dass beim Start alles neu

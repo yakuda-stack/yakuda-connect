@@ -42,7 +42,7 @@ import webbrowser
 # scripts/bump_version.py haelt sie automatisch mit core/version.py gleich,
 # und der Smoke-Test bricht ab, falls beide auseinanderlaufen oder das Muster
 # mehr als einmal vorkommt.
-APP_VERSION = "v1.5.6"
+APP_VERSION = "v1.5.7"
 
 # Community-Links (Settings -> "Community & Updates").
 # HIER werden Discord und Ko-fi gepflegt — es gibt keine zweite Stelle im
@@ -120,11 +120,10 @@ from programs import (INSTALL_PACKAGES, INSTALL_DNF, INSTALL_DNF_COPR,
                       SOURCE_COPR, SOURCE_GITHUB, SOURCE_PPA, SOURCE_FLATPAK, SOURCE_GUIDE,
                       native_guide_url,
                       WIVRN_FLATPAK_ID,
-                      component_sources, dnf_copr_groups, dnf_copr_for_package,
-                      TOOLS_APPS, TOOLS_OSC)
+                      component_sources, dnf_copr_groups, dnf_copr_for_package)
 # Zusaetzlich das Modul selbst: programs.all_tools() liest die aktuellen
-# Listen. Die "from ... import"-Namen oben sind Momentaufnahmen vom
-# Programmstart und wuerden ein reload_tools_config() nicht mitbekommen.
+# Listen. TOOLS_APPS/TOOLS_OSC nicht per "from ... import" holen — das waeren
+# Momentaufnahmen, die ein reload_tools_config() nicht mitbekommen.
 import programs
 import games as games_db
 import openxr_manager as oxr
@@ -1197,6 +1196,8 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
         self._refresh_games_db_version()
         # Im Hintergrund prüfen, ob eine neuere Spiele-DB (games.json) vorliegt.
         QTimer.singleShot(1500, self._check_games_db_update)
+        # Dasselbe fuer die Werkzeugliste (tools.json): Pfeil am Tools-Eintrag.
+        QTimer.singleShot(1500, self.check_tools_list_update)
 
         # Installation / Update
         self.ui.btn_install.clicked.connect(self.start_package_installation)
@@ -1371,6 +1372,7 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
                 )
             self._populate_method_combo(card)
         self.ui.btn_tools_check.clicked.connect(self.start_tools_update_check)
+        self.ui.btn_tools_list_update.clicked.connect(self.start_tools_list_update)
         # Filterleiste erst hier aufbauen: sie liest die Kategorien aus den
         # fertig angelegten Karten.
         self.setup_tools_filter()
@@ -1518,7 +1520,7 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
     def apply_translations(self):
         """Aktualisiert alle UI-Texte nach Sprachwechsel."""
         lang = get_language()
-        all_tools = {t["key"]: t for t in TOOLS_APPS + TOOLS_OSC}
+        all_tools = {t["key"]: t for t in programs.all_tools()}
 
         # 1) Alle STATISCHEN Texte zentral neu setzen (Sidebar, alle Tabs).
         self.ui.retranslate_ui()
@@ -4352,6 +4354,8 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
         # tests/test_core.py tut das jetzt auch.
         "_games_db_check_worker",   # Spiele-Datenbank: Versionsabfrage
         "_games_db_dl_worker",      # Spiele-Datenbank: Download
+        "_tools_list_check_worker", # Werkzeugliste: Versionsabfrage
+        "_tools_list_dl_worker",    # Werkzeugliste: Download
         "tool_worker",              # Tool-Installation
         "_apk_worker",              # WiVRn-APK: Download/Installation
         "_connect_worker",          # Verbinden per Kabel (adb)

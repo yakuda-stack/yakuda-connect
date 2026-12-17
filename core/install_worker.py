@@ -452,6 +452,32 @@ class GamesDbWorker(QThread):
             self.apply_result.emit(False, "")
 
 
+class ToolsListWorker(QThread):
+    """
+    Prüft/aktualisiert die Werkzeugliste (config/tools.json) im Hintergrund.
+      mode="check"    -> check_result(update_verfügbar: bool, remote_version: str)
+      mode="download" -> apply_result(ok: bool, neue_version: str)
+    """
+    check_result = Signal(bool, str)
+    apply_result = Signal(bool, str)
+
+    def __init__(self, mode="check"):
+        super().__init__()
+        self.mode = mode
+
+    def run(self):
+        import programs
+        if self.mode == "check":
+            self.check_result.emit(*programs.remote_tools_update_available())
+            return
+        try:
+            version = programs.apply_remote_tools_config(programs.fetch_remote_tools_config())
+            self.apply_result.emit(True, version)
+        except Exception as exc:
+            log.warning("Werkzeugliste nicht aktualisiert — %s", exc)
+            self.apply_result.emit(False, "")
+
+
 class AppUpdateWorker(QThread):
     """
     Führt das Selbst-Update im Terminal aus, indem es das vorhandene install.sh

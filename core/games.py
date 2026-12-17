@@ -2708,6 +2708,15 @@ LAUNCH_TOGGLES = [
         "arg": "mullvad-exclude",
         "position": "before",
     },
+    {
+        # Steams Container (pressure-vessel) zeigt dem Spiel die OpenXR-Runtime
+        # sonst nicht. "default": bei JEDEM Spiel an, bis man es abschaltet
+        # (siehe OPT_OUT_TOGGLES).
+        "key": "import_openxr",
+        "arg": "PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1",
+        "position": "before",
+        "default": True,
+    },
 ]
 
 COMMAND_TOKEN = "%command%"
@@ -2786,7 +2795,22 @@ def _is_env_assignment(token):
 
 # Waren feste Startparameter und bleiben an, bis man sie abschaltet. Deshalb
 # wird gemerkt, was AUS ist: aeltere Eintraege kennen die Schalter noch nicht.
-OPT_OUT_TOGGLES = ("vrc_avpro_proton", "vrc_amd_stutter")
+OPT_OUT_TOGGLES = ("vrc_avpro_proton", "vrc_amd_stutter", "import_openxr")
+
+
+def default_toggle_keys(game, game_toggles):
+    """Empfohlene Schalter eines Spiels: globale Vorgaben, default_on des
+    Spiels und spiel-eigene Schalter mit default=True."""
+    return ([t["key"] for t in LAUNCH_TOGGLES if t.get("default")]
+            + list(game.get("default_on", []))
+            + [t["key"] for t in game_toggles if t.get("default")])
+
+
+def strip_default_launch_options(options):
+    """Globale Vorgaben aus einem Parameter-String nehmen (fuer games.json:
+    die App setzt sie ohnehin selbst)."""
+    defaults = {t["arg"] for t in LAUNCH_TOGGLES if t.get("default")}
+    return " ".join(p for p in (options or "").split(" ") if p not in defaults)
 
 
 def has_saved_launch_toggles(appid):

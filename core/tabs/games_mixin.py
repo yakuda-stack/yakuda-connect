@@ -998,6 +998,7 @@ class GamesTabMixin:
         key = self._proton_key_for(tool)
         proton = {"cachyos": key, "default": "Pro11"} if key == "CachyOSPro11" else {"default": key}
         data = {"name": name, "proton": proton}
+        options = games_db.strip_default_launch_options(options)
         if options and options not in ("—", "%command%"):
             data["base_start"] = options
         text = json.dumps({str(appid): data}, ensure_ascii=False, indent=2)
@@ -1265,8 +1266,7 @@ class GamesTabMixin:
         # Noch nie gespeichert -> Spiel-Vorgaben anwenden (gleiche Logik wie im Panel),
         # damit z. B. VRChat auch über den ▶-Knopf mit --force-openxr + HW-Dekodierung startet.
         if not games_db.has_saved_launch_toggles(appid):
-            keys = list(game.get("default_on", [])) + \
-                   [t["key"] for t in game_toggles if t.get("default")]
+            keys = games_db.default_toggle_keys(game, game_toggles)
         return games_db.compose_launch_options(base, keys, custom, extra_toggles=game_toggles)
 
     def _launch_game(self, appid, game, params, status):
@@ -2041,8 +2041,7 @@ class GamesTabMixin:
         if games_db.has_saved_launch_toggles(appid):
             initial_keys = set(saved_keys)
         else:
-            initial_keys = set(game.get("default_on", []))
-            initial_keys |= {t["key"] for t in game_toggles if t.get("default")}
+            initial_keys = set(games_db.default_toggle_keys(game, game_toggles))
 
         lbl_toggles = QLabel(tr("games_toggles_section"))
         lbl_toggles.setStyleSheet("color: #7b88a1; font-size: 11px; font-weight: bold; border: none;")

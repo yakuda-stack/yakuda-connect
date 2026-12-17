@@ -1,6 +1,26 @@
 # Changelog - Yakuda Connect
 
 
+### 🚀 v1.5.7 — 2026-12-17
+
+#### 🇩🇪 Deutsch
+
+* **Neu im Tools-Tab: Kaon (Pre-Alpha)** ([LorenDB/kaon](https://github.com/LorenDB/kaon)), Manager für UEVR und andere VR-Mods bei Windows-Spielen über Proton (Steam, Heroic, Epic, Itch): UEVR inkl. Nightly, UUVR für Unity-Spiele, .NET-Runtime im Prefix, OptiScaler/VR Performance Toolkit/OpenXR CAS pro Spiel, Headset-Ansicht für WiVRn. Installation als AppImage, immer das neueste Release (`asset_match` `-x86_64.AppImage`, die aarch64-Datei wird übersprungen). Hinweis auf Pre-Alpha, die standardmäßig aktiven anonymen Nutzungsdaten (in Kaon abschaltbar) und Patolas Arch-Paket ([Patola/kaon](https://github.com/Patola/kaon), `pacman -U`). Kein Icon, da upstream nur ein SVG hat (`core/tool_icons.py` nimmt PNG/JPEG). Kategorie „misc“ direkt unter X4VRMOD.
+* **Neu im Tools-Tab: X4VRMOD** ([Patola/X4VRMOD](https://github.com/Patola/X4VRMOD)), VR-Mod für die native Linux-Version von X4: Foundations mit Launcher. Installation über AUR (`x4vrmod`) oder RPM aus dem GitHub-Release, Hinweise zu gamescope, Steam nicht als Flatpak und zum Entfernen des Mods vor dem Deinstallieren.
+* **Intiface Central** (Tools-Tab) kommt aus dem AUR jetzt als fertiges Paket `intiface-central-bin` statt `intiface-central`, der lange Build entfällt. Startbefehl angepasst: Das Paket legt nichts in `/usr/bin` ab, gestartet wird `/usr/lib/intiface_central/run_intiface_central`.
+* **Neu: Tools-Liste aktualisiert sich ohne App-Update.** Beim Start wird still geprüft, ob auf GitHub eine neuere `config/tools.json` liegt (`info.version`). Dann steht neben „Tools“ in der Seitenleiste ein **⬆** (auch vom Dashboard aus sichtbar) und im Tools-Tab der Knopf **⬆ Tools-Liste aktualisieren**. Gespeichert wird in `~/.config/yakuda-connect/config/tools_online.json`, eigene Einträge in `tools.json` bleiben unberührt. Es gilt immer die neuere Liste (`core/programs.py`, `ToolsListWorker`). Tests: `test_tools_list_update.py`.
+* Beide Mods stehen vorerst im Tools-Tab, bis es einen eigenen Modding-Bereich gibt. `config/tools.json` jetzt 1.3.6.
+* **Neue Standard-Startoption bei allen Spielen: `PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1`** (Schalter „OpenXR-Import“, `import_openxr` in `LAUNCH_TOGGLES`, `core/games.py`). Steams Container gibt OpenXR sonst nicht an das Spiel weiter. Gilt auch für Spiele mit schon gespeicherten Startoptionen und lässt sich pro Spiel abschalten. Geschrieben wird sie wie bisher bei ▶ Play oder 💾 Speichern. Tests: `test_import_openxr.py`.
+
+#### 🇬🇧 English
+
+* **New in the Tools tab: Kaon (pre-alpha)** ([LorenDB/kaon](https://github.com/LorenDB/kaon)), a manager for UEVR and other VR mods for Windows games running through Proton (Steam, Heroic, Epic, Itch): UEVR incl. nightlies, UUVR for Unity games, .NET runtime in the prefix, OptiScaler/VR Performance Toolkit/OpenXR CAS per game, headset view for WiVRn. Installed as AppImage, always the newest release (`asset_match` `-x86_64.AppImage`, the aarch64 file is skipped). Note about pre-alpha, the anonymous usage data that is on by default (can be turned off in Kaon) and Patola's Arch package ([Patola/kaon](https://github.com/Patola/kaon), `pacman -U`). No icon, since upstream only has an SVG (`core/tool_icons.py` accepts PNG/JPEG). Category "misc", right below X4VRMOD.
+* **New in the Tools tab: X4VRMOD** ([Patola/X4VRMOD](https://github.com/Patola/X4VRMOD)), VR mod for the native Linux version of X4: Foundations with a launcher. Installed from the AUR (`x4vrmod`) or as RPM from the GitHub release, with notes on gamescope, Steam not as a Flatpak and removing the mod before uninstalling.
+* **Intiface Central** (Tools tab) now installs the prebuilt AUR package `intiface-central-bin` instead of `intiface-central`, so there is no long build anymore. Start command adjusted: the package puts nothing in `/usr/bin`, so `/usr/lib/intiface_central/run_intiface_central` is used.
+* **New: the tools list updates without an app update.** On start the app quietly checks for a newer `config/tools.json` on GitHub (`info.version`). If there is one, a **⬆** shows up next to "Tools" in the sidebar (visible from the Dashboard too) and the Tools tab gets an **⬆ Update tools list** button. Saved to `~/.config/yakuda-connect/config/tools_online.json`, your own entries in `tools.json` stay untouched. The newer list always wins (`core/programs.py`, `ToolsListWorker`). Tests: `test_tools_list_update.py`.
+* Both mods live in the Tools tab for now, until there is a dedicated modding section. `config/tools.json` is now 1.3.6.
+* **New default launch option for all games: `PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1`** ("OpenXR import" toggle, `import_openxr` in `LAUNCH_TOGGLES`, `core/games.py`). Otherwise Steam's container does not pass OpenXR on to the game. Also applies to games with already saved launch options and can be turned off per game. Written on ▶ Play or 💾 Save as before. Tests: `test_import_openxr.py`.
+
 ### 🚀 v1.5.6 — 2026-12-09
 
 #### 🇩🇪 Deutsch

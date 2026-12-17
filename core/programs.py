@@ -100,6 +100,7 @@ import json
 import os
 
 import paths
+from jsonio import write_json_atomic
 from logging_setup import get_logger
 from version import version_tuple
 
@@ -349,6 +350,8 @@ def dnf_copr_for_package(pkg):
 #
 # Jetzt gilt dieselbe Regel wie bei der Spieledatenbank:
 #   1. <App-Ordner>/config/tools.json              (mitgeliefert)
+#      oder tools_online.json im Nutzerordner       (von GitHub geladen),
+#      je nachdem, welche die hoehere info.version hat
 #   2. ~/.config/yakuda-connect/config/tools.json  (eigene Ergaenzungen)
 # Beide werden gelesen und ADDIERT — die Nutzerdatei ersetzt die mitgelieferte
 # also nicht, sondern haengt an bzw. ueberschreibt gezielt einzelne Eintraege
@@ -360,6 +363,11 @@ def dnf_copr_for_package(pkg):
 APP_DIR           = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS_JSON_BUNDLED = os.path.join(APP_DIR, "config", "tools.json")
 TOOLS_JSON_USER    = paths.config_file("tools.json")
+# Eigene Datei, nicht tools.json: die gehoert dem Nutzer und darf von einem
+# Listen-Update nie ueberschrieben werden.
+TOOLS_JSON_ONLINE  = paths.config_file("tools_online.json")
+TOOLS_JSON_REMOTE  = ("https://raw.githubusercontent.com/yakuda-stack/"
+                      "yakuda-connect/main/config/tools.json")
 
 
 def _read_tools_json(path):
@@ -425,16 +433,93 @@ def _filter_for_app(entries):
     return kept
 
 
+def _list_version(config):
+    """info.version einer Werkzeugliste als Text, sonst '0.0.0'."""
+    info = config.get("info") if isinstance(config, dict) else None
+    return str((info or {}).get("version") or "0.0.0")
+
+
+def _is_newer_list(candidate, current):
+    return (version_tuple(_list_version(candidate)) or (0,)) > \
+           (version_tuple(_list_version(current)) or (0,))
+
+
+def _valid_tools_config(config):
+    """Brauchbare Werkzeugliste? Pflichtfelder = was die Karte braucht."""
+    if not isinstance(config, dict) or not config.get("apps"):
+        return False
+    for section in ("apps", "osc"):
+        entries = config.get(section) or []
+        if not isinstance(entries, list):
+            return False
+        for tool in entries:
+            if not isinstance(tool, dict) or not all(
+                    tool.get(field) for field in ("key", "name", "pkg", "start_cmd")):
+                return False
+    return True
+
+
+def _base_tools_config():
+    """Mitgelieferte oder heruntergeladene Liste — die neuere gewinnt.
+
+    Bei Gleichstand die mitgelieferte: nach einem App-Update zaehlt damit
+    nie eine veraltete Kopie im Nutzerordner.
+    """
+    bundled = _read_tools_json(TOOLS_JSON_BUNDLED)
+    online = _read_tools_json(TOOLS_JSON_ONLINE)
+    if _valid_tools_config(online) and _is_newer_list(online, bundled):
+        return online
+    return bundled
+
+
+def tools_list_version():
+    """Version der aktuell geltenden Werkzeugliste, z. B. '1.3.6'."""
+    return _list_version(_base_tools_config())
+
+
+def fetch_remote_tools_config(timeout=8):
+    """Laedt die tools.json von GitHub. Netzwerk — nur im Worker aufrufen."""
+    import urllib.request
+    req = urllib.request.Request(TOOLS_JSON_REMOTE,
+                                 headers={"User-Agent": "yakuda-connect"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def remote_tools_update_available(timeout=8):
+    """(update_verfuegbar, version auf GitHub). Schluckt Netzwerkfehler."""
+    try:
+        remote = fetch_remote_tools_config(timeout)
+    except Exception as exc:
+        log.debug("Werkzeugliste nicht pruefbar — %s", exc)
+        return False, ""
+    available = _valid_tools_config(remote) and _is_newer_list(remote, _base_tools_config())
+    return available, _list_version(remote)
+
+
+def apply_remote_tools_config(config):
+    """Speichert eine geladene Werkzeugliste. Wirft ValueError/OSError.
+
+    Die Listen im Speicher bleiben unveraendert — reload_tools_config() ruft
+    der GUI-Thread auf, weil er sie gerade benutzen koennte.
+    """
+    if not _valid_tools_config(config):
+        raise ValueError("ungueltige Werkzeugliste")
+    if not write_json_atomic(TOOLS_JSON_ONLINE, config):
+        raise OSError("tools_online.json nicht schreibbar")
+    return _list_version(config)
+
+
 def load_tools_config():
-    """Liest die mitgelieferte tools.json und ergaenzt sie um die Nutzerkopie.
+    """Liest die geltende Werkzeugliste und ergaenzt sie um die Nutzerkopie.
 
     Danach fallen Eintraege weg, die eine neuere App-Version brauchen
     (app_version) — auch aus der Nutzerkopie, die ein Downgrade ueberlebt.
     """
-    bundled = _read_tools_json(TOOLS_JSON_BUNDLED)
-    user    = _read_tools_json(TOOLS_JSON_USER)
-    apps = _merge_tools(bundled.get("apps", []) or [], user.get("apps", []) or [])
-    osc  = _merge_tools(bundled.get("osc", [])  or [], user.get("osc", [])  or [])
+    base = _base_tools_config()
+    user = _read_tools_json(TOOLS_JSON_USER)
+    apps = _merge_tools(base.get("apps", []) or [], user.get("apps", []) or [])
+    osc  = _merge_tools(base.get("osc", [])  or [], user.get("osc", [])  or [])
     return _filter_for_app(apps), _filter_for_app(osc)
 
 
@@ -442,7 +527,7 @@ TOOLS_APPS, TOOLS_OSC = load_tools_config()
 
 
 def reload_tools_config():
-    """Werkzeuglisten neu einlesen (nach dem Bearbeiten der Nutzerdatei)."""
+    """Werkzeuglisten neu einlesen (Nutzerdatei bearbeitet, Liste aktualisiert)."""
     global TOOLS_APPS, TOOLS_OSC
     TOOLS_APPS, TOOLS_OSC = load_tools_config()
     return TOOLS_APPS, TOOLS_OSC

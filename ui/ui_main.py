@@ -75,7 +75,8 @@ class ToggleSwitch(QCheckBox):
 
 # Programme aus zentraler Datei laden
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'core')))
-from programs import TOOLS_APPS, TOOLS_OSC, tool_text
+import programs
+from programs import tool_text
 from translations import tr, tr_amp, get_language
 
 from logging_setup import get_logger
@@ -496,6 +497,7 @@ class Ui_MainWindow:
         # 430 Widgets / ~10 MB, die die meisten Sitzungen nie brauchen.
         self.tool_cards = {}
         self._tools_built = False
+        self._tools_list_update = ""    # Version der neueren Liste auf GitHub
         self.setup_games_tab()
         self.setup_controls_tab()
         self.setup_settings_tab()
@@ -540,6 +542,7 @@ class Ui_MainWindow:
             item = self.sidebar.item(i)
             if item:
                 item.setText(tr(key))
+        self.set_tools_list_update(self._tools_list_update)
 
         # App-Profil unten links und Karte unter Einstellungen -> Allgemein
         if hasattr(self, "lbl_app_profile"):
@@ -790,6 +793,9 @@ class Ui_MainWindow:
         self.lbl_tools_title.setText(tr("tools_title"))
         self.lbl_tools_subtitle.setText(tr("tools_subtitle"))
         self.btn_tools_check.setText(tr("tools_check_btn"))
+        self.lbl_tools_list_ver.setText(
+            f"{tr('tools_list_version_label')} {programs.tools_list_version()}")
+        self.btn_tools_list_update.setText(tr("tools_list_update_btn"))
         if hasattr(self, "tools_subtabs"):
             self.tools_subtabs.setTabText(0, tr("tools_apps"))
             self.tools_subtabs.setTabText(1, tr("tools_osc"))
@@ -2922,6 +2928,32 @@ class Ui_MainWindow:
         self.setup_tools_tab()
         return True
 
+    def reset_tools_tab(self):
+        """Inhalt des Tools-Tabs verwerfen; ensure_tools_tab() baut ihn neu."""
+        if not self._tools_built:
+            return
+        # Layout samt Widgets an ein Wegwerf-Widget geben: ein QWidget nimmt
+        # kein zweites Layout an, solange das alte noch daran haengt.
+        trash = QWidget()
+        trash.setLayout(self.tab_tools.layout())
+        trash.deleteLater()
+        self.tool_cards = {}
+        self._tools_built = False
+
+    def set_tools_list_update(self, version):
+        """Neuere Werkzeugliste auf GitHub? Pfeil am Tools-Eintrag der
+        Seitenleiste (auch vom Dashboard aus zu sehen) und Knopf im Tab.
+        Leerer Text = kein Update."""
+        self._tools_list_update = version
+        tip = tr("tools_list_update_available").format(version=version) if version else ""
+        item = self.sidebar.item(self.pages.indexOf(self.tab_tools))
+        if item:
+            item.setText(tr("nav_tools") + ("  ⬆" if version else ""))
+            item.setToolTip(tip)
+        if self._tools_built:
+            self.btn_tools_list_update.setVisible(bool(version))
+            self.btn_tools_list_update.setToolTip(tip)
+
     def setup_tools_tab(self):
         outer = QVBoxLayout(self.tab_tools)
         outer.setContentsMargins(20, 20, 20, 10)
@@ -2937,6 +2969,21 @@ class Ui_MainWindow:
         self.lbl_tools_subtitle.setStyleSheet("color: #7b88a1; font-style: italic;")
         self.lbl_tools_subtitle.setWordWrap(True)
         sub_row.addWidget(self.lbl_tools_subtitle, 1)
+        self.lbl_tools_list_ver = QLabel(
+            f"{tr('tools_list_version_label')} {programs.tools_list_version()}")
+        self.lbl_tools_list_ver.setStyleSheet("color: #7b88a1; font-size: 11px;")
+        self.lbl_tools_list_ver.setFixedHeight(28)
+        sub_row.addWidget(self.lbl_tools_list_ver, 0, Qt.AlignTop)
+        self.btn_tools_list_update = QPushButton(tr("tools_list_update_btn"))
+        self.btn_tools_list_update.setFixedHeight(28)
+        self.btn_tools_list_update.setCursor(Qt.PointingHandCursor)
+        self.btn_tools_list_update.setStyleSheet("""
+            QPushButton { background-color: #a3be8c; color: #2e3440; font-size: 11px;
+                          font-weight: bold; padding: 0px 12px; border-radius: 4px; border: none; }
+            QPushButton:hover { background-color: #b6d0a0; }
+            QPushButton:disabled { background-color: #3b4252; color: #7b88a1; }
+        """)
+        sub_row.addWidget(self.btn_tools_list_update, 0, Qt.AlignTop)
         self.btn_tools_check = QPushButton(tr("tools_check_btn"))
         self.btn_tools_check.setFixedHeight(28)
         self.btn_tools_check.setCursor(Qt.PointingHandCursor)
@@ -3009,7 +3056,7 @@ class Ui_MainWindow:
 
         # Seite 1: Anwendungen
         page_apps, apps_v = self._settings_new_page(top_gap=TOOLS_TAB_GAP)
-        for tool in TOOLS_APPS:
+        for tool in programs.TOOLS_APPS:
             apps_v.addWidget(self._build_tool_card(tool, page="apps"))
         # Hinweis, wenn der Filter auf dieser Seite nichts uebrig laesst —
         # sonst sieht der Nutzer eine leere Flaeche und haelt es fuer einen Fehler.
@@ -3024,7 +3071,7 @@ class Ui_MainWindow:
 
         # Seite 2: OSC-Apps
         page_osc, osc_v = self._settings_new_page(top_gap=TOOLS_TAB_GAP)
-        for tool in TOOLS_OSC:
+        for tool in programs.TOOLS_OSC:
             osc_v.addWidget(self._build_tool_card(tool, page="osc"))
         self.lbl_tools_empty_osc = QLabel(tr("tools_filter_empty"))
         self.lbl_tools_empty_osc.setStyleSheet(
@@ -3034,6 +3081,7 @@ class Ui_MainWindow:
         osc_v.addWidget(self.lbl_tools_empty_osc)
         osc_v.addStretch()
         self.tools_subtabs.addTab(page_osc, tr("tools_osc"))
+        self.set_tools_list_update(self._tools_list_update)
 
     def _build_tool_card(self, tool, page="apps"):
         """Baut eine einzelne Tool-Karte — kompaktes Design."""

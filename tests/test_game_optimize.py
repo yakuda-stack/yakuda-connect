@@ -135,6 +135,7 @@ def test_vrchat_nur_empfehlungen_vorausgewaehlt(monkeypatch):
     game = games_db.GAMES["438100"]
     seen = _open_with(monkeypatch, game, ["proton_use_wayland", "vrc_launch_in_vr", "gamemoderun"])
     assert seen.pop("_hint") is True
-    assert sorted(k for k, on in seen.items() if on) == ["force_openxr", "vrc_hw_video_decoding"]
+    assert sorted(k for k, on in seen.items() if on) == ["force_openxr", "import_openxr",
+                                                        "vrc_hw_video_decoding"]
     assert "gamemoderun" not in seen
     assert "vrc_avpro_proton" not in seen and "vrc_amd_stutter" not in seen

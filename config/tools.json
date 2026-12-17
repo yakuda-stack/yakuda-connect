@@ -1,7 +1,7 @@
 {
   "info": {
-    "version": "1.3.5",
-    "last_updated": "2026-11-29"
+    "version": "1.3.6",
+    "last_updated": "2026-12-17"
   },
   "_comment": "Werkzeugliste des Tools-Tabs. Feldbedeutung siehe Kopf von core/programs.py. Eigene Eintraege gehoeren NICHT hier hinein, sondern in die Nutzerkopie unter ~/.config/yakuda-connect/config/tools.json — die wird zusaetzlich eingelesen und ueberlebt jedes App-Update.",
   "apps": [
@@ -145,6 +145,48 @@
       "category": "misc"
     },
     {
+      "key": "x4vrmod",
+      "name": "X4VRMOD",
+      "pkg": "x4vrmod",
+      "category": "misc",
+      "desc": "VR-Mod für X4: Foundations (native Linux-Version): echtes Stereo direkt aus der Engine, 6DOF-Kopftracking, die ganze Oberfläche in VR, FSR/DLSS. Mit Launcher, der den Mod installiert und vor dem Start alles prüft.",
+      "desc_eng": "VR mod for X4: Foundations (native Linux version): true stereo straight from the engine, 6DOF head tracking, the whole UI in VR, FSR/DLSS. Comes with a launcher that installs the mod and checks everything before you play.",
+      "desc_fr": "Mod VR pour X4: Foundations (version Linux native) : vraie stéréo directement depuis le moteur, suivi de la tête 6DOF, toute l'interface en VR, FSR/DLSS. Avec un lanceur qui installe le mod et vérifie tout avant de jouer.",
+      "start_cmd": "x4vrmod-launcher",
+      "link": "https://github.com/Patola/X4VRMOD",
+      "icon_url": "https://raw.githubusercontent.com/Patola/X4VRMOD/main/launcher/help/icon.png",
+      "install_methods": [
+        "aur",
+        "rpm"
+      ],
+      "github_repo": "Patola/X4VRMOD",
+      "include_prerelease": false,
+      "rpm_asset_match": ".x86_64.rpm",
+      "note": "Nur für die native Linux-Version von X4 (nicht über Proton), braucht gamescope, Steam nicht als Flatpak. Nach der Installation den Launcher starten und dort den Mod ins Spiel installieren. Vor dem Deinstallieren hier zuerst im Launcher den Mod aus dem Spiel entfernen. Spielstände werden als „modifiziert“ markiert. Debian/Ubuntu: passende .deb aus dem GitHub-Release.",
+      "note_eng": "Only for the native Linux version of X4 (not through Proton), needs gamescope, Steam not as a Flatpak. After installing, start the launcher and install the mod into the game there. Before uninstalling here, first remove the mod from the game in the launcher. Savegames are marked as modified. Debian/Ubuntu: matching .deb from the GitHub release.",
+      "note_fr": "Uniquement pour la version Linux native de X4 (pas via Proton), nécessite gamescope, Steam pas en Flatpak. Après l'installation, lance le lanceur et installe le mod dans le jeu depuis celui-ci. Avant de désinstaller ici, retire d'abord le mod du jeu dans le lanceur. Les sauvegardes sont marquées comme modifiées. Debian/Ubuntu : .deb correspondant depuis la release GitHub."
+    },
+    {
+      "key": "kaon",
+      "name": "Kaon (Pre-Alpha)",
+      "pkg": "kaon",
+      "category": "misc",
+      "desc": "Manager für UEVR und andere VR-Mods bei Windows-Spielen über Proton: findet Spiele aus Steam, Heroic, Epic und Itch, installiert UEVR (auch Nightly), UUVR für Unity-Spiele, die .NET-Runtime im Proton-Prefix und Mods wie OptiScaler oder VR Performance Toolkit pro Spiel. Mit Headset-Ansicht für WiVRn.",
+      "desc_eng": "Manager for UEVR and other VR mods for Windows games running through Proton: finds games from Steam, Heroic, Epic and Itch, installs UEVR (nightlies too), UUVR for Unity games, the .NET runtime in the Proton prefix and per-game mods like OptiScaler or VR Performance Toolkit. With a headset view for WiVRn.",
+      "desc_fr": "Gestionnaire pour UEVR et d'autres mods VR des jeux Windows via Proton : trouve les jeux de Steam, Heroic, Epic et Itch, installe UEVR (nightlies compris), UUVR pour les jeux Unity, le runtime .NET dans le préfixe Proton et des mods comme OptiScaler ou VR Performance Toolkit par jeu. Avec une vue dans le casque pour WiVRn.",
+      "start_cmd": "kaon",
+      "link": "https://github.com/LorenDB/kaon",
+      "install_methods": [
+        "appimage"
+      ],
+      "github_repo": "LorenDB/kaon",
+      "asset_match": "-x86_64.AppImage",
+      "include_prerelease": false,
+      "note": "Noch Pre-Alpha, es kann also etwas kaputtgehen. Kaon sammelt standardmäßig anonyme Nutzungsdaten, abschaltbar in den Einstellungen von Kaon. Die AppImage bringt unzip und 7z schon mit. Arch: Paket von Patola im GitHub-Release (github.com/Patola/kaon) mit  sudo pacman -U  installieren.",
+      "note_eng": "Still pre-alpha, so things may break. Kaon collects anonymous usage data by default; you can turn this off in Kaon's settings. The AppImage already bundles unzip and 7z. Arch: install Patola's package from the GitHub release (github.com/Patola/kaon) with  sudo pacman -U .",
+      "note_fr": "Encore en pré-alpha, des choses peuvent donc casser. Kaon collecte par défaut des données d'utilisation anonymes ; tu peux désactiver cela dans les paramètres de Kaon. L'AppImage inclut déjà unzip et 7z. Arch : installe le paquet de Patola depuis la release GitHub (github.com/Patola/kaon) avec  sudo pacman -U ."
+    },
+    {
       "key": "unityhub",
       "name": "Unity Hub (for Alcom)",
       "pkg": "unityhub",
@@ -180,11 +222,11 @@
     {
       "key": "intiface-central",
       "name": "Intiface Central",
-      "pkg": "intiface-central",
+      "pkg": "intiface-central-bin",
       "desc": "Steuerzentrale für deine Toys. Kann alternativ auf dem Handy installiert werden: Handy-IP in OscGoesBrrr eintragen.",
       "desc_eng": "Control hub for your toys. Can also run on your phone — just enter the phone IP in OscGoesBrrr.",
       "desc_fr": "Centre de contrôle pour tes jouets. Fonctionne aussi sur ton téléphone : il suffit d'entrer son adresse IP dans OscGoesBrrr.",
-      "start_cmd": "intiface-central",
+      "start_cmd": "/usr/lib/intiface_central/run_intiface_central",
       "link": "https://intiface.com/#intiface-central",
       "install_methods": [
         "aur",

@@ -37,8 +37,7 @@ class GamesOptimizeMixin:
         games_db.refresh_vrcvideocacher_path()
         game_toggles = games_db.resolved_toggles(game)
         saved, custom = games_db.load_launch_toggles(appid, game_toggles)
-        initial = set(game.get("default_on", []))
-        initial |= {t["key"] for t in game_toggles if t.get("default")}
+        initial = set(games_db.default_toggle_keys(game, game_toggles))
         toggles = []
         # Schalter nur fuer die Spiel-Einstellungen: bleiben, wie sie sind.
         kept = [t["key"] for t in game_toggles if t.get("panel_only") and t["key"] in saved]
@@ -87,8 +86,7 @@ class GamesOptimizeMixin:
             is_vrc = str(appid) == VRCHAT_APPID
             game_toggles = games_db.resolved_toggles(game)
             saved, _custom = games_db.load_launch_toggles(appid, game_toggles)
-            wanted = set(game.get("default_on", []))
-            wanted |= {t["key"] for t in game_toggles if t.get("default")}
+            wanted = set(games_db.default_toggle_keys(game, game_toggles))
             usable = {t["key"] for t in list(games_db.LAUNCH_TOGGLES) + list(game_toggles)
                       if t.get("arg") and not t.get("panel_only")
                       and not (is_vrc and t["key"] == "gamemoderun")}
