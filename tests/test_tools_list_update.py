@@ -77,3 +77,11 @@ def test_no_network_means_no_update(lists, monkeypatch):
         raise OSError("offline")
     monkeypatch.setattr(programs, "fetch_remote_tools_config", offline)
     assert programs.remote_tools_update_available() == (False, "")
+
+
+def test_modding_page(monkeypatch):
+    monkeypatch.setattr(programs, "TOOLS_APPS", [
+        {"key": "app"}, {"key": "mod", "page": "modding"}, {"key": "komisch", "page": "gibtsnicht"}])
+    monkeypatch.setattr(programs, "TOOLS_OSC", [{"key": "osc"}])
+    pages = {p: [t["key"] for t in programs.tools_for_page(p)] for p in programs.TOOL_PAGES}
+    assert pages == {"apps": ["app", "komisch"], "osc": ["osc"], "modding": ["mod"]}

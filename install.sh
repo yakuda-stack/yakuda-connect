@@ -290,7 +290,8 @@ sudo chmod 755 "$BIN_LINK"
 # Markierungszeile: daran erkennt core/cli_install.py die eigenen Skripte.
 for shim in YC-help:help YC-status:status YC-wivrn-toggle:wivrn-toggle \
             YC-openvr:openvr YC-encoder:encoder YC-GPU:gpu \
-            YC-killapps:killapps YC-autostart-reset:autostart-reset YC-pairing:pairing; do
+            YC-killapps:killapps YC-autostart-reset:autostart-reset YC-pairing:pairing \
+            YC-cleanup:cleanup; do
     printf '#!/bin/sh\n# yakuda-connect cli shim\nexec %s --cli %s "$@"\n' \
         "$BIN_LINK" "${shim#*:}" | sudo tee "/usr/local/bin/${shim%%:*}" >/dev/null
     sudo chmod 755 "/usr/local/bin/${shim%%:*}"

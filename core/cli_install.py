@@ -41,6 +41,7 @@ SHIMS = {
     "YC-killapps": "killapps",
     "YC-autostart-reset": "autostart-reset",
     "YC-pairing": "pairing",
+    "YC-cleanup": "cleanup",
 }
 
 # Erkennungszeile: nur Dateien mit dieser Markierung werden ueberschrieben
@@ -196,9 +197,10 @@ def terminal_command(inner):
     return None
 
 
-def open_terminal():
-    """Terminal mit dem CLI-Menue oeffnen. True bei Erfolg."""
-    cmd = terminal_command(cli_argv())
+def open_terminal(*command):
+    """Terminal mit dem CLI-Menue oder einem Befehl samt Wert oeffnen.
+    True bei Erfolg."""
+    cmd = terminal_command(cli_argv() + list(command))
     if not cmd:
         log.warning("Kein Terminalprogramm gefunden.")
         return False

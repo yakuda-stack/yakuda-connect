@@ -1,6 +1,6 @@
 {
   "info": {
-    "version": "1.3.6",
+    "version": "1.3.7",
     "last_updated": "2026-12-17"
   },
   "_comment": "Werkzeugliste des Tools-Tabs. Feldbedeutung siehe Kopf von core/programs.py. Eigene Eintraege gehoeren NICHT hier hinein, sondern in die Nutzerkopie unter ~/.config/yakuda-connect/config/tools.json — die wird zusaetzlich eingelesen und ueberlebt jedes App-Update.",
@@ -148,6 +148,7 @@
       "key": "x4vrmod",
       "name": "X4VRMOD",
       "pkg": "x4vrmod",
+      "page": "modding",
       "category": "misc",
       "desc": "VR-Mod für X4: Foundations (native Linux-Version): echtes Stereo direkt aus der Engine, 6DOF-Kopftracking, die ganze Oberfläche in VR, FSR/DLSS. Mit Launcher, der den Mod installiert und vor dem Start alles prüft.",
       "desc_eng": "VR mod for X4: Foundations (native Linux version): true stereo straight from the engine, 6DOF head tracking, the whole UI in VR, FSR/DLSS. Comes with a launcher that installs the mod and checks everything before you play.",
@@ -170,6 +171,7 @@
       "key": "kaon",
       "name": "Kaon (Pre-Alpha)",
       "pkg": "kaon",
+      "page": "modding",
       "category": "misc",
       "desc": "Manager für UEVR und andere VR-Mods bei Windows-Spielen über Proton: findet Spiele aus Steam, Heroic, Epic und Itch, installiert UEVR (auch Nightly), UUVR für Unity-Spiele, die .NET-Runtime im Proton-Prefix und Mods wie OptiScaler oder VR Performance Toolkit pro Spiel. Mit Headset-Ansicht für WiVRn.",
       "desc_eng": "Manager for UEVR and other VR mods for Windows games running through Proton: finds games from Steam, Heroic, Epic and Itch, installs UEVR (nightlies too), UUVR for Unity games, the .NET runtime in the Proton prefix and per-game mods like OptiScaler or VR Performance Toolkit. With a headset view for WiVRn.",
@@ -223,6 +225,9 @@
       "key": "intiface-central",
       "name": "Intiface Central",
       "pkg": "intiface-central-bin",
+      "obsolete_pkgs": [
+        "intiface-central"
+      ],
       "desc": "Steuerzentrale für deine Toys. Kann alternativ auf dem Handy installiert werden: Handy-IP in OscGoesBrrr eintragen.",
       "desc_eng": "Control hub for your toys. Can also run on your phone — just enter the phone IP in OscGoesBrrr.",
       "desc_fr": "Centre de contrôle pour tes jouets. Fonctionne aussi sur ton téléphone : il suffit d'entrer son adresse IP dans OscGoesBrrr.",

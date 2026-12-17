@@ -132,7 +132,8 @@ Advanced-Mode-Schalter (unten links in der Seitenleiste): `core/main.py` → `on
 
 | Datei | Aufgabe |
 |---|---|
-| `core/cli.py` | Befehle `YC-help`, `YC-status`, `YC-wivrn-toggle`, `YC-openvr`, `YC-encoder`, `YC-GPU`, `YC-killapps`, `YC-autostart-reset`, `YC-pairing` |
+| `core/cli.py` | Befehle `YC-help`, `YC-status`, `YC-wivrn-toggle`, `YC-openvr`, `YC-encoder`, `YC-GPU`, `YC-killapps`, `YC-autostart-reset`, `YC-pairing`, `YC-cleanup` |
+| `core/cli_cleanup.py`, `core/proton_cleanup.py` | `YC-cleanup`: Proton-Umgebungen und Shader-Cache deinstallierter Steam-Spiele finden, Spielstände sichern, löschen |
 | `core/cli_install.py` | Kurzbefehle nach `~/.local/bin` legen, Terminal öffnen |
 | `core/autostart_runner.py` | Autostart-Wächter + `_profile-watch` im Hintergrund |
 

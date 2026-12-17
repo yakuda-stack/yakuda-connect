@@ -11,7 +11,7 @@
 # Von dort wird gepusht — nicht von hier.
 
 pkgname=yakuda-connect
-pkgver=1.5.7
+pkgver=1.5.9
 pkgrel=1
 pkgdesc="WiVRn VR management software with gaming optimization and OpenXR/OpenVR fixes"
 arch=('any')
@@ -85,7 +85,8 @@ LAUNCH
     local shim cmd
     for shim in YC-help:help YC-status:status YC-wivrn-toggle:wivrn-toggle \
                 YC-openvr:openvr YC-encoder:encoder YC-GPU:gpu \
-                YC-killapps:killapps YC-autostart-reset:autostart-reset YC-pairing:pairing; do
+                YC-killapps:killapps YC-autostart-reset:autostart-reset YC-pairing:pairing \
+                YC-cleanup:cleanup; do
         cmd="${shim#*:}"
         printf '#!/bin/sh\n# yakuda-connect cli shim\nexec /usr/bin/yakuda-connect --cli %s "$@"\n' \
             "$cmd" > "$pkgdir/usr/bin/${shim%%:*}"

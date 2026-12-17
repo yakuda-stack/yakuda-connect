@@ -79,6 +79,14 @@ Installationsmethoden (distro-abhängig automatisch gefiltert):
                      Fehlt das Feld oder ist es nicht lesbar: immer sichtbar.
                      "Appversion" wird ebenfalls gelesen; " 1.0.0" und "v1.0.0"
                      sind erlaubt.
+  page             : Unterreiter im Tools-Tab, falls nicht der Standard des
+                     Abschnitts ("apps" bzw. "osc"). "modding" = Spiele-Mods.
+                     Die Eintraege bleiben in "apps", damit aeltere Apps sie
+                     weiter anzeigen (dort unter „Anwendungen“).
+  obsolete_pkgs    : Liste alter AUR-Paketnamen, die nicht mehr funktionieren
+                     (Intiface: ["intiface-central"]). Ist eines davon noch
+                     installiert, bietet die App nach dem Start an, es zu
+                     loeschen und "pkg" zu installieren (core/obsolete_pkgs.py).
   install_notice / install_notice_eng / install_notice_fr : Rueckfrage-Popup vor
                      der ersten Installation (Installieren / Abbrechen), z. B.
                      QuestLHSync: welche Brille Root braucht. Nicht bei Updates.
@@ -544,6 +552,21 @@ def tool_text(tool, field, lang):
     if lang == "de":
         return de
     return tool.get(f"{field}_{lang}") or tool.get(field + "_eng") or de
+
+
+# Unterreiter des Tools-Tabs, in Anzeigereihenfolge
+TOOL_PAGES = ("apps", "osc", "modding")
+
+
+def tools_for_page(page):
+    """Werkzeuge eines Unterreiters. Unbekannter "page"-Wert -> Standard."""
+    found = []
+    for default, tools in (("apps", TOOLS_APPS), ("osc", TOOLS_OSC)):
+        for tool in tools:
+            own = tool.get("page")
+            if (own if own in TOOL_PAGES else default) == page:
+                found.append(tool)
+    return found
 
 
 def all_tools():

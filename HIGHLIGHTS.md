@@ -1,6 +1,32 @@
 # Highlights - Yakuda Connect
 
 
+### 🚀 v1.5.9 — 2026-12-17
+
+#### 🇩🇪 Deutsch
+
+* **Proton-Reste aufräumen:** Der neue Knopf **🧹 Proton-Reste** im Games-Tab findet, was deinstallierte Spiele auf der Platte liegen lassen, und löscht es nach Rückfrage. Spielstände lassen sich vorher sichern. Auch im Terminal: `YC-cleanup`.
+
+#### 🇬🇧 English
+
+* **Clean up Proton leftovers:** the new **🧹 Proton leftovers** button in the Games tab finds what uninstalled games leave on your drive and deletes it after asking. Saves can be backed up first. Also in the terminal: `YC-cleanup`.
+
+---
+
+### 🚀 v1.5.8 — 2026-12-17
+
+#### 🇩🇪 Deutsch
+
+* **Neuer Reiter „Modding“ im Tools-Tab:** Spiele-Mods wie Kaon und X4VRMOD haben jetzt ihren eigenen Platz.
+* **Altes Intiface Central wird erkannt:** Die alte AUR-Version funktioniert nicht mehr. Yakuda Connect bietet beim Start an, sie zu löschen und die neue zu installieren.
+
+#### 🇬🇧 English
+
+* **New "Modding" page in the Tools tab:** game mods like Kaon and X4VRMOD now have their own place.
+* **Old Intiface Central gets detected:** the old AUR version no longer works. On start, Yakuda Connect offers to remove it and install the new one.
+
+---
+
 ### 🚀 v1.5.7 — 2026-12-17
 
 #### 🇩🇪 Deutsch

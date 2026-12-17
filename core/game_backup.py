@@ -92,6 +92,12 @@ def prefix_user_dir(appid):
         path = os.path.join(root, rel)
         if os.path.isdir(path):
             return path
+    # Spiel auf einer anderen Platte: dort liegt auch sein compatdata.
+    import games
+    for steamapps in games._steamapps_dirs():
+        path = os.path.join(steamapps, rel.split("/", 1)[1])
+        if os.path.isdir(path):
+            return path
     return ""
 
 
@@ -151,8 +157,11 @@ def backup_info(appid):
     return read_json(meta_path(appid)) or {}
 
 
-def create_backup(appid, game_name="", proton_version=""):
+def create_backup(appid, game_name="", proton_version="", sources=None):
     """Sichert die Konfiguration eines Spiels. (ok, meldung).
+
+    ``sources``: eigene Dateiliste [(quelle, relativer_pfad)] statt der
+    ueblichen Auswahl — proton_cleanup sichert damit gruendlicher.
 
     Ein vorhandenes Backup wird nicht ueberschrieben, sondern unter
     <appid>.alt-<zeitstempel> zur Seite gelegt — sonst zerstoert ein zweiter
@@ -161,6 +170,8 @@ def create_backup(appid, game_name="", proton_version=""):
     user_dir = prefix_user_dir(appid)
     if not user_dir:
         return False, "no_prefix"
+    if sources is None:
+        sources = _walk_sources(user_dir)
 
     dest = backup_dir(appid)
     if os.path.isdir(dest):
@@ -174,7 +185,7 @@ def create_backup(appid, game_name="", proton_version=""):
     files = size = 0
     try:
         os.makedirs(dest, exist_ok=True)
-        for src, rel in _walk_sources(user_dir):
+        for src, rel in sources:
             target = os.path.join(dest, "files", rel)
             os.makedirs(os.path.dirname(target), exist_ok=True)
             shutil.copy2(src, target)

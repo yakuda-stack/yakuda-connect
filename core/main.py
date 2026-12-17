@@ -42,7 +42,7 @@ import webbrowser
 # scripts/bump_version.py haelt sie automatisch mit core/version.py gleich,
 # und der Smoke-Test bricht ab, falls beide auseinanderlaufen oder das Muster
 # mehr als einmal vorkommt.
-APP_VERSION = "v1.5.7"
+APP_VERSION = "v1.5.9"
 
 # Community-Links (Settings -> "Community & Updates").
 # HIER werden Discord und Ko-fi gepflegt — es gibt keine zweite Stelle im
@@ -99,6 +99,7 @@ from tabs.dashboard_optimize_mixin import DashboardOptimizeMixin
 from tabs.dashboard_wayvr_mixin import DashboardWayVRMixin
 from tabs.tour_mixin import TourMixin
 from tabs.first_run_mixin import FirstRunMixin
+from tabs.obsolete_pkgs_mixin import ObsoletePkgsMixin
 from tabs.controls_setup_mixin import ControlsSetupMixin
 from tabs.games_optimize_mixin import GamesOptimizeMixin
 from tabs.app_profiles_mixin import AppProfilesMixin
@@ -347,7 +348,7 @@ class PackageCheckWorker(QThread):
         self.result_signal.emit(results, updates_available)
 
 
-class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMixin, FirstRunMixin, ControlsSetupMixin, GamesOptimizeMixin, GamesTabMixin, ToolsTabMixin,
+class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMixin, FirstRunMixin, ObsoletePkgsMixin, ControlsSetupMixin, GamesOptimizeMixin, GamesTabMixin, ToolsTabMixin,
             ControlsTabMixin, XrControlsMixin,
             AutostartProfilesMixin, AppProfilesMixin, QMainWindow):
     """
@@ -605,6 +606,8 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
         self._oxr_health_worker = None
         self._oxr_health_asked = False
         QTimer.singleShot(4000, self._start_openxr_health_check)
+        # Veraltete AUR-Pakete (obsolete_pkgs in tools.json) ersetzen lassen
+        QTimer.singleShot(5000, self.check_obsolete_packages)
 
     def _set_welcome_text(self):
         """Willkommenstext im Installations-Tab — Texte aus locales/*.json
@@ -1167,6 +1170,7 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
         # sonst als "quiet" ankaeme — der Knopf wuerde dann still scannen.
         self.ui.btn_games_scan.clicked.connect(lambda: self.start_games_scan())
         self.ui.btn_games_add.clicked.connect(self.open_add_game_dialog)
+        self.ui.btn_games_cleanup.clicked.connect(self.open_proton_cleanup)
         self.ui.btn_games_info.clicked.connect(self.show_games_info)
         self.ui.chk_games_autoscan.setChecked(games_db.auto_scan_enabled())
         self.ui.chk_games_autoscan.toggled.connect(games_db.set_auto_scan)
@@ -4341,6 +4345,7 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
         "_auto_backup_worker",      # automatisches Erst-Backup
         "_oxr_health_worker",       # OpenXR-Manifest-Pruefung
         "_icon_worker",             # Tool-Icon laden
+        "_obsolete_check_worker",   # Suche nach veralteten Paketen
         "_pp_worker",               # ProtonPlus-Installation
         # ACHTUNG, hier lag eine stille Fehlfunktion: die Liste enthielt
         # "apk_worker" und "_games_db_worker" — beide Attribute gibt es

@@ -18,6 +18,7 @@ weiterhin in VRApp.__init__ gesetzt. Das ist bei Mixins ueblich, aber man
 muss es wissen: wer hier ein neues Attribut braucht, legt es dort an.
 """
 import os
+import shlex
 import subprocess
 
 from PySide6.QtWidgets import (QApplication, QLabel, QMessageBox, QHBoxLayout,
@@ -376,6 +377,16 @@ class GamesTabMixin:
         dialog.exec()
         if dialog.changed:
             self.start_games_scan()
+
+    # ------------------------------------------------------------------ #
+    #  Proton-Reste
+    # ------------------------------------------------------------------ #
+    def open_proton_cleanup(self):
+        """YC-cleanup in einem Terminal oeffnen — die Fragen stellt es dort."""
+        import cli_install
+        if not cli_install.open_terminal("cleanup", "window"):
+            QMessageBox.warning(self, tr("cleanup_title"), tr("cli_no_terminal").format(
+                cmd=shlex.join(cli_install.cli_argv("cleanup"))))
 
     # --- Kachel-Grid + Akkordeon -------------------------------------- #
     GAMES_TILES_PER_ROW = 4          # Kacheln pro Zeile

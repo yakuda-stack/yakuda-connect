@@ -12,7 +12,7 @@ Aufruf:
 
 Kurzbefehle (legt core/cli_install.py an, bzw. AUR/install.sh):
     YC-help, YC-status, YC-wivrn-toggle, YC-openvr, YC-encoder, YC-GPU,
-    YC-killapps, YC-autostart-reset, YC-pairing
+    YC-killapps, YC-autostart-reset, YC-pairing, YC-cleanup
 
 Mit Wert laeuft ein Befehl ohne Rueckfrage (gut fuer Skripte):
     YC-encoder vaapi     YC-GPU 2     YC-openvr 0
@@ -262,6 +262,7 @@ def cmd_help(_arg=None):
         ("YC-killapps", tr("cli_help_killapps")),
         ("YC-autostart-reset", tr("cli_help_autostart_reset")),
         ("YC-pairing", tr("cli_help_pairing")),
+        ("YC-cleanup [list]", tr("cli_help_cleanup")),
     ]
     for name, text in rows:
         print(f"  {bold(name.ljust(22))} {text}")
@@ -528,6 +529,12 @@ def cmd_pairing(_arg=None):
     return 0
 
 
+def cmd_cleanup(arg=None):
+    """Proton-Reste deinstallierter Spiele (core/cli_cleanup.py)."""
+    import cli_cleanup
+    return cli_cleanup.run(arg)
+
+
 def cmd_autostart_watch(_arg=None):
     """Intern: der Hintergrund-Waechter (siehe autostart_runner.watch)."""
     return autostart_runner.watch(_settings(), cli_install.terminal_command)
@@ -558,6 +565,7 @@ COMMANDS = {
     "reset-timer": cmd_autostart_reset,
     "pairing": cmd_pairing,
     "pair": cmd_pairing,
+    "cleanup": cmd_cleanup,
     "_autostart-watch": cmd_autostart_watch,
     "_profile-watch": cmd_profile_watch,
     "_audio-watch": cmd_audio_watch,
@@ -570,7 +578,8 @@ COMMANDS = {
 MENU = [
     ("1", "status"), ("2", "wivrn-toggle"), ("3", "openvr"),
     ("4", "encoder"), ("5", "gpu"), ("6", "killapps"),
-    ("7", "autostart-reset"), ("8", "pairing"), ("h", "help"),
+    ("7", "autostart-reset"), ("8", "pairing"), ("9", "cleanup"),
+    ("h", "help"),
 ]
 
 
@@ -584,7 +593,8 @@ def menu():
                   "openvr": tr("cli_help_openvr"), "encoder": tr("cli_help_encoder"),
                   "gpu": tr("cli_help_gpu"), "killapps": tr("cli_help_killapps"),
                   "autostart-reset": tr("cli_help_autostart_reset"),
-                  "pairing": tr("cli_help_pairing"), "help": tr("cli_help_help")}
+                  "pairing": tr("cli_help_pairing"),
+                  "cleanup": tr("cli_help_cleanup"), "help": tr("cli_help_help")}
         for key, name in MENU:
             print(f"  {bold(key)}  {labels[name]}")
         print(f"  {bold('q')}  {tr('cli_quit')}")

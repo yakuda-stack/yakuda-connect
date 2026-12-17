@@ -674,6 +674,8 @@ class Ui_MainWindow:
         self.btn_games_reset.setText(tr("games_reset_btn"))
         self.btn_games_reset.setToolTip(tr("games_reset_tip"))
         self.btn_games_scan.setText(tr("games_scan_btn"))
+        self.btn_games_cleanup.setText(tr("games_cleanup_btn"))
+        self.btn_games_cleanup.setToolTip(tr("games_cleanup_tip"))
         self.btn_games_info.setToolTip(tr("games_info_tooltip"))
         self.btn_games_db_update.setText(tr("games_db_update_btn"))
         try:
@@ -797,8 +799,8 @@ class Ui_MainWindow:
             f"{tr('tools_list_version_label')} {programs.tools_list_version()}")
         self.btn_tools_list_update.setText(tr("tools_list_update_btn"))
         if hasattr(self, "tools_subtabs"):
-            self.tools_subtabs.setTabText(0, tr("tools_apps"))
-            self.tools_subtabs.setTabText(1, tr("tools_osc"))
+            for i, page in enumerate(programs.TOOL_PAGES):
+                self.tools_subtabs.setTabText(i, tr(f"tools_{page}"))
         for card in self.tool_cards.values():
             if "btn_copy" in card:
                 card["btn_copy"].setText(tr("tools_copy"))
@@ -1670,12 +1672,28 @@ class Ui_MainWindow:
         self.lbl_games_subtitle = QLabel(tr("games_subtitle"))
         self.lbl_games_subtitle.setStyleSheet("color: #d8dee9; font-size: 12px;")
         self.lbl_games_subtitle.setWordWrap(True)
-        layout.addWidget(self.lbl_games_subtitle)
+        sub_row = QHBoxLayout()
+        sub_text = QVBoxLayout()
+        sub_text.addWidget(self.lbl_games_subtitle)
+        sub_row.addLayout(sub_text, 1)
 
         self.lbl_games_hint = QLabel(tr("games_click_hint"))
         self.lbl_games_hint.setStyleSheet("color: #7b88a1; font-size: 11px; font-style: italic;")
         self.lbl_games_hint.setWordWrap(True)
-        layout.addWidget(self.lbl_games_hint)
+        sub_text.addWidget(self.lbl_games_hint)
+
+        # Proton-Reste deinstallierter Spiele: öffnet YC-cleanup im Terminal.
+        # Unter der Kopfzeile, weil die bei schmalem Fenster schon voll ist.
+        self.btn_games_cleanup = QPushButton(tr("games_cleanup_btn"))
+        self.btn_games_cleanup.setCursor(Qt.PointingHandCursor)
+        self.btn_games_cleanup.setToolTip(tr("games_cleanup_tip"))
+        self.btn_games_cleanup.setStyleSheet("""
+            QPushButton { background-color: #2e3440; color: #d8dee9; border: 1px solid #4c566a;
+                          font-weight: bold; padding: 8px 14px; border-radius: 6px; font-size: 12px; }
+            QPushButton:hover { background-color: #3b4252; border-color: #88c0d0; color: #eceff4; }
+        """)
+        sub_row.addWidget(self.btn_games_cleanup, 0, Qt.AlignTop)
+        layout.addLayout(sub_row)
 
         self.lbl_games_status = QLabel("")
         self.lbl_games_status.setStyleSheet("color: #88c0d0; font-size: 12px; font-weight: bold;")
@@ -3038,7 +3056,7 @@ class Ui_MainWindow:
         outer.addLayout(filter_row)
 
         # ---- Sub-Tab-Navigation (wie im Settings-Tab) ----
-        # Fester Abstand unter den Reitern „Anwendungen“/„OSC-Apps“.
+        # Fester Abstand unter den Reitern „Anwendungen“/„OSC-Apps“/„Modding“.
         TOOLS_TAB_GAP = 10
         self.tools_subtabs = QTabWidget()
         # Durchsichtig wie im Settings-Tab (gleicher Grund, siehe dort).
@@ -3054,33 +3072,23 @@ class Ui_MainWindow:
         """)
         outer.addWidget(self.tools_subtabs)
 
-        # Seite 1: Anwendungen
-        page_apps, apps_v = self._settings_new_page(top_gap=TOOLS_TAB_GAP)
-        for tool in programs.TOOLS_APPS:
-            apps_v.addWidget(self._build_tool_card(tool, page="apps"))
-        # Hinweis, wenn der Filter auf dieser Seite nichts uebrig laesst —
-        # sonst sieht der Nutzer eine leere Flaeche und haelt es fuer einen Fehler.
-        self.lbl_tools_empty_apps = QLabel(tr("tools_filter_empty"))
-        self.lbl_tools_empty_apps.setStyleSheet(
-            "color:#7b88a1; font-size:12px; font-style:italic; padding:16px;")
-        self.lbl_tools_empty_apps.setWordWrap(True)
-        self.lbl_tools_empty_apps.setVisible(False)
-        apps_v.addWidget(self.lbl_tools_empty_apps)
-        apps_v.addStretch()
-        self.tools_subtabs.addTab(page_apps, tr("tools_apps"))
-
-        # Seite 2: OSC-Apps
-        page_osc, osc_v = self._settings_new_page(top_gap=TOOLS_TAB_GAP)
-        for tool in programs.TOOLS_OSC:
-            osc_v.addWidget(self._build_tool_card(tool, page="osc"))
-        self.lbl_tools_empty_osc = QLabel(tr("tools_filter_empty"))
-        self.lbl_tools_empty_osc.setStyleSheet(
-            "color:#7b88a1; font-size:12px; font-style:italic; padding:16px;")
-        self.lbl_tools_empty_osc.setWordWrap(True)
-        self.lbl_tools_empty_osc.setVisible(False)
-        osc_v.addWidget(self.lbl_tools_empty_osc)
-        osc_v.addStretch()
-        self.tools_subtabs.addTab(page_osc, tr("tools_osc"))
+        # Eine Seite je Unterreiter: Anwendungen, OSC-Apps, Modding
+        self.tools_empty_labels = {}
+        for page in programs.TOOL_PAGES:
+            widget, page_v = self._settings_new_page(top_gap=TOOLS_TAB_GAP)
+            for tool in programs.tools_for_page(page):
+                page_v.addWidget(self._build_tool_card(tool, page=page))
+            # Hinweis, wenn der Filter auf dieser Seite nichts uebrig laesst —
+            # sonst sieht der Nutzer eine leere Flaeche und haelt es fuer einen Fehler.
+            lbl_empty = QLabel(tr("tools_filter_empty"))
+            lbl_empty.setStyleSheet(
+                "color:#7b88a1; font-size:12px; font-style:italic; padding:16px;")
+            lbl_empty.setWordWrap(True)
+            lbl_empty.setVisible(False)
+            page_v.addWidget(lbl_empty)
+            page_v.addStretch()
+            self.tools_empty_labels[page] = lbl_empty
+            self.tools_subtabs.addTab(widget, tr(f"tools_{page}"))
         self.set_tools_list_update(self._tools_list_update)
 
     def _build_tool_card(self, tool, page="apps"):

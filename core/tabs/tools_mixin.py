@@ -149,7 +149,7 @@ class ToolsTabMixin:
         want = ui.tools_filter_status.currentData() or "all"
         lang = get_language()
 
-        visible = {"apps": 0, "osc": 0}
+        visible = dict.fromkeys(programs.TOOL_PAGES, 0)
         total = 0
         for key, card in ui.tool_cards.items():
             widget = card.get("card")
@@ -184,20 +184,20 @@ class ToolsTabMixin:
 
         shown = sum(visible.values())
         ui.lbl_tools_count.setText(tr("tools_filter_count").format(shown=shown, total=total))
-        if hasattr(ui, "lbl_tools_empty_apps"):
-            ui.lbl_tools_empty_apps.setVisible(visible.get("apps", 0) == 0)
-        if hasattr(ui, "lbl_tools_empty_osc"):
-            ui.lbl_tools_empty_osc.setVisible(visible.get("osc", 0) == 0)
+        for page, label in getattr(ui, "tools_empty_labels", {}).items():
+            label.setVisible(visible.get(page, 0) == 0)
         self._show_tools_page_with_results(visible)
 
     def _show_tools_page_with_results(self, visible):
-        """Ist der offene Unterreiter leer, zum anderen wechseln, wenn dort Treffer sind."""
+        """Ist der offene Unterreiter leer, zum ersten mit Treffern wechseln."""
         tabs = self.ui.tools_subtabs
-        pages = ("apps", "osc")
-        current = tabs.currentIndex()
-        other = 1 - current
-        if not visible.get(pages[current], 0) and visible.get(pages[other], 0):
-            tabs.setCurrentIndex(other)
+        pages = programs.TOOL_PAGES
+        if visible.get(pages[tabs.currentIndex()], 0):
+            return
+        for index, page in enumerate(pages):
+            if visible.get(page, 0):
+                tabs.setCurrentIndex(index)
+                return
 
     def check_tools_status(self):
         """Lädt den Status aus dem Cache (programs.json) und zeigt ihn sofort an."""

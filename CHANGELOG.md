@@ -1,6 +1,32 @@
 # Changelog - Yakuda Connect
 
 
+### 🚀 v1.5.9 — 2026-12-17
+
+#### 🇩🇪 Deutsch
+
+* **Neu: Proton-Reste aufräumen** (`YC-cleanup`, Knopf **🧹 Proton-Reste** im Games-Tab). Findet Proton-Umgebungen (`compatdata`) und Shader-Cache von Steam-Spielen, die nicht mehr installiert sind, und fragt pro Spiel: löschen, behalten, alle löschen oder beenden. Auf Wunsch werden Spielstände und Einstellungen vorher nach `~/.config/yakuda-connect/games_backup/<AppID>` gesichert; schlägt das fehl, wird nicht gelöscht. `YC-cleanup list` zeigt nur an (`core/proton_cleanup.py`, `core/cli_cleanup.py`). Tests: `test_proton_cleanup.py`.
+* Sicherheitsregeln dabei: Steam muss beendet sein, fehlt eine Steam-Bibliothek (Platte nicht eingehängt), bricht es ab, Nicht-Steam-Spiele und verknüpfte Ordner werden nie angefasst, ohne echtes Terminal wird nichts gelöscht.
+* **Fix: „Config zurückspielen“ und Sicherung auch für Spiele auf einer zweiten Platte.** Bisher wurde nur in der Haupt-Bibliothek von Steam gesucht (`prefix_user_dir` in `core/game_backup.py`).
+
+#### 🇬🇧 English
+
+* **New: clean up Proton leftovers** (`YC-cleanup`, **🧹 Proton leftovers** button in the Games tab). Finds Proton prefixes (`compatdata`) and shader cache of Steam games that are no longer installed and asks per game: delete, keep, delete all or quit. If you want, saves and settings are backed up first to `~/.config/yakuda-connect/games_backup/<AppID>`; if that fails, nothing is deleted. `YC-cleanup list` only shows them (`core/proton_cleanup.py`, `core/cli_cleanup.py`). Tests: `test_proton_cleanup.py`.
+* Safety rules: Steam has to be closed, if a Steam library is missing (drive not mounted) it stops, non-Steam games and linked folders are never touched, nothing is deleted without a real terminal.
+* **Fix: "Restore config" and backup now also work for games on a second drive.** Until now only Steam's main library was searched (`prefix_user_dir` in `core/game_backup.py`).
+
+### 🚀 v1.5.8 — 2026-12-17
+
+#### 🇩🇪 Deutsch
+
+* **Neu im Tools-Tab: Unterreiter „Modding“** neben „Anwendungen“ und „OSC-Apps“. Kaon und X4VRMOD sind dorthin umgezogen. Zugeordnet wird über das neue Feld `page` in `tools.json` (`tools_for_page` in `core/programs.py`); ältere App-Versionen zeigen die Tools weiter unter „Anwendungen“. Die Suche springt zum ersten Reiter mit Treffern.
+* **Neu: Hinweis auf veraltete Pakete.** Ist noch das alte AUR-Paket `intiface-central` installiert (funktioniert nicht mehr), fragt die App kurz nach dem Start: **Löschen und neu installieren** (`intiface-central-bin`), **Nur löschen** oder **Abbrechen**. Abbrechen wird gemerkt (`obsolete_pkgs_declined` in `config.json`), die Frage kommt dann nicht wieder. Gesteuert über das neue Feld `obsolete_pkgs` in `tools.json` (jetzt 1.3.7), also auch für andere Tools nutzbar (`core/obsolete_pkgs.py`, `core/tabs/obsolete_pkgs_mixin.py`). Tests: `test_obsolete_pkgs.py`.
+
+#### 🇬🇧 English
+
+* **New in the Tools tab: "Modding" page** next to "Applications" and "OSC Apps". Kaon and X4VRMOD moved there. Assigned through the new `page` field in `tools.json` (`tools_for_page` in `core/programs.py`); older app versions keep showing these tools under "Applications". Search jumps to the first page with results.
+* **New: notice about outdated packages.** If the old AUR package `intiface-central` is still installed (it no longer works), the app asks shortly after start: **Remove and install new** (`intiface-central-bin`), **Only remove** or **Cancel**. Cancel is remembered (`obsolete_pkgs_declined` in `config.json`), so the question doesn't come back. Controlled by the new `obsolete_pkgs` field in `tools.json` (now 1.3.7), so it works for other tools too (`core/obsolete_pkgs.py`, `core/tabs/obsolete_pkgs_mixin.py`). Tests: `test_obsolete_pkgs.py`.
+
 ### 🚀 v1.5.7 — 2026-12-17
 
 #### 🇩🇪 Deutsch

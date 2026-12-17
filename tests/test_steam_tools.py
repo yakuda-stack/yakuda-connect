@@ -135,6 +135,8 @@ class _Tabs:
     (1, {"apps": 3, "osc": 0}, 0),
     (0, {"apps": 1, "osc": 2}, 0),
     (0, {"apps": 0, "osc": 0}, 0),
+    (0, {"apps": 0, "osc": 0, "modding": 1}, 2),
+    (2, {"apps": 0, "osc": 1, "modding": 0}, 1),
 ])
 def test_tools_wechselt_zum_reiter_mit_treffern(start, visible, expected):
     from types import SimpleNamespace
