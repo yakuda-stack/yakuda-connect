@@ -1,7 +1,7 @@
 # Highlights - Yakuda Connect
 
 
-### 🚀 v1.5.10 — 2026-12-19
+### 🚀 v1.6.0 — 2026-12-19
 
 #### 🇩🇪 Deutsch
 
