@@ -139,7 +139,8 @@ def game(name, protons, launch_params=None, fixes=None, toggles=None, default_on
     }
 
 
-def game_toggle(key, arg, position="after", default=False, amd_only=False, panel_only=False):
+def game_toggle(key, arg, position="after", default=False, amd_only=False, panel_only=False,
+                nvidia_only=False):
     """Ein spiel-spezifischer Startparameter-Schalter (wie LAUNCH_TOGGLES).
       position "before" -> Wrapper (vor %command%), "after" -> Spiel-Argument,
                            "wrap"   -> umschliesst die ganze restliche Zeile
@@ -147,11 +148,12 @@ def game_toggle(key, arg, position="after", default=False, amd_only=False, panel
                                        Weitere als Argumentliste)
       default           -> beim ersten Oeffnen des Spiels bereits an.
       amd_only          -> nur auf AMD-Grafikkarten anbieten
+      nvidia_only       -> nur auf NVIDIA-Grafikkarten anbieten
       panel_only        -> nur in den Spiel-Einstellungen, nicht bei ✨ Optimieren
     Beschriftung/Tooltip kommen ueber tr("games_toggle_<key>") / _tip.
     """
     return {"key": key, "arg": arg, "position": position, "default": default,
-            "amd_only": amd_only, "panel_only": panel_only}
+            "amd_only": amd_only, "nvidia_only": nvidia_only, "panel_only": panel_only}
 
 
 def all_gpus(params):
@@ -427,6 +429,17 @@ def build_games_from_config(cfg):
             toggles.append(game_toggle("vrc_amd_stutter", "--disable-amd-stutter-workaround",
                                        position="after", default=True,
                                        amd_only=True, panel_only=True))
+        if g.get("toggle_nvidia_vaapi"):
+            # Umgebungsvariablen -> VOR %command%. Ohne sie findet VRChat
+            # unter Proton auf NVIDIA keinen H.264-Decoder: der Stream laedt,
+            # aber avdec_h264 lehnt ab ("Subclass refused caps") und der
+            # Videoplayer bleibt schwarz. LIBVA_DRIVER_NAME waehlt den
+            # NVIDIA-VA-API-Treiber (libva-nvidia-driver), NVD_BACKEND=direct
+            # braucht dieser Treiber bei neueren NVIDIA-Treibern.
+            toggles.append(game_toggle("nvidia_vaapi",
+                                       "LIBVA_DRIVER_NAME=nvidia NVD_BACKEND=direct",
+                                       position="before", default=True,
+                                       nvidia_only=True))
         if g.get("toggle_launch_in_vr"):
             # Spiel-Argument -> hinter %command%. Startet VRChat direkt im
             # VR-Modus statt mit der Desktop-/VR-Abfrage.
@@ -639,8 +652,12 @@ def resolved_toggles(game):
     aufgeloesten Fassung unterscheiden muss.
     """
     toggles = list(game.get("toggles", []))
-    if any(t.get("amd_only") for t in toggles) and detect_gpu_vendor() == "nvidia":
-        toggles = [t for t in toggles if not t.get("amd_only")]
+    if any(t.get("amd_only") or t.get("nvidia_only") for t in toggles):
+        gpu = detect_gpu_vendor()
+        if gpu == "nvidia":
+            toggles = [t for t in toggles if not t.get("amd_only")]
+        else:
+            toggles = [t for t in toggles if not t.get("nvidia_only")]
     return toggles
 
 
@@ -2816,7 +2833,7 @@ def _is_env_assignment(token):
 
 # Waren feste Startparameter und bleiben an, bis man sie abschaltet. Deshalb
 # wird gemerkt, was AUS ist: aeltere Eintraege kennen die Schalter noch nicht.
-OPT_OUT_TOGGLES = ("vrc_avpro_proton", "vrc_amd_stutter", "import_openxr")
+OPT_OUT_TOGGLES = ("vrc_avpro_proton", "vrc_amd_stutter", "import_openxr", "nvidia_vaapi")
 
 
 def default_toggle_keys(game, game_toggles):

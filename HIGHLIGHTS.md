@@ -1,6 +1,18 @@
 # Highlights - Yakuda Connect
 
 
+### 🚀 v1.6.1 — 2026-12-20
+
+#### 🇩🇪 Deutsch
+
+* **VRChat-Videoplayer auf NVIDIA:** Neuer Schalter „NVIDIA-Videodecoder“ (standardmäßig an, abschaltbar). Behebt schwarze Videoplayer unter Proton auf NVIDIA-Karten. Braucht `libva-nvidia-driver`, der VRChat-Check sagt Bescheid, falls es fehlt.
+
+#### 🇬🇧 English
+
+* **VRChat video players on NVIDIA:** New “NVIDIA video decoder” switch (on by default, can be turned off). Fixes black video players under Proton on NVIDIA cards. Needs `libva-nvidia-driver`; the VRChat check tells you if it's missing.
+
+---
+
 ### 🚀 v1.6.0 — 2026-12-19
 
 #### 🇩🇪 Deutsch

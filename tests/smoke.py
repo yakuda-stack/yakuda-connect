@@ -179,9 +179,12 @@ def main():
     try:
         import vrchat_check
         results = vrchat_check.run_all()
+        expected = len(vrchat_check.CHECKS)
+        if vrchat_check._check_nvidia_vaapi() is None:
+            expected -= 1
         check("vrchat_check.run_all() laeuft durch",
-              len(results) == len(vrchat_check.CHECKS),
-              f"{len(results)} von {len(vrchat_check.CHECKS)} Ergebnissen")
+              len(results) == expected,
+              f"{len(results)} von {expected} Ergebnissen")
         leaks = [r for r in results if re.search(r"\bip=|&sig=|expire=", r.get("detail", ""))]
         check("Diagnose gibt keine IP/Signatur aus", not leaks,
               f"verdaechtig: {leaks[:1]}")

@@ -155,7 +155,25 @@ class TestUrlRedaction(unittest.TestCase):
 
 class TestCheckRobustness(unittest.TestCase):
     """Die Diagnose darf nie werfen — auch nicht ohne Steam, ohne VRChat und
-    ohne die aufgerufenen Programme."""
+    ohne die aufgerufenen Programme.
+
+    Die NVIDIA-Pruefung liefert auf anderen Karten absichtlich kein Ergebnis.
+    Damit "jede Pruefung meldet sich" auf jedem Testrechner gleich gilt,
+    tun die Tests so, als steckte eine NVIDIA-Karte drin."""
+
+    def setUp(self):
+        self._orig_gpu = games_db.detect_gpu_vendor
+        games_db.detect_gpu_vendor = lambda: "nvidia"
+
+    def tearDown(self):
+        games_db.detect_gpu_vendor = self._orig_gpu
+
+    def test_nvidia_check_skipped_on_amd(self):
+        games_db.detect_gpu_vendor = lambda: "amd"
+        self.assertIsNone(vc._check_nvidia_vaapi())
+        keys = [r["key"] for r in vc.run_all()]
+        self.assertNotIn("vrccheck_nvidia_vaapi", keys)
+        self.assertEqual(len(keys), len(vc.CHECKS) - 1)
 
     def test_run_all_returns_full_result_set(self):
         results = vc.run_all()

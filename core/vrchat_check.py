@@ -301,6 +301,33 @@ def _check_launch_options():
     return _result("vrccheck_launch", WARN, opts, hint="vrccheck_launch_hint")
 
 
+_NVIDIA_VAAPI_DRIVERS = (
+    "/usr/lib/dri/nvidia_drv_video.so",
+    "/usr/lib64/dri/nvidia_drv_video.so",
+    "/usr/lib/x86_64-linux-gnu/dri/nvidia_drv_video.so",
+    "/usr/lib64/dri-nonfree/nvidia_drv_video.so",
+)
+
+
+def _check_nvidia_vaapi():
+    """Nur NVIDIA: Ohne den VA-API-Treiber und die beiden Variablen findet
+    VRChat unter Proton keinen H.264-Decoder. Der Stream laedt, das Bild
+    bleibt schwarz ("Subclass refused caps" im Proton-Log). Auf AMD/Intel
+    ist VA-API ohnehin dabei, dort wird die Pruefung nicht gezeigt."""
+    import games as games_db
+    if games_db.detect_gpu_vendor() != "nvidia":
+        return None
+    if not any(os.path.isfile(p) for p in _NVIDIA_VAAPI_DRIVERS):
+        return _result("vrccheck_nvidia_vaapi", WARN, "libva-nvidia-driver",
+                       hint="vrccheck_nvidia_vaapi_pkg_hint")
+    opts = configured_launch_options()
+    if "LIBVA_DRIVER_NAME=nvidia" in opts and "NVD_BACKEND=direct" in opts:
+        return _result("vrccheck_nvidia_vaapi", OK,
+                       "LIBVA_DRIVER_NAME=nvidia NVD_BACKEND=direct")
+    return _result("vrccheck_nvidia_vaapi", WARN, "",
+                   hint="vrccheck_nvidia_vaapi_env_hint")
+
+
 def _check_clock():
     """Bei abweichender Systemzeit laufen die signierten googlevideo-URLs
     sofort ab (expire=). Das VRCVideoCacher-README nennt genau das als Fix
@@ -422,6 +449,7 @@ CHECKS = (
     _check_proton,
     _check_runtime,
     _check_launch_options,
+    _check_nvidia_vaapi,
     _check_clock,
     _check_tools,
     _check_host_ytdlp,
@@ -437,7 +465,9 @@ def run_all():
     results = []
     for fn in CHECKS:
         try:
-            results.append(fn())
+            res = fn()
+            if res is not None:
+                results.append(res)
         except Exception as exc:
             log.warning("Pruefung %s fehlgeschlagen: %s", fn.__name__, exc)
             results.append(_result(fn.__name__, INFO, str(exc)))

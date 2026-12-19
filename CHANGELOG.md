@@ -1,6 +1,19 @@
 # Changelog - Yakuda Connect
 
 
+### 🚀 v1.6.1 — 2026-12-20
+
+#### 🇩🇪 Deutsch
+
+* **VRChat auf NVIDIA: neuer Schalter „NVIDIA-Videodecoder“.** Setzt `LIBVA_DRIVER_NAME=nvidia NVD_BACKEND=direct` vor `%command%`. Ohne das fand VRChat unter Proton auf NVIDIA keinen H.264-Decoder: der Stream lud, aber `avdec_h264` lehnte ab („Subclass refused caps“) und die Videoplayer blieben schwarz. Nur auf NVIDIA sichtbar, standardmäßig an (auch für bestehende Nutzer), jederzeit abschaltbar. Neues Feld `toggle_nvidia_vaapi` in `games.json` (jetzt 1.3.8), neue Option `nvidia_only` für `game_toggle()` (`core/games.py`).
+* **VRChat-Check:** neue Prüfung „NVIDIA-Videodecoder (VA-API)“, nur auf NVIDIA. Warnt, wenn `libva-nvidia-driver` fehlt oder die beiden Variablen nicht in den Startparametern stehen (`_check_nvidia_vaapi` in `core/vrchat_check.py`).
+
+#### 🇬🇧 English
+
+* **VRChat on NVIDIA: new “NVIDIA video decoder” switch.** Puts `LIBVA_DRIVER_NAME=nvidia NVD_BACKEND=direct` in front of `%command%`. Without it, VRChat under Proton on NVIDIA found no H.264 decoder: the stream loaded, but `avdec_h264` refused (“Subclass refused caps”) and video players stayed black. Only shown on NVIDIA, on by default (existing users too), can be turned off any time. New `toggle_nvidia_vaapi` field in `games.json` (now 1.3.8), new `nvidia_only` option for `game_toggle()` (`core/games.py`).
+* **VRChat check:** new “NVIDIA video decoder (VA-API)” check, NVIDIA only. Warns if `libva-nvidia-driver` is missing or the two variables aren't in the launch options (`_check_nvidia_vaapi` in `core/vrchat_check.py`).
+
+
 ### 🚀 v1.6.0 — 2026-12-19
 
 #### 🇩🇪 Deutsch
