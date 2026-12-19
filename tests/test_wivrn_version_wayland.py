@@ -83,8 +83,8 @@ def test_vrchat_empfehlung_je_nach_sitzung(clean_config):
         protons = g.visible_protons(game)
         first = protons[0]["version"]
         assert first.startswith("proton-rtsp") and "Wayland" not in first
-        beta = protons[1]
-        assert "Wayland" in beta["version"] and beta.get("beta")
+        alt = protons[1]
+        assert alt["version"].startswith("proton-cachyos") and not alt.get("beta")
 
 
 def test_proton_info_links(clean_config):

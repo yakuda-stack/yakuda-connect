@@ -1,6 +1,25 @@
 # Changelog - Yakuda Connect
 
 
+### 🚀 v1.5.10 — 2026-12-19
+
+#### 🇩🇪 Deutsch
+
+* **VRChat: Proton-RTSP-Wayland-GE aus der Auswahl entfernt.** Wird nicht mehr gepflegt (Beta, Stand Juni), und Proton-RTSP Latest spielt inzwischen genauso alles ab (YouTube, YouTube-Live, Twitch). Wer es schon installiert hat, sieht es weiter unter den installierten Versionen. Der Wayland-Abfrage-Unterschied (X11/Wayland) für VRChat entfällt damit.
+* **VRChat: neue Proton-Auswahl mit Hinweis in Klammern:** Proton-RTSP *(Beste Kompatibilität)*, Proton-CachyOS *(Performance – Videoplayer-Probleme möglich)*, jetzt auf jeder Distribution, und Proton 11 als sichere Wahl. Neues Feld `<slot>_tag` in `games.json` (jetzt 1.3.7), auch für andere Spiele nutzbar (`core/games.py`).
+* VideoPlayer-Fix und VRChat-Check schlagen jetzt Proton-RTSP statt Wayland-GE vor (`_vrchat_rtsp` in `core/tabs/games_mixin.py`).
+* **Neue Proton-Reihenfolge für alle Spiele (jede Distribution):** ★ Proton-CachyOS *(Performance)*, dann Proton-GE *(GE-Patches & Codecs)*, dann Proton 11 *(Standard – stabil)*. Gilt für die getesteten Spiele (außer VRChat und den Renegade-Spielen) und für ungetestete Spiele. CachyOS-Proton läuft laut CachyOS auch auf anderen Distributionen. Die Hinweise in Klammern kommen zentral aus dem neuen Feld `proton_tags` in `games.json`, ein `<slot>_tag` am Spiel überschreibt sie. „📨 Einsenden“ schreibt bei CachyOS-Proton jetzt dieselbe Reihenfolge in den Eintrag. Fester Stand von proton-cachyos auf `11.0-20261204` gehoben.
+* **Fix: proton-cachyos installierte den experimentellen LLVM-Build.** Seit Dezember liegen in jedem Release zusätzlich `-llvm`-Builds; die wurden wegen gleicher CPU-Stufe zuerst gefunden. Sie werden jetzt übersprungen (`_pick_build` in `core/proton_manual_install.py`).
+
+#### 🇬🇧 English
+
+* **VRChat: Proton-RTSP-Wayland-GE removed from the selection.** It's no longer maintained (beta, June base), and Proton-RTSP Latest now plays everything just as well (YouTube, YouTube live, Twitch). If you already installed it, it still shows up under installed versions. The X11/Wayland split for VRChat is gone with it.
+* **VRChat: new Proton selection with a hint in brackets:** Proton-RTSP *(best compatibility)*, Proton-CachyOS *(performance – video player issues possible)*, now on every distribution, and Proton 11 as the safe choice. New `<slot>_tag` field in `games.json` (now 1.3.7), usable for other games too (`core/games.py`).
+* Video player fix and VRChat check now suggest Proton-RTSP instead of Wayland-GE (`_vrchat_rtsp` in `core/tabs/games_mixin.py`).
+* **New Proton order for all games (every distribution):** ★ Proton-CachyOS *(performance)*, then Proton-GE *(GE patches & codecs)*, then Proton 11 *(standard – stable)*. Applies to tested games (except VRChat and the Renegade games) and to untested games. According to CachyOS, their Proton also runs on other distributions. The hints in brackets come from the new central `proton_tags` field in `games.json`; a `<slot>_tag` on a game overrides them. "📨 Submit" now writes the same order for CachyOS Proton. Pinned proton-cachyos bumped to `11.0-20261204`.
+* **Fix: proton-cachyos installed the experimental LLVM build.** Since December every release also ships `-llvm` builds, which were picked first because they have the same CPU level. They are skipped now (`_pick_build` in `core/proton_manual_install.py`).
+
+
 ### 🚀 v1.5.9 — 2026-12-17
 
 #### 🇩🇪 Deutsch

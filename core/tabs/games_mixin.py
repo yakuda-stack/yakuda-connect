@@ -1007,7 +1007,10 @@ class GamesTabMixin:
         """Fertiger Eintrag fuer config/games.json → "games" (zum Einfuegen)."""
         import json
         key = self._proton_key_for(tool)
-        proton = {"cachyos": key, "default": "Pro11"} if key == "CachyOSPro11" else {"default": key}
+        if key == "CachyOSPro11":
+            proton = {"default": key, "alternative": "Pro11GE", "safe": "Pro11"}
+        else:
+            proton = {"default": key}
         data = {"name": name, "proton": proton}
         options = games_db.strip_default_launch_options(options)
         if options and options not in ("—", "%command%"):
@@ -1866,6 +1869,10 @@ class GamesTabMixin:
             text = installed_tool or proton.get("version", "")
             if proton.get("untested"):
                 text = f"{text} {tr('games_untested_suffix')}"
+            tag = proton.get("tag") or {}
+            tag_text = tag.get(lang) or tag.get("en") or tag.get("de")
+            if tag_text:
+                text = f"{text} ({tag_text})"
             if proton.get("role") == rec_role:
                 rec_idx = i
                 text = "★ " + text
@@ -2396,7 +2403,7 @@ class GamesTabMixin:
         box.setTextFormat(Qt.RichText)
         box.setText(self._wayland_ge_note_html() + tr("games_video_fix_text"))
         box.setIcon(QMessageBox.Information)
-        wlge = self._vrchat_wayland_ge()
+        wlge = self._vrchat_rtsp()
         btn_wlge = None
         if wlge is not None and not self._is_active_proton("438100", wlge):
             btn_wlge = box.addButton(tr("games_wlge_use_btn"), QMessageBox.ApplyRole)
@@ -2435,14 +2442,26 @@ class GamesTabMixin:
                 return p
         return None
 
+    @staticmethod
+    def _vrchat_rtsp():
+        """Der Proton-RTSP-Eintrag von VRChat — oder None."""
+        game = games_db.GAMES.get("438100")
+        if not game:
+            return None
+        for p in games_db.visible_protons(game):
+            ver = (p.get("version") or "").lower()
+            if "rtsp" in ver and "wayland" not in ver:
+                return p
+        return None
+
     def _is_active_proton(self, appid, proton):
         installed_tool, _f, _k = games_db.resolve_steam_tool(proton)
         sel = self._selected_proton.get(appid)
         return bool(sel) and sel in (proton.get("version"), installed_tool)
 
     def _wayland_ge_note_html(self):
-        p = self._vrchat_wayland_ge()
-        ver = p.get("version") if p else "Proton-RTSP-Wayland-GE-Beta4"
+        p = self._vrchat_rtsp()
+        ver = p.get("version") if p else "proton-rtsp"
         active = p is not None and self._is_active_proton("438100", p)
         text = tr("games_wlge_note").format(version=ver)
         if active:
@@ -2450,8 +2469,8 @@ class GamesTabMixin:
         return f'<div style="background:#2e3440;padding:6px;">{text}</div><br>'
 
     def _use_wayland_ge(self):
-        """Setzt Proton-RTSP-Wayland-GE fuer VRChat (normaler „Verwenden“-Weg)."""
-        p = self._vrchat_wayland_ge()
+        """Setzt Proton-RTSP fuer VRChat (normaler „Verwenden“-Weg)."""
+        p = self._vrchat_rtsp()
         if p is None:
             return
         _tool, found, _k = games_db.resolve_steam_tool(p)
@@ -2556,7 +2575,7 @@ class GamesTabMixin:
         box.setText(f"<b>{head}</b><br><br>" + "".join(lines)
                     + "<br>" + self._wayland_ge_note_html())
         box.setIcon(QMessageBox.Information if status == vc.OK else QMessageBox.Warning)
-        wlge = self._vrchat_wayland_ge()
+        wlge = self._vrchat_rtsp()
         btn_wlge = None
         if wlge is not None and not self._is_active_proton("438100", wlge):
             btn_wlge = box.addButton(tr("games_wlge_use_btn"), QMessageBox.ApplyRole)

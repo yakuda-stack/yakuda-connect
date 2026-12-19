@@ -1,7 +1,7 @@
 {
   "info": {
-    "version": "1.3.6",
-    "last_updated": "2026-12-09"
+    "version": "1.3.7",
+    "last_updated": "2026-12-19"
   },
   "picture_template": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{appid}/header.jpg",
   "proton_versions": {
@@ -41,11 +41,11 @@
       "release_url": "https://github.com/SpookySkeletons/proton-rtsp/releases"
     },
     "CachyOSPro11": {
-      "version": "proton-cachyos-11.0-20261015-slr",
+      "version": "proton-cachyos-11.0-20261204-slr",
       "protonplus_runner": "proton-cachyos",
       "github_repo": "CachyOS/proton-cachyos",
-      "download_url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261015-slr/proton-cachyos-11.0-20261015-slr-x86_64.tar.xz",
-      "checksum_url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261015-slr/proton-cachyos-11.0-20261015-slr-x86_64.sha512sum",
+      "download_url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261204-slr/proton-cachyos-11.0-20261204-slr-x86_64.tar.xz",
+      "checksum_url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261204-slr/proton-cachyos-11.0-20261204-slr-x86_64.sha512sum",
       "release_url": "https://github.com/CachyOS/proton-cachyos/releases"
     },
     "Pro11Renegade": {
@@ -75,8 +75,8 @@
       "en": "RTSP Proton with MediaFoundation patches — makes the VRChat video players work."
     },
     "CachyOSPro11": {
-      "de": "CachyOS-Proton-Build — beste Performance und Latenz auf CachyOS.",
-      "en": "CachyOS Proton build — best performance and latency on CachyOS."
+      "de": "CachyOS-Proton-Build — beste Performance und Latenz, läuft auf jeder Distribution.",
+      "en": "CachyOS Proton build — best performance and latency, runs on every distribution."
     },
     "Pro11WaylandGE": {
       "de": "RTSP-Proton mit nativen Wayland-Patches aus Proton-GE — fuer KDE/GNOME unter Wayland zusammen mit WiVRn/xrizer. Nur manuell installierbar.",
@@ -85,6 +85,33 @@
     "Pro11Renegade": {
       "de": "Inoffizieller Proton-Build von Patola (Basis: Proton Experimental bleeding-edge) mit VR-Fixes, die Valves Proton nicht hat. Nur manuell installierbar.",
       "en": "Unofficial Proton build by Patola (based on Proton Experimental bleeding-edge) with VR fixes that Valve's Proton does not carry. Manual install only."
+    }
+  },
+  "proton_tags": {
+    "CachyOSPro11": {
+      "de": "Performance",
+      "en": "performance",
+      "fr": "performances"
+    },
+    "Pro11GE": {
+      "de": "GE-Patches & Codecs",
+      "en": "GE patches & codecs",
+      "fr": "correctifs GE & codecs"
+    },
+    "Pro11": {
+      "de": "Standard – stabil",
+      "en": "standard – stable",
+      "fr": "standard – stable"
+    },
+    "Pro11GERTSP": {
+      "de": "Beste Kompatibilität",
+      "en": "best compatibility",
+      "fr": "meilleure compatibilité"
+    },
+    "Pro11Renegade": {
+      "de": "VR-Fixes",
+      "en": "VR fixes",
+      "fr": "correctifs VR"
     }
   },
   "games": {
@@ -104,34 +131,29 @@
       ],
       "proton": {
         "default": "Pro11GERTSP",
+        "default_tag": {
+          "de": "Beste Kompatibilität",
+          "en": "best compatibility",
+          "fr": "meilleure compatibilité"
+        },
         "default_desc": {
-          "de": "Haupt-Empfehlung: RTSP-Proton mit MediaFoundation-Patches — bringt die VRChat-Videoplayer zum Laufen. Der Knopf laedt immer das neueste Release direkt von GitHub und entpackt es.",
-          "en": "Main recommendation: RTSP Proton with MediaFoundation patches — makes the VRChat video players work. The button always downloads the newest release straight from GitHub and extracts it."
+          "de": "Haupt-Empfehlung: RTSP-Proton mit MediaFoundation-Patches — spielt YouTube, YouTube-Livestreams und Twitch in den VRChat-Videoplayern ab. Der Knopf laedt immer das neueste Release direkt von GitHub und entpackt es.",
+          "en": "Main recommendation: RTSP Proton with MediaFoundation patches — plays YouTube, YouTube livestreams and Twitch in the VRChat video players. The button always downloads the newest release straight from GitHub and extracts it."
         },
-        "alternative": "Pro11WaylandGE",
+        "alternative": "CachyOSPro11",
+        "alt_tag": {
+          "de": "Performance – Videoplayer-Probleme möglich",
+          "en": "performance – video player issues possible",
+          "fr": "performances – problèmes de lecteur vidéo possibles"
+        },
         "alt_desc": {
-          "de": "BETA: derselbe RTSP-Medienstack plus native Wayland-Unterstuetzung (Fork von Go08er). Natives Wayland ist optional — dafuer PROTON_USE_WAYLAND=1 in die Startparameter setzen. Der Knopf laedt immer das neueste Release. Nimm wieder RTSP, wenn die Beta Aerger macht.",
-          "en": "BETA: the same RTSP media stack plus native Wayland support (fork by Go08er). Native Wayland is opt-in — add PROTON_USE_WAYLAND=1 to the launch options. The button always downloads the newest release. Switch back to RTSP if the beta misbehaves."
-        },
-        "default_x11": "Pro11GERTSP",
-        "default_x11_desc": {
-          "de": "Haupt-Empfehlung: RTSP-Proton mit MediaFoundation-Patches — bringt die VRChat-Videoplayer zum Laufen. Der Knopf laedt immer das neueste Release direkt von GitHub und entpackt es.",
-          "en": "Main recommendation: RTSP Proton with MediaFoundation patches — makes the VRChat video players work. The button always downloads the newest release straight from GitHub and extracts it."
-        },
-        "alternative_x11": "Pro11WaylandGE",
-        "alt_x11_desc": {
-          "de": "BETA, Wayland-Variante desselben Medienstacks. Unter X11 bringen die Wayland-Patches nichts — nur nehmen, wenn du doch eine Wayland-Sitzung nutzt.",
-          "en": "BETA, Wayland variant of the same media stack. On X11 the Wayland patches add nothing — only pick this if you do use a Wayland session."
+          "de": "Mehr Performance und weniger Latenz, laeuft auf jeder Distribution. Ohne die RTSP-Patches: normale YouTube-Videos laufen meist, Livestreams (YouTube-Live, Twitch) oft nicht. Der Knopf laedt das neueste Release passend zu deiner CPU (x86_64 oder x86_64_v3).",
+          "en": "More performance and lower latency, runs on every distribution. Without the RTSP patches: normal YouTube videos usually play, livestreams (YouTube live, Twitch) often don't. The button downloads the newest release matching your CPU (x86_64 or x86_64_v3)."
         },
         "safe": "Pro11",
         "safe_desc": {
           "de": "Sichere Wahl ohne Extras: Steams eingebautes Proton 11. Maximale Stabilitaet, aber KEINE Video-Fixes — In-Game-Videoplayer bleiben hier meist schwarz oder stumm.",
           "en": "Safe choice without extras: Steam's built-in Proton 11. Maximum stability, but NO video fixes — in-game video players usually stay black or silent here."
-        },
-        "safe_cachyos": "CachyOSPro11",
-        "safe_cachyos_desc": {
-          "de": "Sichere Wahl ohne Extras: der CachyOS-Proton-Build. Beste Performance und Latenz, aber ohne die RTSP-/MediaFoundation-Patches — Videoplayer koennen funktionieren, muessen aber nicht.",
-          "en": "Safe choice without extras: the CachyOS Proton build. Best performance and latency, but without the RTSP/MediaFoundation patches — video players may or may not work."
         }
       },
       "amd_start": "%command% --enable-avpro-in-proton --disable-amd-stutter-workaround",
@@ -142,42 +164,42 @@
     "1540210": {
       "name": "Arizona Sunshine 2",
       "proton": {
-        "cachyos": "CachyOSPro11",
-        "default": "Pro11",
-        "alternative": "Pro11GE"
+        "default": "CachyOSPro11",
+        "alternative": "Pro11GE",
+        "safe": "Pro11"
       }
     },
     "2897700": {
       "name": "Arizona Sunshine Remake",
       "proton": {
-        "cachyos": "CachyOSPro11",
-        "default": "Pro11",
-        "alternative": "Pro11GE"
+        "default": "CachyOSPro11",
+        "alternative": "Pro11GE",
+        "safe": "Pro11"
       }
     },
     "2669410": {
       "name": "Metro Awakening",
       "proton": {
-        "cachyos": "CachyOSPro11",
-        "default": "Pro11GE",
-        "alternative": "Pro11"
+        "default": "CachyOSPro11",
+        "alternative": "Pro11GE",
+        "safe": "Pro11"
       }
     },
     "2800080": {
       "name": "Thief VR: Legacy of Shadow",
       "proton": {
-        "cachyos": "CachyOSPro11",
-        "default": "Pro11",
-        "alternative": "Pro11GE"
+        "default": "CachyOSPro11",
+        "alternative": "Pro11GE",
+        "safe": "Pro11"
       },
       "picture": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2800080/052ddf4a3541b04731fc88e5f675943685eeeb99/header.jpg"
     },
     "620980": {
       "name": "Beat Saber",
       "proton": {
-        "cachyos": "CachyOSPro11",
-        "default": "Pro11",
-        "alternative": "Pro11GE"
+        "default": "CachyOSPro11",
+        "alternative": "Pro11GE",
+        "safe": "Pro11"
       },
       "amd_start": "OXR_NO_TEXTURE_SOURCE_ALPHA=1 %command%",
       "nvidia_start": "OXR_NO_TEXTURE_SOURCE_ALPHA=1 %command%"
@@ -186,13 +208,17 @@
       "name": "Wanderer: The Fragments of Fate",
       "toggle_gamemoderun": true,
       "proton": {
-        "cachyos": "CachyOSPro11",
-        "default": "Pro11GE",
+        "default": "CachyOSPro11",
         "default_desc": {
+          "de": "CachyOS-Proton — beste Performance und Latenz, läuft auf jeder Distribution. Unreal Engine 5 — GPUs unter 10 GB VRAM profitieren spürbar von gamemoderun.",
+          "en": "CachyOS Proton — best performance and latency, runs on every distribution. Unreal Engine 5 — GPUs below 10 GB VRAM benefit noticeably from gamemoderun."
+        },
+        "alternative": "Pro11GE",
+        "alt_desc": {
           "de": "Proton-GE mit zusätzlichen Media-/Audio-Codecs. Unreal Engine 5 — GPUs unter 10 GB VRAM profitieren spürbar von gamemoderun.",
           "en": "Proton-GE with extra media/audio codecs. Unreal Engine 5 — GPUs below 10 GB VRAM benefit noticeably from gamemoderun."
         },
-        "alternative": "Pro11"
+        "safe": "Pro11"
       }
     },
     "2482940": {

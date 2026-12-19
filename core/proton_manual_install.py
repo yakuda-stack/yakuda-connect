@@ -201,6 +201,8 @@ def _pick_build(names):
     for n in names:
         if not n.endswith(_ARCHIVE_EXTS) or _reject_source_archive(n):
             continue
+        if "-llvm" in n.lower():
+            continue
         rank = _asset_rank(n, machine, level)
         if rank is None:
             continue

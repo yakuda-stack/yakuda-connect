@@ -1,6 +1,20 @@
 # Highlights - Yakuda Connect
 
 
+### 🚀 v1.5.10 — 2026-12-19
+
+#### 🇩🇪 Deutsch
+
+* **Neue Proton-Empfehlung für alle Spiele:** CachyOS-Proton *(Performance)* ist jetzt auf jeder Distribution die erste Wahl, dahinter Proton-GE *(GE-Patches & Codecs)* und Proton 11 *(Standard – stabil)*. Ein kurzer Hinweis in Klammern zeigt, wofür jede Version gut ist.
+* **VRChat:** Proton-RTSP bleibt die Empfehlung *(Beste Kompatibilität)* und spielt YouTube, YouTube-Livestreams und Twitch ab. Die Wayland-Beta ist raus, CachyOS-Proton gibt es als schnellere Alternative.
+
+#### 🇬🇧 English
+
+* **New Proton recommendation for all games:** CachyOS Proton *(performance)* is now the first choice on every distribution, followed by Proton-GE *(GE patches & codecs)* and Proton 11 *(standard – stable)*. A short hint in brackets shows what each version is good for.
+* **VRChat:** Proton-RTSP stays the recommendation *(best compatibility)* and plays YouTube, YouTube livestreams and Twitch. The Wayland beta is gone, CachyOS Proton is offered as a faster alternative.
+
+---
+
 ### 🚀 v1.5.9 — 2026-12-17
 
 #### 🇩🇪 Deutsch

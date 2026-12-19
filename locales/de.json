@@ -1443,7 +1443,7 @@
   "games_pics_move_failed": "⚠ VRChat-Bilder konnten nicht vollständig verschoben werden ({dest}).",
   "games_wlge_note": "<b>Tipp: {version}</b><br>Mit dieser Proton-Version spielen die VRChat-Videoplayer (YouTube & Co.) direkt ab — <b>VRCVideoCacher brauchst du dann nicht mehr.</b>",
   "games_wlge_active": "✔ Ist bei dir schon eingestellt.",
-  "games_wlge_use_btn": "Wayland-GE verwenden",
+  "games_wlge_use_btn": "Proton-RTSP verwenden",
   "wayvr_offer_title": "WayVR installieren?",
   "wayvr_offer_text": "Willst du WayVR installieren, um deine Desktops in VR zu verwalten?\n\nDanach wird automatisch das passende Design (wie im Bild) eingerichtet.",
   "wayvr_offer_text_installed": "WayVR ist schon installiert. Willst du das passende Design (wie im Bild) einrichten, um deine Desktops in VR zu verwalten?",

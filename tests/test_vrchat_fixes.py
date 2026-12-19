@@ -103,11 +103,11 @@ class TestVRChatProtonRecommendation(unittest.TestCase):
             self.assertEqual(len(versions), len(set(versions)),
                              f"Doppelter Eintrag (cachyos={cachyos}): {versions}")
 
-    def test_cachyos_proton_offered_as_alternative_only_on_cachyos(self):
+    def test_cachyos_proton_offered_as_alternative_everywhere(self):
         on_cachy = [p["version"] for p in self._visible(True)]
         elsewhere = [p["version"] for p in self._visible(False)]
         self.assertTrue(any("cachyos" in v.lower() for v in on_cachy), on_cachy)
-        self.assertFalse(any("cachyos" in v.lower() for v in elsewhere), elsewhere)
+        self.assertTrue(any("cachyos" in v.lower() for v in elsewhere), elsewhere)
 
     def test_recommendation_sorted_first(self):
         for cachyos in (True, False):

@@ -256,7 +256,7 @@ def _norm_desc(desc):
 
 
 def _proton_entry(pv_map, pd_map, key, role, desc=None, cachyos_only=False,
-                  hide_on_cachyos=False, meta=None):
+                  hide_on_cachyos=False, meta=None, tag=None, pt_map=None):
     version = pv_map.get(key, key)
     meta = meta or {}
     # Beschreibung: per-Spiel-Override (desc) hat Vorrang, sonst die zentrale
@@ -283,6 +283,10 @@ def _proton_entry(pv_map, pd_map, key, role, desc=None, cachyos_only=False,
         "protonplus_runner": runner,
         "desc": _norm_desc(desc),
     }
+    if not tag:
+        tag = (pt_map or {}).get(key)
+    if tag:
+        entry["tag"] = tag if isinstance(tag, dict) else {"de": tag, "en": tag}
     # Manuell installierbare Builds (nicht in AUR/ProtonPlus): Ordner-Praefix
     # zum Erkennen + URLs fuer den Download-Knopf an der Karte.
     # github_repo: beim Installieren immer das neueste Release holen.
@@ -299,7 +303,7 @@ def _proton_entry(pv_map, pd_map, key, role, desc=None, cachyos_only=False,
     return entry
 
 
-def _build_protons(pv, pd, pv_meta, p):
+def _build_protons(pv, pd, pv_meta, p, pt=None):
     """Proton-Eintraege eines Spiels aus seinem "proton"-Block."""
     protons = []
     # Empfiehlt ein Spiel auf CachyOS DIESELBE Version wie ueberall sonst
@@ -313,12 +317,14 @@ def _build_protons(pv, pd, pv_meta, p):
     if p.get("cachyos"):
         protons.append(_proton_entry(pv, pd, p["cachyos"], "main_cachyos",
                                      p.get("cachyos_desc"), cachyos_only=True,
-                                     meta=pv_meta.get(p["cachyos"])))
+                                     meta=pv_meta.get(p["cachyos"]),
+                                     tag=p.get("cachyos_tag"), pt_map=pt))
     if p.get("default"):
         protons.append(_proton_entry(pv, pd, p["default"], "main",
                                      p.get("default_desc"),
                                      hide_on_cachyos=same_on_cachyos,
-                                     meta=pv_meta.get(p["default"])))
+                                     meta=pv_meta.get(p["default"]),
+                                     tag=p.get("default_tag"), pt_map=pt))
     # Die Alternative wird NUR ausgeblendet, wenn es fuer genau diesen
     # Slot ein CachyOS-Gegenstueck gibt. Frueher stand hier
     # bool(p.get("alternative_cachyos")) — was zufaellig richtig war,
@@ -329,7 +335,8 @@ def _build_protons(pv, pd, pv_meta, p):
         protons.append(_proton_entry(pv, pd, p["alternative"], "alternative",
                                      p.get("alt_desc"),
                                      hide_on_cachyos=bool(p.get("alternative_cachyos")),
-                                     meta=pv_meta.get(p["alternative"])))
+                                     meta=pv_meta.get(p["alternative"]),
+                                     tag=p.get("alt_tag"), pt_map=pt))
     # Optionale eigene Alternative fuer CachyOS: dort ist die
     # "Performance statt Kompatibilitaet"-Option proton-cachyos, nicht
     # Valves Proton. Ohne diesen Slot muesste man sich fuer einen der
@@ -337,7 +344,8 @@ def _build_protons(pv, pd, pv_meta, p):
     if p.get("alternative_cachyos"):
         protons.append(_proton_entry(pv, pd, p["alternative_cachyos"], "alternative",
                                      p.get("alt_cachyos_desc"), cachyos_only=True,
-                                     meta=pv_meta.get(p["alternative_cachyos"])))
+                                     meta=pv_meta.get(p["alternative_cachyos"]),
+                                     tag=p.get("alt_cachyos_tag"), pt_map=pt))
     # Dritter Slot "safe": die risikoarme Wahl OHNE Video-/Codec-Extras.
     # Bewusst getrennt von "alternative": bei VRChat ist die Alternative
     # ein zweiter Medien-Build (RTSP), waehrend "safe" gerade der Verzicht
@@ -347,11 +355,13 @@ def _build_protons(pv, pd, pv_meta, p):
         protons.append(_proton_entry(pv, pd, p["safe"], "safe",
                                      p.get("safe_desc"),
                                      hide_on_cachyos=bool(p.get("safe_cachyos")),
-                                     meta=pv_meta.get(p["safe"])))
+                                     meta=pv_meta.get(p["safe"]),
+                                     tag=p.get("safe_tag"), pt_map=pt))
     if p.get("safe_cachyos"):
         protons.append(_proton_entry(pv, pd, p["safe_cachyos"], "safe",
                                      p.get("safe_cachyos_desc"), cachyos_only=True,
-                                     meta=pv_meta.get(p["safe_cachyos"])))
+                                     meta=pv_meta.get(p["safe_cachyos"]),
+                                     tag=p.get("safe_cachyos_tag"), pt_map=pt))
 
     return protons
 
@@ -371,6 +381,7 @@ def build_games_from_config(cfg):
     pv_meta = {k: (v if isinstance(v, dict) else {}) for k, v in pv_raw.items()}
     # Zentrale Standardbeschreibungen der Proton-Versionen (per-Spiel überschreibbar).
     pd = cfg.get("proton_descriptions", {}) or {}
+    pt = cfg.get("proton_tags", {}) or {}
     # Zentrales Bild-Template ({appid} wird ersetzt); per-Spiel via "picture" überschreibbar.
     pic_tmpl = cfg.get("picture_template", "") or ""
 
@@ -378,7 +389,7 @@ def build_games_from_config(cfg):
     for appid, g in (cfg.get("games", {}) or {}).items():
         appid = str(appid)
         p = g.get("proton", {}) or {}
-        protons = _build_protons(pv, pd, pv_meta, p)
+        protons = _build_protons(pv, pd, pv_meta, p, pt)
         # Optional: eigene Empfehlung fuer Nicht-Wayland-Sitzungen (X11).
         # Bei VRChat ist auf Wayland Proton-RTSP-Wayland-GE die erste Wahl,
         # unter X11 bringt dessen Wayland-Teil nichts — dort ist das normale
@@ -392,7 +403,7 @@ def build_games_from_config(cfg):
             if p.get("alternative_x11"):
                 p_x11["alternative"] = p["alternative_x11"]
                 p_x11["alt_desc"] = p.get("alt_x11_desc")
-            protons_x11 = _build_protons(pv, pd, pv_meta, p_x11)
+            protons_x11 = _build_protons(pv, pd, pv_meta, p_x11, pt)
 
         launch = {}
         if g.get("amd_start") or g.get("nvidia_start"):
@@ -1805,7 +1816,7 @@ def visible_protons(game):
     # Empfehlung zuerst, danach feste Rollen-Reihenfolge: Alternative (Backup)
     # vor "safe". Vorher entschied allein die Reihenfolge in der games.json,
     # was bei mehreren Slots pro Rolle nicht mehr vorhersagbar ist.
-    order = {"main": 0, "main_cachyos": 0, "alternative": 1, "safe": 2}
+    order = {"main": 0, "main_cachyos": 0, "alternative": 1, "alternative_ge": 1, "safe": 2}
     return sorted(protons, key=lambda p: (0 if p.get("role") == rec else 1,
                                           order.get(p.get("role"), 9)))
 
@@ -1831,6 +1842,11 @@ def _pinned_cachyos_meta():
                                  "github_repo") if meta.get(k)}
 
 
+def _central_tag(key):
+    """Kurzer Hinweis in Klammern aus games.json → proton_tags (oder None)."""
+    return ((GAMES_CONFIG or {}).get("proton_tags", {}) or {}).get(key)
+
+
 def dynamic_protons():
     """
     Automatisch generierte Proton-Empfehlungen für UNGETESTETE Spiele
@@ -1838,39 +1854,40 @@ def dynamic_protons():
     "protons"-Einträge der getesteten Spiele, plus "untested": True
     (die UI hängt dann das "(ungetestet)"-Suffix an).
 
-      Option 1 (Top-Empfehlung, systemabhängig):
-        CachyOS       -> proton-cachyos-11.x (über ProtonPlus installierbar)
-        Standard-Distro -> Proton 11 (Standard) (bringt Steam selbst mit)
-      Option 2 (immer): Proton-GE als universelle Alternative — empfohlen
-        bei Problemen mit In-Game-Videos oder Audio-Codecs.
+      Option 1 (Top-Empfehlung, auf jeder Distribution):
+        proton-cachyos-11.x (Performance, direkt von GitHub installierbar)
+      Option 2: Proton-GE als Alternative — bei Problemen mit In-Game-Videos
+        oder Audio-Codecs.
+      Option 3: Proton 11 (Standard) als sichere Wahl (bringt Steam selbst mit).
     """
-    if is_cachyos():
-        primary = {
-            "version": "proton-cachyos-11.x",
-            "role": "main_cachyos",
-            "untested": True,
-            "protonplus_runner": "proton-cachyos",
-            **_pinned_cachyos_meta(),
-            "desc": {
-                "de": ("Automatische Empfehlung für CachyOS — für dieses Spiel "
-                       "noch nicht von uns getestet."),
-                "en": ("Automatic recommendation for CachyOS — not yet tested "
-                       "by us for this game."),
-            },
-        }
-    else:
-        primary = {
-            "version": "Proton 11 (Standard)",
-            "role": "main",
-            "untested": True,
-            "protonplus_runner": None,   # bringt Steam selbst mit
-            "desc": {
-                "de": ("Automatische Empfehlung — Steams Standard-Proton, für "
-                       "dieses Spiel noch nicht von uns getestet."),
-                "en": ("Automatic recommendation — Steam's default Proton, not "
-                       "yet tested by us for this game."),
-            },
-        }
+    cachy = is_cachyos()
+    primary = {
+        "version": "proton-cachyos-11.x",
+        "role": "main_cachyos" if cachy else "main",
+        "untested": True,
+        "protonplus_runner": "proton-cachyos",
+        **_pinned_cachyos_meta(),
+        "desc": {
+            "de": ("Automatische Empfehlung: CachyOS-Proton — beste Performance, "
+                   "läuft auf jeder Distribution. Für dieses Spiel noch nicht "
+                   "von uns getestet."),
+            "en": ("Automatic recommendation: CachyOS Proton — best performance, "
+                   "runs on every distribution. Not yet tested by us for this "
+                   "game."),
+        },
+    }
+    standard = {
+        "version": "Proton 11 (Standard)",
+        "role": "safe",
+        "untested": True,
+        "protonplus_runner": None,   # bringt Steam selbst mit
+        "desc": {
+            "de": ("Sichere Wahl — Steams Standard-Proton, für dieses Spiel noch "
+                   "nicht von uns getestet."),
+            "en": ("Safe choice — Steam's default Proton, not yet tested by us "
+                   "for this game."),
+        },
+    }
     ge = {
         "version": "Proton-GE",
         "role": "alternative_ge",
@@ -1885,7 +1902,11 @@ def dynamic_protons():
                    "(GE ships extra media codecs)."),
         },
     }
-    return [primary, ge]
+    for entry, key in ((primary, "CachyOSPro11"), (ge, "Pro11GE"), (standard, "Pro11")):
+        tag = _central_tag(key)
+        if tag:
+            entry["tag"] = tag
+    return [primary, ge, standard]
 
 
 # --------------------------------------------------------------------------- #
