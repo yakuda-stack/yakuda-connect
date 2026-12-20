@@ -42,7 +42,7 @@ import webbrowser
 # scripts/bump_version.py haelt sie automatisch mit core/version.py gleich,
 # und der Smoke-Test bricht ab, falls beide auseinanderlaufen oder das Muster
 # mehr als einmal vorkommt.
-APP_VERSION = "v1.6.1"
+APP_VERSION = "v1.6.2"
 
 # Community-Links (Settings -> "Community & Updates").
 # HIER werden Discord und Ko-fi gepflegt — es gibt keine zweite Stelle im
@@ -133,6 +133,7 @@ import paths
 import proc
 import firewall as fw
 import netbuffers as nbuf
+import wifi_powersave as wps
 import advanced_info as adv
 from jsonio import update_json
 import version as version_mod
@@ -1282,12 +1283,15 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
         self.ui.btn_server_timer.clicked.connect(self.open_server_timer_dialog)
         self.ui.btn_port_status.clicked.connect(self.open_port_9757_firewall)
         self.ui.btn_netbuffers.clicked.connect(self.fix_network_buffers)
+        self.ui.btn_wifipower.clicked.connect(self.toggle_wifi_powersave)
         self.ui.btn_performance_setup.clicked.connect(self.open_vr_optimize)
         # Ist der Fix schon aktiv UND ueberlebt er einen Neustart, soll der
         # Knopf das beim Start zeigen — sonst klickt man ihn jedes Mal neu,
         # nur um 'ist schon gesetzt' zu lesen.
         if nbuf.is_applied() and nbuf.is_persistent():
             self._mark_netbuffers_done()
+        if wps.is_persistent():
+            self._mark_wifipower_done()
         # Sprung ins Einstellungen-Unterregister "VR & OpenXR"
         self.ui.btn_openxr_shortcut.clicked.connect(self.open_vr_settings)
         self.ui.combo_language.currentIndexChanged.connect(self.on_language_changed)
@@ -1559,6 +1563,8 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
         # nach dem Uebersetzen erneut setzen.
         if nbuf.is_applied() and nbuf.is_persistent():
             self._mark_netbuffers_done()
+        if wps.is_persistent():
+            self._mark_wifipower_done()
 
         # USB-Ampel + Raten-Hinweis stehen in der alten Sprache da — der
         # zuletzt erkannte Zustand wird einfach neu gezeichnet (kein neuer
@@ -2857,6 +2863,73 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
         self.ui.btn_netbuffers.setStyleSheet(self.ui._CSS_FIREWALL_DONE)
         if getattr(self.ui, "btn_netbuffers_info", None) is not None:
             self.ui.btn_netbuffers_info.setStyleSheet(self.ui._CSS_INFO_ON_DONE)
+
+    def toggle_wifi_powersave(self):
+        """
+        Einstellungen -> VR & OpenXR -> Netzwerk: WLAN-Energiesparen
+        dauerhaft aus- bzw. wieder einschalten (core/wifi_powersave.py).
+
+        Der Knopf steht immer da, auch bei reinem LAN — wer spaeter aufs
+        WLAN wechselt, soll ihn finden. Ohne NetworkManager wirkt die
+        Datei nicht, dann werden nur die Befehle zum Selbstausfuehren
+        gezeigt.
+        """
+        if not wps.networkmanager_active():
+            self._show_commands_dialog(
+                tr("wifipower_title"), tr("wifipower_no_nm"),
+                wps.manual_commands(not wps.is_persistent()))
+            return
+
+        if wps.is_persistent():
+            box = QMessageBox(self)
+            box.setWindowTitle(tr("wifipower_title"))
+            box.setIcon(QMessageBox.Question)
+            box.setText(tr("wifipower_ask_on"))
+            btn_on = box.addButton(tr("wifipower_btn_on"), QMessageBox.AcceptRole)
+            btn_cancel = box.addButton(tr("cancel"), QMessageBox.RejectRole)
+            box.setDefaultButton(btn_cancel)
+            box.exec()
+            if box.clickedButton() is not btn_on:
+                return
+            off = False
+        else:
+            text = tr("wifipower_ask_off").format(path=wps.CONF_FILE)
+            if not wps.connected_via_wifi():
+                text += "\n\n" + tr("wifipower_ask_off_lan_note")
+            answer = QMessageBox.question(
+                self, tr("wifipower_title"), text,
+                QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Yes)
+            if answer != QMessageBox.Yes:
+                return
+            off = True
+
+        ok, err = wps.apply(off)
+        if ok:
+            if off:
+                self._mark_wifipower_done()
+            else:
+                self._mark_wifipower_idle()
+            QMessageBox.information(
+                self, tr("success"),
+                tr("wifipower_ok_off" if off else "wifipower_ok_on").format(path=wps.CONF_FILE))
+            return
+
+        self._show_commands_dialog(
+            tr("wifipower_title"),
+            tr("wifipower_fail_text").format(err=err),
+            wps.manual_commands(off))
+
+    def _mark_wifipower_done(self):
+        """WLAN-Energiesparen-Knopf auf 'erledigt' (dauerhaft aus) setzen."""
+        self.ui.btn_wifipower.setText(tr_amp("wifipower_btn_done"))
+        self.ui.btn_wifipower.setStyleSheet(self.ui._CSS_FIREWALL_DONE)
+        self.ui.btn_wifipower_info.setStyleSheet(self.ui._CSS_INFO_ON_DONE)
+
+    def _mark_wifipower_idle(self):
+        """WLAN-Energiesparen-Knopf zurueck auf Ruhe (Energiesparen wieder an)."""
+        self.ui.btn_wifipower.setText(tr_amp("dashboard_wifipower"))
+        self.ui.btn_wifipower.setStyleSheet(self.ui._CSS_FIREWALL_IDLE)
+        self.ui.btn_wifipower_info.setStyleSheet(self.ui._CSS_INFO_IDLE)
 
     def open_port_9757_firewall(self):
         """

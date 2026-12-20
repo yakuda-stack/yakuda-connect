@@ -310,22 +310,27 @@ _NVIDIA_VAAPI_DRIVERS = (
 
 
 def _check_nvidia_vaapi():
-    """Nur NVIDIA: Ohne den VA-API-Treiber und die beiden Variablen findet
-    VRChat unter Proton keinen H.264-Decoder. Der Stream laedt, das Bild
-    bleibt schwarz ("Subclass refused caps" im Proton-Log). Auf AMD/Intel
-    ist VA-API ohnehin dabei, dort wird die Pruefung nicht gezeigt."""
+    """Nur NVIDIA: Auf manchen Systemen findet VRChat unter Proton ohne den
+    VA-API-Treiber und die beiden Variablen keinen H.264-Decoder. Der Stream
+    laedt, das Bild bleibt schwarz ("Subclass refused caps" im Proton-Log).
+    Bei den meisten NVIDIA-Nutzern laeuft es auch ohne, deshalb ist der
+    Schalter standardmaessig aus und hier wird nur gewarnt, wenn der letzte
+    Abspielversuch gescheitert ist. Auf AMD/Intel wird die Pruefung nicht
+    gezeigt."""
     import games as games_db
     if games_db.detect_gpu_vendor() != "nvidia":
         return None
-    if not any(os.path.isfile(p) for p in _NVIDIA_VAAPI_DRIVERS):
-        return _result("vrccheck_nvidia_vaapi", WARN, "libva-nvidia-driver",
-                       hint="vrccheck_nvidia_vaapi_pkg_hint")
     opts = configured_launch_options()
     if "LIBVA_DRIVER_NAME=nvidia" in opts and "NVD_BACKEND=direct" in opts:
+        if not any(os.path.isfile(p) for p in _NVIDIA_VAAPI_DRIVERS):
+            return _result("vrccheck_nvidia_vaapi", WARN, "libva-nvidia-driver",
+                           hint="vrccheck_nvidia_vaapi_pkg_hint")
         return _result("vrccheck_nvidia_vaapi", OK,
                        "LIBVA_DRIVER_NAME=nvidia NVD_BACKEND=direct")
-    return _result("vrccheck_nvidia_vaapi", WARN, "",
-                   hint="vrccheck_nvidia_vaapi_env_hint")
+    if _last_playback_ok() is False:
+        return _result("vrccheck_nvidia_vaapi", WARN, "",
+                       hint="vrccheck_nvidia_vaapi_env_hint")
+    return _result("vrccheck_nvidia_vaapi", INFO, "")
 
 
 def _check_clock():

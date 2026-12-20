@@ -4,7 +4,7 @@
 
 [![Discord](https://img.shields.io/badge/Join_Our_Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/ShNKvvZu74)
 [![Ko-fi](https://img.shields.io/badge/Support_me_on_Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/yakuda_)
-[![Version](https://img.shields.io/badge/Version-v1.6.1-81a1c1?style=for-the-badge)](https://github.com/yakuda-stack/yakuda-connect/releases)
+[![Version](https://img.shields.io/badge/Version-v1.6.2-81a1c1?style=for-the-badge)](https://github.com/yakuda-stack/yakuda-connect/releases)
 
 `yakuda-connect` is a powerful configuration hub and dashboard for Linux VR. It eliminates the need for complex terminal commands, allowing you to manage, configure, and launch your WiVRn environment with a single click.
 
@@ -103,7 +103,8 @@ All screenshots: [assets/README.md](assets/README.md)
 * **Autostart with an externally started server:** If WiVRn was started outside the app, your autostart apps still start once the headset connects and close when the server is gone (checked at the moments listed above). Turn it off in Settings → Advanced (on by default).
 * **VR Games Library:** The Games tab auto-detects every installed Steam VR game and shows it as a cover tile — with curated Proton profiles and tested launch options for games like VRChat, auto-recommendations for everything else, and one-click **Use** (set Proton version) and **▶ Play** (launch via Steam) buttons.
 * **Proton for VRChat:** [proton-rtsp](https://github.com/SpookySkeletons/proton-rtsp) *(best compatibility)* is the main recommendation and always preselected, it plays YouTube, YouTube livestreams and Twitch. [proton-cachyos](https://github.com/CachyOS/proton-cachyos) *(performance – video player issues possible)* is the alternative, Proton 11 the safe choice. Downloaded straight from GitHub — always the newest release (SHA-512 checked), no ProtonPlus needed. **✨ Optimize** sets proton-rtsp and updates it to the newest release if needed. Tip: in USharpVideo, switch the player to **Stream** for livestreams.
-* **VRChat video players on NVIDIA:** the **NVIDIA video decoder** switch (on by default, NVIDIA only) sets `LIBVA_DRIVER_NAME=nvidia NVD_BACKEND=direct`, without it video players stay black under Proton. Needs `libva-nvidia-driver`.
+* **VRChat video players on NVIDIA:** the **NVIDIA video decoder** switch (off by default, NVIDIA only) sets `LIBVA_DRIVER_NAME=nvidia NVD_BACKEND=direct`. Turn it on if video players stay black under Proton. Needs `libva-nvidia-driver`.
+* **Wi-Fi power saving off:** if your PC is on Wi-Fi, **⚡ Performance setup** offers to turn off Wi-Fi power saving permanently (NetworkManager), which removes stutter in the VR stream. Button to turn it off and back on under **Settings → VR & OpenXR → Network**.
 * **Proton order for every game:** ★ proton-cachyos *(performance)* is the recommendation on every distribution, Proton-GE *(GE patches & codecs)* the alternative, Proton 11 *(standard – stable)* the safe choice. VRChat and games that need Proton Renegade keep their own recommendation.
 * **Proton-GE & proton-cachyos direct from GitHub:** like RTSP, always the newest release, no ProtonPlus needed. For proton-cachyos the app picks the build that matches your CPU (`x86_64_v3` only if the CPU supports it, otherwise `x86_64`; `arm64` on ARM). The experimental `-llvm` builds are skipped.
 * **WiVRn APK without adb:** clicking **Download & install APK** without android-tools opens a popup to pick the install method; the install runs via the Tools tab and the APK install continues automatically.

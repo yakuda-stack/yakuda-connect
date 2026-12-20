@@ -585,6 +585,7 @@ class Ui_MainWindow:
         self.set_server_timer_state(*self._server_timer_state)
         self.btn_port_status.setText(tr_amp("dashboard_firewall"))
         self.btn_netbuffers.setText(tr_amp("dashboard_netbuffers"))
+        self.btn_wifipower.setText(tr_amp("dashboard_wifipower"))
         self.btn_performance_setup.setText(tr_amp("dashboard_perf_setup"))
         self.btn_performance_setup.setToolTip(tr("dashboard_perf_setup_tip"))
         self.tracking_group.setTitle(tr_amp("dashboard_tracking"))
@@ -1805,6 +1806,12 @@ class Ui_MainWindow:
         "QToolButton { color:#2e3440; background:transparent; border:none;"
         " font-size:14px; padding:0; }"
         " QToolButton:hover { color:#3b4252; }")
+    # Ruhezustand des (ⓘ), wie in _info_button(). Gebraucht, wenn ein Knopf
+    # von "erledigt" wieder zurueck auf Ruhe geht (WLAN-Energiesparen).
+    _CSS_INFO_IDLE = (
+        "QToolButton { color:#7b88a1; background:transparent; border:none;"
+        " font-size:14px; padding:0 2px; }"
+        " QToolButton:hover { color:#88c0d0; }")
 
     def _settings_card(self):
         """Eine Karte (QFrame) im Nord-Card-Look. Gibt (frame, vbox) zurück."""
@@ -2218,8 +2225,13 @@ class Ui_MainWindow:
         self.btn_netbuffers.setStyleSheet(self._CSS_FIREWALL_IDLE)
         self.btn_netbuffers_info = self._info_button(lambda: tr("netbuffers_info"))
         self.btn_netbuffers.attach_info(self.btn_netbuffers_info)
+        self.btn_wifipower = ButtonWithInfo(tr_amp("dashboard_wifipower"))
+        self.btn_wifipower.setStyleSheet(self._CSS_FIREWALL_IDLE)
+        self.btn_wifipower_info = self._info_button(lambda: tr("wifipower_info"))
+        self.btn_wifipower.attach_info(self.btn_wifipower_info)
         net_row.addWidget(self.btn_port_status)
         net_row.addWidget(self.btn_netbuffers)
+        net_row.addWidget(self.btn_wifipower)
         net_row.addStretch()
         cv.addLayout(net_row)
         cv.addWidget(AdvancedBox("firewall"))

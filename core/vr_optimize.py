@@ -9,6 +9,8 @@ zusammen, die sonst einzeln angeklickt werden muessen:
     netbuffers  Netzwerkpuffer DAUERHAFT anheben        (core/netbuffers.py)
     runtime     OpenXR-Runtime auf WiVRn + OpenXR-Fix   (core/openxr_manager.py)
     priority    VR-Prioritaet: CAP_SYS_NICE             (setcap auf wivrn-server)
+    wifipower   WLAN-Energiesparen dauerhaft aus        (core/wifi_powersave.py)
+                nur wenn der PC per WLAN verbunden ist
 
 Die Root-Schritte (Firewall, Puffer, setcap) laufen gemeinsam in EINEM
 pkexec — der Nutzer sieht genau eine Passwortabfrage. Jeder Schritt laeuft
@@ -39,6 +41,7 @@ import paths
 import proc
 import vr_autotune as autotune
 import vr_environment as venv
+import wifi_powersave as wps
 from jsonio import read_json, update_json
 from logging_setup import get_logger
 
@@ -54,8 +57,9 @@ NETBUFFERS = "netbuffers"
 RUNTIME = "runtime"
 PRIORITY = "priority"
 RTSETUP = "rtsetup"
+WIFIPOWER = "wifipower"
 
-ROOT_STEPS = (FIREWALL, NETBUFFERS, RTSETUP, PRIORITY)
+ROOT_STEPS = (FIREWALL, NETBUFFERS, WIFIPOWER, RTSETUP, PRIORITY)
 
 RT_PACKAGE = "realtime-privileges"
 RT_GROUP = "realtime"
@@ -127,6 +131,14 @@ def netbuffers_needed():
     return not (nbuf.is_applied() and nbuf.is_persistent())
 
 
+def wifipower_needed():
+    try:
+        return wps.needed()
+    except Exception as exc:                                   # noqa: BLE001
+        log.debug("wifipower_needed: %s", exc)
+        return False
+
+
 def priority_binary():
     """wivrn-server-Pfad, wenn setcap dort moeglich ist — sonst ''."""
     if not venv.supports_setcap():
@@ -180,6 +192,8 @@ def pending_steps():
         steps.append(FIREWALL)
     if netbuffers_needed():
         steps.append(NETBUFFERS)
+    if wifipower_needed():
+        steps.append(WIFIPOWER)
     if runtime_needed():
         steps.append(RUNTIME)
     rt = realtime_state()
@@ -202,6 +216,8 @@ def _step_scripts(steps):
             out.append((FIREWALL, fw._script(kind)))
     if NETBUFFERS in steps:
         out.append((NETBUFFERS, nbuf._script(True)))
+    if WIFIPOWER in steps:
+        out.append((WIFIPOWER, wps._script(True)))
     if RTSETUP in steps:
         user = shlex.quote(getpass.getuser())
         out.append((RTSETUP,

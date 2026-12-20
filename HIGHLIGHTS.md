@@ -1,6 +1,21 @@
 # Highlights - Yakuda Connect
 
 
+### 🚀 v1.6.2 — 2026-12-20
+
+#### 🇩🇪 Deutsch
+
+* **Weniger Ruckler über WLAN:** Yakuda Connect kann jetzt das WLAN-Energiesparen dauerhaft ausschalten, das oft für Ruckler und ein nachziehendes Bild im VR-Stream sorgt. Über **⚡ Performance-Setup** (nur wenn dein PC per WLAN verbunden ist) oder per Knopf unter **Einstellungen → VR & OpenXR → Netzwerk**, dort auch wieder einschaltbar.
+* **VRChat auf NVIDIA:** Der Schalter „NVIDIA-Videodecoder“ ist jetzt standardmäßig aus. Der VRChat-Check schlägt ihn vor, wenn Videos nicht abspielen.
+
+#### 🇬🇧 English
+
+* **Less stutter over Wi-Fi:** Yakuda Connect can now turn off Wi-Fi power saving permanently, which often causes stutter and a lagging picture in the VR stream. Via **⚡ Performance setup** (only if your PC is on Wi-Fi) or with the button under **Settings → VR & OpenXR → Network**, where you can also turn it back on.
+* **VRChat on NVIDIA:** the "NVIDIA video decoder" switch is now off by default. The VRChat check suggests it if videos don't play.
+
+
+---
+
 ### 🚀 v1.6.1 — 2026-12-20
 
 #### 🇩🇪 Deutsch

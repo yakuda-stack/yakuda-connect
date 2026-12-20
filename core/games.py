@@ -438,7 +438,7 @@ def build_games_from_config(cfg):
             # braucht dieser Treiber bei neueren NVIDIA-Treibern.
             toggles.append(game_toggle("nvidia_vaapi",
                                        "LIBVA_DRIVER_NAME=nvidia NVD_BACKEND=direct",
-                                       position="before", default=True,
+                                       position="before", default=False,
                                        nvidia_only=True))
         if g.get("toggle_launch_in_vr"):
             # Spiel-Argument -> hinter %command%. Startet VRChat direkt im
@@ -2833,7 +2833,7 @@ def _is_env_assignment(token):
 
 # Waren feste Startparameter und bleiben an, bis man sie abschaltet. Deshalb
 # wird gemerkt, was AUS ist: aeltere Eintraege kennen die Schalter noch nicht.
-OPT_OUT_TOGGLES = ("vrc_avpro_proton", "vrc_amd_stutter", "import_openxr", "nvidia_vaapi")
+OPT_OUT_TOGGLES = ("vrc_avpro_proton", "vrc_amd_stutter", "import_openxr")
 
 
 def default_toggle_keys(game, game_toggles):

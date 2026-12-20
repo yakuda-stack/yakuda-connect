@@ -1,6 +1,25 @@
 # Changelog - Yakuda Connect
 
 
+### 🚀 v1.6.2 — 2026-12-20
+
+#### 🇩🇪 Deutsch
+
+* **VRChat: „NVIDIA-Videodecoder“ jetzt standardmäßig aus.** Außer auf einem einzelnen System brauchte kein NVIDIA-Nutzer den Schalter, die Videos liefen auch ohne. Wer ihn schon an hatte und gespeichert hat, behält ihn (`nvidia_vaapi` raus aus `OPT_OUT_TOGGLES`, `default=False` in `core/games.py`).
+* **VRChat-Check:** Die NVIDIA-Zeile warnt nur noch, wenn der letzte Abspielversuch gescheitert ist, und schlägt dann den Schalter vor. Ist er an, aber `libva-nvidia-driver` fehlt, kommt der Installationshinweis. Sonst nur eine graue Info (`_check_nvidia_vaapi` in `core/vrchat_check.py`).
+* **Neu: WLAN-Energiesparen ausschalten.** Hängt der PC per WLAN am Router, legt sich die WLAN-Karte zwischen den Paketen schlafen. Das macht Ruckler und ein nachziehendes Bild im VR-Stream, auch bei niedriger Bitrate. Neues Modul `core/wifi_powersave.py`: legt `/etc/NetworkManager/conf.d/99-yakuda-connect-wifi-powersave.conf` an (`wifi.powersave = 2`) und schaltet das Energiesparen sofort mit `iw` ab, ohne NetworkManager neu zu starten. Nur mit NetworkManager.
+* **⚡ Performance-Setup:** neuer Punkt „WLAN-Energiesparen dauerhaft ausschalten“. Erscheint nur, wenn der PC per WLAN verbunden ist, NetworkManager läuft und das Energiesparen an ist. Läuft im selben `pkexec` wie die anderen Schritte (`WIFIPOWER` in `core/vr_optimize.py`).
+* **Einstellungen → VR & OpenXR → Netzwerk:** neuer Knopf zum dauerhaften Aus- und wieder Einschalten, neben Firewall und Netzwerkpuffer. Immer sichtbar, auch bei LAN. Ohne NetworkManager zeigt er die Befehle zum Selbstausführen (`toggle_wifi_powersave` in `core/main.py`).
+
+#### 🇬🇧 English
+
+* **VRChat: "NVIDIA video decoder" is now off by default.** Apart from a single system, no NVIDIA user needed the switch; videos played without it. If you already turned it on and saved, it stays on (`nvidia_vaapi` removed from `OPT_OUT_TOGGLES`, `default=False` in `core/games.py`).
+* **VRChat check:** the NVIDIA line only warns if the last playback attempt failed, and then suggests the switch. If it's on but `libva-nvidia-driver` is missing, you get the install hint. Otherwise just a grey info (`_check_nvidia_vaapi` in `core/vrchat_check.py`).
+* **New: turn off Wi-Fi power saving.** If the PC is on Wi-Fi, the Wi-Fi card sleeps between packets. That causes stutter and a lagging picture in the VR stream, even at a low bitrate. New module `core/wifi_powersave.py`: creates `/etc/NetworkManager/conf.d/99-yakuda-connect-wifi-powersave.conf` (`wifi.powersave = 2`) and turns power saving off right away with `iw`, without restarting NetworkManager. NetworkManager only.
+* **⚡ Performance setup:** new item "Turn off Wi-Fi power saving permanently". Only shown if the PC is on Wi-Fi, NetworkManager is running and power saving is on. Runs in the same `pkexec` as the other steps (`WIFIPOWER` in `core/vr_optimize.py`).
+* **Settings → VR & OpenXR → Network:** new button to turn it off permanently and back on, next to firewall and network buffers. Always visible, also on LAN. Without NetworkManager it shows the commands to run yourself (`toggle_wifi_powersave` in `core/main.py`).
+
+
 ### 🚀 v1.6.1 — 2026-12-20
 
 #### 🇩🇪 Deutsch
