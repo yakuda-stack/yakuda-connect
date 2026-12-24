@@ -1,6 +1,25 @@
 # Changelog - Yakuda Connect
 
 
+### 🚀 v1.6.3 — 2026-12-24
+
+#### 🇩🇪 Deutsch
+
+* **Neu: „Beheben“ beim WiVRn-Server.** Stoppt der Server direkt nach dem Start, sagt das Dashboard jetzt warum, statt weiter „Aktiv“ anzuzeigen. Dazu kommen die Knöpfe „Beheben“ und „Log öffnen“ (`core/server_repair.py`, `core/tabs/server_fix_mixin.py`, `ui/server_fix.py`).
+* **WiVRn startet nach einem System-Update nicht mehr** (z. B. `libboost_iostreams.so.1.92.0` fehlt): „Beheben“ baut WiVRn nach Rückfrage mit paru, yay oder deinem eigenen AUR-Helper neu. Auf Fedora, Debian und Ubuntu wird das Paket aktualisiert und neu installiert, beim Flatpak aktualisiert. Danach prüft die App mit `ldd`, ob noch etwas fehlt, und startet den Server.
+* **Port belegt:** zeigt das Programm, das den WiVRn-Port benutzt, und bietet an, es zu beenden.
+* **Encoder oder 10-Bit funktionieren nicht:** stellt den Encoder auf „Auto“ bzw. 10-Bit aus und startet den Server neu.
+* **Eigene Fehler ergänzen:** Die Liste steht in `config/known_errors.json`. Eigene Einträge kommen nach `~/.config/yakuda-connect/known_errors.json`.
+
+#### 🇬🇧 English
+
+* **New: "Fix" for the WiVRn server.** If the server stops right after starting, the Dashboard now tells you why instead of still showing "Active". There are also "Fix" and "Open log" buttons (`core/server_repair.py`, `core/tabs/server_fix_mixin.py`, `ui/server_fix.py`).
+* **WiVRn no longer starts after a system update** (e.g. `libboost_iostreams.so.1.92.0` missing): "Fix" asks first and then rebuilds WiVRn with paru, yay or your own AUR helper. On Fedora, Debian and Ubuntu the package is updated and reinstalled, the Flatpak is updated. Afterwards the app checks with `ldd` whether anything is still missing and starts the server.
+* **Port in use:** shows the program that uses the WiVRn port and offers to close it.
+* **Encoder or 10-bit does not work:** sets the encoder to "Auto" or turns 10-bit off and restarts the server.
+* **Add your own errors:** the list is in `config/known_errors.json`. Your own entries go into `~/.config/yakuda-connect/known_errors.json`.
+
+
 ### 🚀 v1.6.2 — 2026-12-20
 
 #### 🇩🇪 Deutsch

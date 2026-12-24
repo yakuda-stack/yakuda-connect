@@ -1,0 +1,59 @@
+{
+  "errors": [
+    {
+      "key": "missing_library",
+      "match": ["error while loading shared libraries: {found}:"],
+      "running": false,
+      "fix": "rebuild",
+      "text": {
+        "de": "WiVRn passt nach einem System-Update nicht mehr zu deinem System. Es fehlt: {found}",
+        "en": "After a system update, WiVRn no longer fits your system. Missing: {found}",
+        "fr": "Après une mise à jour du système, WiVRn ne correspond plus à ton système. Il manque : {found}"
+      }
+    },
+    {
+      "key": "old_symbol",
+      "match": ["symbol lookup error:", "undefined symbol:"],
+      "running": false,
+      "fix": "rebuild",
+      "text": {
+        "de": "WiVRn passt nach einem System-Update nicht mehr zu deinem System.",
+        "en": "After a system update, WiVRn no longer fits your system.",
+        "fr": "Après une mise à jour du système, WiVRn ne correspond plus à ton système."
+      }
+    },
+    {
+      "key": "port_in_use",
+      "match": ["Address already in use", "Adresse wird bereits verwendet", "Adresse déjà utilisée"],
+      "running": false,
+      "fix": "port",
+      "text": {
+        "de": "Der Port von WiVRn wird schon von einem anderen Programm benutzt.",
+        "en": "Another program is already using the port of WiVRn.",
+        "fr": "Un autre programme utilise déjà le port de WiVRn."
+      }
+    },
+    {
+      "key": "bit_depth",
+      "match": ["only supports 8-bit encoding", "10-bit encoding requested, but GPU doesn't support it"],
+      "running": true,
+      "fix": "bit_depth",
+      "text": {
+        "de": "Der gewählte Encoder kann kein 10-Bit.",
+        "en": "The selected encoder cannot do 10-bit.",
+        "fr": "L'encodeur choisi ne gère pas le 10 bits."
+      }
+    },
+    {
+      "key": "encoder",
+      "match": ["Failed to find a suitable video encoder", "Failed to create encoder ", "Vulkan video encode not enabled", "Cannot use vulkan video encode", "x264 encoder not enabled", "nvenc support not enabled", "vaapi support not enabled", "Failed to load CUDA functions", "Failed to load nvenc functions", "GPU doesn't support selected codec"],
+      "running": true,
+      "fix": "encoder",
+      "text": {
+        "de": "Der gewählte Encoder funktioniert auf deiner Grafikkarte nicht.",
+        "en": "The selected encoder does not work on your graphics card.",
+        "fr": "L'encodeur choisi ne fonctionne pas sur ta carte graphique."
+      }
+    }
+  ]
+}

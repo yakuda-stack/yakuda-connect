@@ -4,7 +4,7 @@
 
 [![Discord](https://img.shields.io/badge/Join_Our_Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/ShNKvvZu74)
 [![Ko-fi](https://img.shields.io/badge/Support_me_on_Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/yakuda_)
-[![Version](https://img.shields.io/badge/Version-v1.6.2-81a1c1?style=for-the-badge)](https://github.com/yakuda-stack/yakuda-connect/releases)
+[![Version](https://img.shields.io/badge/Version-v1.6.3-81a1c1?style=for-the-badge)](https://github.com/yakuda-stack/yakuda-connect/releases)
 
 `yakuda-connect` is a powerful configuration hub and dashboard for Linux VR. It eliminates the need for complex terminal commands, allowing you to manage, configure, and launch your WiVRn environment with a single click.
 
@@ -70,6 +70,7 @@ All screenshots: [assets/README.md](assets/README.md)
 | 🕹️ | **Change controller buttons (bindings)** | Decide which button does what in a game — move functions to other buttons, or make tilting the stick count as a button press. Works for **both** kinds of games: **OpenVR** (older, made for SteamVR) and **OpenXR** (newer, e.g. Unreal games under Proton) — all in one picture of your controllers, no config files. |
 | 🎯 | **Stop stick drift (deadzone)** | Your character walks or turns on its own? Turn up the deadzone — a small area around the stick's center that counts as “not touched”. Adjustable per stick (left, right, both) in the Controls tab, for OpenVR and OpenXR games alike. |
 | 🚀 | **Start your helper apps automatically** | Apps like VRCX, WayVR or OSC tools start by themselves when your headset connects — or, with **autostart profiles** in the Streaming tab, when a specific game starts (e.g. *“when VRChat runs and the headset is on, also start VRCX”*). One after another if you like, so your game isn't slowed down while loading — and they close again afterwards. Big **Start / Stop** buttons you can easily hit from inside VR. Works with the window closed too (terminal mode). |
+| 🔧 | **Fixes known server errors** | WiVRn stops right after starting, e.g. after a system update? The Dashboard shows the reason, and **Fix** rebuilds WiVRn, frees the port or resets the encoder. |
 | ⚡ | **Performance Setup** | One click (or the one-time question when you first open the Dashboard) sets up everything for smooth VR: firewall, network buffers, OpenXR runtime and VR priority — with just one password prompt. |
 | 📡 | **Tune the picture** | Change stream quality, video encoder and which graphics card is used, when the image stutters or looks blurry. |
 | 🧰 | **Tools hub** | Install, update and start popular Linux VR tools from one list. |
@@ -420,31 +421,39 @@ The full changelog lives in its own file — it is kept in both English and Germ
 
 ### ✅ Already working
 
+Roughly 85 % of the Python features are in, plus over 30 that only the Rust version has.
+
 | Tab | What's in |
 |---|---|
-| **Installation** | Distro detection, component list with versions and updates, install / update / remove (AUR, dnf, apt, emerge, Flatpak), xrizer from GitHub where there's no package, WiVRn APK for the headset via adb |
-| **Dashboard** | Start / stop the WiVRn server, headset card (USB / Wi-Fi), paired headsets, pairing with PIN popup, connect via USB (also automatically), options |
-| **Streaming** | Encoder (Auto / nvenc / vaapi / Vulkan / x264), graphics card selection |
-| **Tools** | Tool list (same `tools.json` as Python), installed status with source and version, ▶ Start |
-| **App** | English, German, French (switch while running), GPU or software renderer |
+| **Installation** | Distro detection, components with versions and updates (AUR, dnf, apt, emerge, Flatpak), WiVRn APK for the headset via adb |
+| **Dashboard** | WiVRn server with **Fix** for known errors, headset card, pairing with PIN, USB connection, autostart apps and rules |
+| **Streaming** | Encoder, graphics card, connection settings, OpenVR compatibility |
+| **Tools** | Install, update, start and remove tools, search and filters |
+| **Games** | VR games with covers, Proton, launch options, backups, VRChat fixes, modding |
+| **Controls** | Buttons for OpenVR and OpenXR games, profiles, deadzone, turning with the stick, XR HOTAS |
+| **Settings** | Performance setup, OpenXR runtime, WayVR design, VR backups, audio, designs, tour, diagnostics |
 
-### 🔄 What changed compared to the Python version
+### ➕ Only in the Rust version
 
-- **One package manager for everything** — no more source choice per component. On Arch xrizer comes from the AUR too; GitHub only where there's no package.
-- **AUR helpers:** yay, paru, pikaur and trizen. Shelly support was dropped. No AUR helper? The app offers to install paru (CachyOS via pacman, Arch via `paru-bin`).
-- **Flatpak on Arch / CachyOS** is opt-in ("Offer Flatpak") with a warning about its limits.
+- **Games:** search, favorites, filters, "Optimize all", Proton updates, several backups per game
+- **Modding page:** Beat Saber, Portal 2, Left 4 Dead 2, Cyberpunk 2077, Dead Space, Jedi Academy, Jedi Outcast and X4
+- **VR Mirror** button for live streams (needs LinuxVR-ViewShot)
+- **Microphone and sound** switch automatically when the headset is connected
+- **8 extra designs** with their own background, controller pictures in the design colours
+- **Turning with the stick** for games that can't do it
+- Tray icon, Gentoo, .deb packages, real-time permissions on more distros
+
+### 🔄 What works differently
+
+- **One package manager for everything** instead of a source choice per component. Shelly support was dropped, pikaur and trizen are new.
+- **Flatpak on Arch / CachyOS** is opt-in with a warning about its limits.
 - **Tabs stay locked until all components are installed** (a WiVRn Flatpak unlocks them too).
-- **Faster start:** once everything is installed, the app opens straight on the Dashboard and checks in the background.
-- **New Dashboard layout:** server and headset side by side, collapsible cards, small (i) hints instead of long texts. The GPU selection moved to the Streaming tab.
-- **SteamVR tracked devices** (Lighthouse) options with an extrapolation slider, plus a "Restart now" hint when a change needs a server restart. (Also in the Python version since v1.5.5.)
-- **The WiVRn server is also stopped on Ctrl+C or a closed terminal**, not only when closing the window.
-- **Streaming:** resolution, bitrate, codec and foveated encoding are gone — since WiVRn 25.12 they're set in the headset. The encoder is written in the current WiVRn format.
-- **Tools started from the app keep running** when you close yakuda-connect.
-- **New config folder** `~/.config/yakuda-connect-rust/` — the old settings can be imported on first start (planned).
+- **Resolution, bitrate, codec and foveated encoding** are gone: since WiVRn 25.12 they're set in the headset.
+- **New config folder** `~/.config/yakuda-connect-rust/`. Importing the old settings on first start is planned.
 
 ### ⏳ Still to come
 
-Games, Controls, the rest of Settings, Autostart, installing tools from the Tools tab, the rest of the Streaming tab (connection settings, OpenVR compatibility) and the app self-update.
+App profiles, terminal commands (`YC-…`), first-start setup, online update of the tool list, VRCVideoCacher and the OSCQuery fix, cleaning up Proton leftovers, submitting game settings, the warning for different WiVRn versions on headset and PC, and the app self-update.
 
 ---
 

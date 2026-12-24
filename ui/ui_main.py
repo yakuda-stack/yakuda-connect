@@ -582,6 +582,7 @@ class Ui_MainWindow:
         # --- Dashboard-Tab ---
         self.server_group.setTitle(tr("dashboard_server"))
         self.btn_server_check.setText(tr("dashboard_check"))
+        self.server_fix.retranslate()
         self.set_server_timer_state(*self._server_timer_state)
         self.btn_port_status.setText(tr_amp("dashboard_firewall"))
         self.btn_netbuffers.setText(tr_amp("dashboard_netbuffers"))
@@ -1164,6 +1165,7 @@ class Ui_MainWindow:
         from PySide6.QtWidgets import QScrollArea
 
         from ui.advanced_panel import AdvancedBox
+        from ui.server_fix import ServerFixBox
 
         scroll = QScrollArea(self.tab_dashboard)
         scroll.setWidgetResizable(True)
@@ -1271,6 +1273,8 @@ class Ui_MainWindow:
         action_row.addWidget(self.btn_server_timer)
         action_row.addStretch()
         server_layout.addLayout(action_row)
+        self.server_fix = ServerFixBox()
+        server_layout.addWidget(self.server_fix)
         server_layout.addWidget(AdvancedBox("server"))
         layout.addWidget(self.server_group)
 

@@ -42,7 +42,7 @@ import webbrowser
 # scripts/bump_version.py haelt sie automatisch mit core/version.py gleich,
 # und der Smoke-Test bricht ab, falls beide auseinanderlaufen oder das Muster
 # mehr als einmal vorkommt.
-APP_VERSION = "v1.6.2"
+APP_VERSION = "v1.6.3"
 
 # Community-Links (Settings -> "Community & Updates").
 # HIER werden Discord und Ko-fi gepflegt — es gibt keine zweite Stelle im
@@ -103,6 +103,7 @@ from tabs.obsolete_pkgs_mixin import ObsoletePkgsMixin
 from tabs.controls_setup_mixin import ControlsSetupMixin
 from tabs.games_optimize_mixin import GamesOptimizeMixin
 from tabs.app_profiles_mixin import AppProfilesMixin
+from tabs.server_fix_mixin import ServerFixMixin
 import app_profiles
 
 # Interne Importe (liegen im selben Ordner 'core')
@@ -351,7 +352,7 @@ class PackageCheckWorker(QThread):
 
 class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMixin, FirstRunMixin, ObsoletePkgsMixin, ControlsSetupMixin, GamesOptimizeMixin, GamesTabMixin, ToolsTabMixin,
             ControlsTabMixin, XrControlsMixin,
-            AutostartProfilesMixin, AppProfilesMixin, QMainWindow):
+            AutostartProfilesMixin, AppProfilesMixin, ServerFixMixin, QMainWindow):
     """
     Hauptfenster.
 
@@ -533,6 +534,7 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
         self._shutdown_timer = QTimer(self)
         self._shutdown_timer.setInterval(self._STOP_TICK_MS)
         self._shutdown_timer.timeout.connect(self._poll_server_shutdown)
+        self._setup_server_fix()
 
         # --- Server mit der App beenden (Einstellungen -> Erweitert / System) ---
         # Vor init_logic_connections(): dort laeuft schon der erste
@@ -4086,6 +4088,7 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
         self._server_running = True
         self.update_server_status_ui()
         QTimer.singleShot(500, self.refresh_headset_list)
+        self._server_fix_started()
 
     # --- Zeitvorgaben fuers Beenden -------------------------------------- #
     # Nach dem SIGTERM raeumt der Server selbst auf (Encoder, Audiogeraet,
@@ -4112,6 +4115,7 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
         Kind in jedem Fall — siehe core/wivrn_server.py.
         """
         self.ui.chk_pairing.setChecked(False)
+        self._server_fix_stopped()
 
         # Autostart-Programme beenden und Zustand zurücksetzen
         self.autostart_timer.stop()       # Einweg-Timer entwaffnen
@@ -4438,6 +4442,7 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
         "_apk_worker",              # WiVRn-APK: Download/Installation
         "_connect_worker",          # Verbinden per Kabel (adb)
         "_doctor_worker",           # adb-Diagnose/Reparatur
+        "_server_repair_worker",    # „Beheben“ beim WiVRn-Server
         "_pin_worker",              # PIN-Zeile von wivrnctl pair
         "_usb_worker",              # USB-Ampel im Dashboard
         "_obah_scan_worker",        # Controls-Tab: Spiele mit OpenVR-Bindings
@@ -4475,6 +4480,7 @@ class VRApp(DashboardMixin, DashboardOptimizeMixin, DashboardWayVRMixin, TourMix
         # naechster Tick auf ein halb abgeraeumtes Fenster zugreifen.
         self._shutdown_timer.stop()
         self._server_timer.stop()
+        self._fix_timer.stop()
         self._icon_queue.clear()
         self._restart_after_stop = False
 

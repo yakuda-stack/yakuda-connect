@@ -55,6 +55,7 @@ Reihenfolge der Seiten in `ui/ui_main.py` (`self.pages`, Index 0–6).
 |---|---|
 | UI-Aufbau (Server, Tracking, Kopplung, Autostart, Headsets) | `ui/ui_main.py` → `setup_dashboard_tab()` |
 | WiVRn-Server starten/stoppen, Status | `core/main.py` (`start_wivrn_server`, `stop_wivrn_server`, `on_server_toggled`) + `core/wivrn_server.py` |
+| „Beheben“ bei bekannten WiVRn-Fehlern | `config/known_errors.json`, `core/server_repair.py` (erkennen, reparieren), `core/tabs/server_fix_mixin.py`, `ui/server_fix.py` |
 | VR-Autostart (Programme beim Verbinden starten, `+ Programm`/✕) | `core/main.py` (`update_autostart_fields`, `_vr_add_row`, `launch_autostart_apps`, `kill_autostart_apps` …) |
 | Headsets, USB-Ampel, „Verbinden (USB)“, Kopplung, WiVRn-APK | `core/tabs/dashboard_mixin.py` |
 | USB-Erkennung ohne Root | `core/usb_headsets.py` |
@@ -194,6 +195,7 @@ Immer mitschicken: **diese Datei**, dazu je nach Thema:
 | Text/Übersetzung | `locales/de.json`, `locales/en.json` |
 | neuer Knopf/Widget in einem Tab | `ui/ui_main.py` + Logik-Datei des Tabs (siehe Abschnitt 2) + beide `locales/*.json` |
 | Dashboard: Server/Autostart | `core/main.py`, `core/wivrn_server.py`, `ui/ui_main.py` |
+| Dashboard: „Beheben“ beim Server | `config/known_errors.json`, `core/server_repair.py`, `core/tabs/server_fix_mixin.py`, `ui/server_fix.py`, `locales/*.json` (`fix_*`) |
 | Dashboard: USB/Headsets/APK | `core/tabs/dashboard_mixin.py`, `core/usb_headsets.py`, `core/wivrn_apk.py`, `core/adb_doctor.py` |
 | Streaming | `core/streaming_tab.py`, `core/gpu_select.py` |
 | Autostart-Profile | `core/tabs/autostart_profiles_mixin.py`, `core/autostart_profiles.py`, `core/process_watch.py`, `core/autostart_runner.py` |

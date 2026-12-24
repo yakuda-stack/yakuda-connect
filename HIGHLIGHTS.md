@@ -1,6 +1,21 @@
 # Highlights - Yakuda Connect
 
 
+### 🚀 v1.6.3 — 2026-12-24
+
+#### 🇩🇪 Deutsch
+
+* **WiVRn startet nach einem System-Update nicht mehr?** Yakuda Connect erkennt das jetzt und baut WiVRn mit einem Klick auf **🔧 Beheben** neu. Deine Einstellungen und gekoppelten Brillen bleiben.
+* **Klare Meldungen:** Stoppt der Server, steht im Dashboard der Grund. Auch ein belegter Port oder ein falscher Encoder lassen sich direkt beheben.
+
+#### 🇬🇧 English
+
+* **WiVRn no longer starts after a system update?** Yakuda Connect now detects this and rebuilds WiVRn with one click on **🔧 Fix**. Your settings and paired headsets stay.
+* **Clear messages:** if the server stops, the Dashboard shows the reason. A port in use or a wrong encoder can be fixed right there too.
+
+
+---
+
 ### 🚀 v1.6.2 — 2026-12-20
 
 #### 🇩🇪 Deutsch
