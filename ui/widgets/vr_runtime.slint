@@ -1,0 +1,154 @@
+import { Button } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Card } from "card.slint";
+import { InfoTip } from "info_tip.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export global RuntimeLogic {
+    in-out property <int> active: 0;
+    in-out property <bool> locked: false;
+    in-out property <bool> busy: false;
+    in-out property <string> status;
+    in-out property <string> error;
+    in-out property <bool> ask: false;
+    callback refresh();
+    callback choose(int);
+    callback leave();
+}
+
+component RuntimeButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    background: root.active ? Theme.accent-wash : touch.has-hover && root.enabled ? Theme.hover-strong : Theme.hover;
+    border-radius: 6px * Theme.roundness;
+    border-width: root.active ? 1px : 0px;
+    border-color: Theme.accent-strong;
+
+    HorizontalLayout {
+        padding: 8px;
+        padding-left: 14px;
+        padding-right: 14px;
+
+        Text {
+            text: (root.active ? "✔ " : "") + root.label;
+            color: root.enabled || root.active ? Theme.text-strong : Theme.border-strong;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled && !root.active;
+        mouse-cursor: self.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component RuntimeCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("runtime_title");
+    lockable: true;
+    accent: RuntimeLogic.active == 1 ? #a3be8c : RuntimeLogic.active == 2 ? Theme.accent-mid : #ebcb8b;
+
+    init => { RuntimeLogic.refresh(); }
+
+    HorizontalLayout {
+        spacing: 6px;
+
+        Text {
+            text: t("runtime_hint");
+            color: Theme.secondary;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+
+        InfoTip {
+            text: t("runtime_tip");
+        }
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+
+        RuntimeButton {
+            label: "WiVRn";
+            active: RuntimeLogic.active == 1;
+            enabled: !RuntimeLogic.locked && !RuntimeLogic.busy;
+            clicked => { RuntimeLogic.choose(1); }
+        }
+
+        RuntimeButton {
+            label: "SteamVR";
+            active: RuntimeLogic.active == 2;
+            enabled: !RuntimeLogic.locked && !RuntimeLogic.busy;
+            clicked => { RuntimeLogic.choose(2); }
+        }
+    }
+
+    Text {
+        text: RuntimeLogic.status;
+        color: root.accent;
+        wrap: word-wrap;
+    }
+
+    if RuntimeLogic.error != "" : Text {
+        text: RuntimeLogic.error;
+        color: Theme.danger;
+        wrap: word-wrap;
+    }
+}
+
+export component RuntimeAskPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("runtime_ask_title");
+    box-width: min(520px, root.width - 40px);
+    closable: !RuntimeLogic.busy;
+    close => { RuntimeLogic.leave(); }
+
+    Text {
+        text: t("runtime_ask_text");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: t("runtime_ask_hint");
+        color: Theme.secondary;
+        wrap: word-wrap;
+    }
+
+    if RuntimeLogic.error != "" : Text {
+        text: RuntimeLogic.error;
+        color: Theme.danger;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        Button {
+            text: t("runtime_ask_no");
+            enabled: !RuntimeLogic.busy;
+            clicked => { RuntimeLogic.leave(); }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        Button {
+            text: t("runtime_ask_yes");
+            primary: true;
+            enabled: !RuntimeLogic.busy;
+            clicked => { RuntimeLogic.choose(2); }
+        }
+    }
+}

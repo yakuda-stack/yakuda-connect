@@ -1,0 +1,166 @@
+import { Button, LineEdit, ScrollView } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+
+export component ProfilePicker inherits Rectangle {
+    in property <[string]> names;
+    in property <string> current;
+    callback picked(string);
+    callback save(string);
+    callback delete(string);
+    pure callback known(string) -> bool;
+    property <string> asked;
+
+    height: 32px;
+    border-radius: 4px * Theme.roundness;
+    border-width: 1px;
+    border-color: touch.has-hover ? Theme.accent : Theme.border;
+    background: Theme.hover;
+
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 11px;
+        spacing: 6px;
+
+        Text {
+            text: root.current == "" ? Lang.tr("controls_profile", Lang.revision) : Lang.tr("controls_profile", Lang.revision) + ": " + root.current;
+            color: Theme.text-bright;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            Path {
+                width: 12px;
+                height: 7px;
+                viewbox-width: 12;
+                viewbox-height: 7;
+                stroke: Theme.text-dim;
+                stroke-width: 1px;
+                MoveTo { x: 0.5; y: 0.5; }
+                LineTo { x: 6; y: 6; }
+                LineTo { x: 11.5; y: 0.5; }
+            }
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.asked = "";
+            popup.show();
+        }
+    }
+
+    popup := PopupWindow {
+        x: root.width - self.width;
+        y: root.height + 4px;
+        width: 330px;
+        height: box.preferred-height;
+        close-policy: close-on-click-outside;
+
+        Rectangle {
+            background: Theme.popup;
+            border-radius: 6px * Theme.roundness;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+        }
+
+        box := VerticalLayout {
+            padding: 8px;
+            spacing: 6px;
+
+            if root.names.length == 0 : Text {
+                text: Lang.tr("controls_profile_none", Lang.revision);
+                color: Theme.secondary;
+                wrap: word-wrap;
+            }
+
+            if root.names.length > 0 : list := ScrollView {
+                height: min(200px, root.names.length * 34px);
+                content-width: self.visible-width;
+                content-height: root.names.length * 34px;
+
+                for name[index] in root.names : Rectangle {
+                    x: 0px;
+                    y: index * 34px;
+                    width: list.visible-width;
+                    height: 32px;
+                    border-radius: 4px * Theme.roundness;
+                    background: name == root.current ? Theme.selected : item.has-hover ? Theme.hover : transparent;
+
+                    item := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.picked(name);
+                            popup.close();
+                        }
+                    }
+
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 4px;
+
+                        Text {
+                            text: name;
+                            color: name == root.current ? Theme.accent : Theme.text-bright;
+                            horizontal-stretch: 1;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+
+                        Rectangle {
+                            width: remove.preferred-width + 16px;
+                            border-radius: 4px * Theme.roundness;
+                            background: remove-touch.has-hover ? Theme.danger-tint : transparent;
+
+                            remove := Text {
+                                text: root.asked == name ? Lang.tr("controls_profile_really", Lang.revision) : "✕";
+                                color: root.asked == name || remove-touch.has-hover ? Theme.danger : Theme.secondary;
+                            }
+
+                            remove-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    if root.asked == name {
+                                        root.delete(name);
+                                        root.asked = "";
+                                    } else {
+                                        root.asked = name;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Theme.inner-hover;
+            }
+
+            HorizontalLayout {
+                spacing: 6px;
+
+                edit := LineEdit {
+                    horizontal-stretch: 1;
+                    placeholder-text: Lang.tr("controls_profile_name", Lang.revision);
+                    text: root.current;
+                }
+
+                Button {
+                    text: root.known(edit.text) ? Lang.tr("controls_profile_overwrite", Lang.revision) : Lang.tr("controls_save", Lang.revision);
+                    enabled: edit.text != "";
+                    clicked => {
+                        root.save(edit.text);
+                        popup.close();
+                    }
+                }
+            }
+        }
+    }
+}

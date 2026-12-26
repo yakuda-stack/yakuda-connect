@@ -1,0 +1,182 @@
+import { Button, CheckBox } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { LockLogic } from "lock.slint";
+import { ScrollBox } from "optimize.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export struct Leftover {
+    name: string,
+    info: string,
+    checked: bool,
+}
+
+export global LeftoversLogic {
+    in-out property <bool> open: false;
+    in-out property <bool> busy: false;
+    in-out property <bool> searching: false;
+    in-out property <bool> finished: false;
+    in-out property <bool> failed: false;
+    in-out property <bool> steam-running: false;
+    in-out property <bool> backup: true;
+    in-out property <string> status;
+    in-out property <string> selected;
+    in-out property <[Leftover]> games;
+    callback show();
+    callback choose(int, bool);
+    callback choose-all();
+    callback remove();
+}
+
+export component LeftoversLink inherits Text {
+    text: "🧹 " + Lang.tr("leftovers_link", Lang.revision);
+    color: touch.has-hover ? Theme.text : Theme.secondary;
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        enabled: !LockLogic.on;
+        clicked => { LeftoversLogic.show(); }
+    }
+}
+
+component Line inherits Rectangle {
+    in property <Leftover> game;
+    in property <bool> first;
+    callback toggled(bool);
+
+    height: 40px;
+
+    if !root.first : Rectangle {
+        y: 0px;
+        height: 1px;
+        background: Theme.inner;
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+
+        CheckBox {
+            text: game.name;
+            checked: game.checked;
+            enabled: !LeftoversLogic.busy;
+            toggled => { root.toggled(self.checked); }
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: game.info;
+            color: Theme.secondary;
+            font-size: 12px;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+export component LeftoversPopup inherits Popup {
+    property <bool> listed: !LeftoversLogic.searching && !LeftoversLogic.finished && LeftoversLogic.games.length > 0;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("leftovers_title");
+    box-width: min(600px, root.width - 32px);
+    closable: !LeftoversLogic.busy;
+    close => { LeftoversLogic.open = false; }
+
+    if root.listed : Text {
+        text: t("leftovers_text");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    if root.listed : ScrollBox {
+        limit: max(100px, root.height - 340px);
+
+        for game[index] in LeftoversLogic.games : Line {
+            game: game;
+            first: index == 0;
+            toggled(on) => { LeftoversLogic.choose(index, on); }
+        }
+    }
+
+    if root.listed : HorizontalLayout {
+        spacing: 12px;
+
+        Text {
+            horizontal-stretch: 1;
+            text: t("leftovers_all");
+            color: all-touch.has-hover ? Theme.text : Theme.accent;
+            font-size: 12px;
+
+            all-touch := TouchArea {
+                width: parent.preferred-width;
+                mouse-cursor: pointer;
+                enabled: !LeftoversLogic.busy;
+                clicked => { LeftoversLogic.choose-all(); }
+            }
+        }
+
+        Text {
+            text: LeftoversLogic.selected;
+            color: Theme.text-strong;
+            font-weight: 700;
+        }
+    }
+
+    if root.listed : Text {
+        text: t("leftovers_warning");
+        color: #ebcb8b;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    if root.listed : CheckBox {
+        text: t("leftovers_backup");
+        checked <=> LeftoversLogic.backup;
+        enabled: !LeftoversLogic.busy;
+    }
+
+    if LeftoversLogic.status != "" : Text {
+        text: LeftoversLogic.status;
+        color: LeftoversLogic.failed ? Theme.danger : LeftoversLogic.finished ? #a3be8c : Theme.accent;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        Button {
+            text: root.listed ? t("profiles_cancel") : t("tools_updates_finish");
+            enabled: !LeftoversLogic.busy;
+            clicked => { LeftoversLogic.open = false; }
+        }
+
+        if root.listed : Rectangle {
+            property <bool> usable: LeftoversLogic.selected != "" && !LeftoversLogic.busy;
+
+            width: label.preferred-width + 28px;
+            height: 32px;
+            border-radius: 4px * Theme.roundness;
+            background: touch.has-hover ? Theme.danger-hover : Theme.danger;
+            opacity: self.usable ? 1 : 0.45;
+
+            label := Text {
+                text: t(LeftoversLogic.steam-running ? "leftovers_remove_steam" : "leftovers_remove");
+                color: Theme.text-strong;
+            }
+
+            touch := TouchArea {
+                enabled: parent.usable;
+                mouse-cursor: pointer;
+                clicked => { LeftoversLogic.remove(); }
+            }
+        }
+    }
+}

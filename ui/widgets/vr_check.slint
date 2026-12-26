@@ -1,0 +1,58 @@
+import { Button, CheckBox } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export global VrCheckLogic {
+    in-out property <bool> open: false;
+    in-out property <bool> never: false;
+    in-out property <string> text;
+    callback answer(bool);
+    callback open-streaming();
+}
+
+export component VrCheckPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("games_vr_check_title");
+    accent: #ebcb8b;
+    box-width: min(500px, root.width - 32px);
+    closable: true;
+    close => { VrCheckLogic.answer(false); }
+
+    Text {
+        text: VrCheckLogic.text;
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: t("games_vr_check_where");
+        color: Theme.secondary;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    CheckBox {
+        text: t("games_vr_check_never");
+        checked <=> VrCheckLogic.never;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+
+        Button {
+            text: t("games_vr_check_anyway");
+            clicked => { VrCheckLogic.answer(true); }
+        }
+
+        Button {
+            text: t("games_vr_check_fix");
+            primary: true;
+            clicked => { VrCheckLogic.open-streaming(); }
+        }
+    }
+}

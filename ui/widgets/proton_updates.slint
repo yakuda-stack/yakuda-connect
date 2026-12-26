@@ -1,0 +1,115 @@
+import { Button, CheckBox } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export struct ProtonUpdate {
+    key: string,
+    name: string,
+    version: string,
+    selected: bool,
+}
+
+export global ProtonLogic {
+    in-out property <[ProtonUpdate]> updates;
+    in-out property <bool> open: false;
+    in-out property <bool> busy: false;
+    in-out property <bool> finished: false;
+    in-out property <bool> ok: true;
+    in-out property <string> status;
+    in-out property <float> progress: 0;
+    callback update-all();
+    callback update-selected();
+    callback cancel();
+}
+
+export component ProtonProgress inherits VerticalLayout {
+    spacing: 6px;
+
+    Text {
+        text: ProtonLogic.status;
+        color: !ProtonLogic.finished ? Theme.accent : ProtonLogic.ok ? #a3be8c : Theme.danger;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    if ProtonLogic.busy : Rectangle {
+        height: 6px;
+        border-radius: 3px;
+        background: Theme.inner;
+
+        Rectangle {
+            x: 0px;
+            width: parent.width * ProtonLogic.progress;
+            border-radius: 3px;
+            background: Theme.accent-bright;
+        }
+    }
+}
+
+export component ProtonUpdatesPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("games_proton_updates_title");
+    accent: #ebcb8b;
+    box-width: 480px;
+    closable: true;
+    close => { ProtonLogic.open = false; }
+
+    if ProtonLogic.updates.length == 0 && !ProtonLogic.busy : Text {
+        text: t("games_proton_updates_none");
+        color: Theme.secondary;
+        wrap: word-wrap;
+    }
+
+    for row in ProtonLogic.updates : HorizontalLayout {
+        spacing: 8px;
+
+        CheckBox {
+            text: row.name;
+            checked: row.selected;
+            enabled: !ProtonLogic.busy;
+            toggled => { row.selected = self.checked; }
+        }
+
+        Text {
+            text: "⬆ " + row.version;
+            color: #ebcb8b;
+            horizontal-stretch: 1;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    if ProtonLogic.busy || ProtonLogic.finished : ProtonProgress { }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+
+        if ProtonLogic.busy : Button {
+            text: t("tools_cancel");
+            clicked => { ProtonLogic.cancel(); }
+        }
+
+        if !ProtonLogic.busy && ProtonLogic.updates.length > 0 : Button {
+            text: t("tools_updates_selected");
+            clicked => { ProtonLogic.update-selected(); }
+        }
+
+        if !ProtonLogic.busy && ProtonLogic.updates.length > 0 : Button {
+            text: t("tools_updates_all");
+            primary: true;
+            clicked => { ProtonLogic.update-all(); }
+        }
+
+        if !ProtonLogic.busy && ProtonLogic.updates.length == 0 : Button {
+            text: t("tools_updates_finish");
+            primary: true;
+            clicked => { ProtonLogic.open = false; }
+        }
+    }
+}

@@ -1,0 +1,313 @@
+import { Button, ComboBox, LineEdit, ScrollView } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+
+export struct EditorDraft {
+    mode: string,
+    actions: string,
+    bound: bool,
+}
+
+export struct EditorInput {
+    name: string,
+    choices: [string],
+    choice: int,
+}
+
+export struct EditorParam {
+    id: string,
+    name: string,
+    value: string,
+    labels: [string],
+    values: [string],
+    choice: int,
+}
+
+export global BindingEditorLogic {
+    in-out property <bool> open: false;
+    in-out property <string> title;
+    in-out property <string> subtitle;
+    in-out property <[EditorDraft]> drafts;
+    in-out property <int> selected: 0;
+    in-out property <[string]> modes;
+    in-out property <int> mode: 0;
+    in-out property <[EditorInput]> inputs;
+    in-out property <[EditorParam]> params;
+    in-out property <[string]> addable;
+    in-out property <string> error;
+    callback select(int);
+    callback add();
+    callback remove();
+    callback mode-picked(int);
+    callback action-picked(int, int);
+    callback param-edited(string, string);
+    callback param-removed(string);
+    callback param-added(int);
+    callback cancel();
+    callback apply();
+}
+
+component Row inherits HorizontalLayout {
+    in property <string> label;
+    spacing: 10px;
+    height: 32px;
+
+    Text {
+        width: 150px;
+        text: root.label;
+        color: Theme.text-dim;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    @children
+}
+
+component Head inherits Text {
+    color: Theme.text-bright;
+    font-weight: 700;
+    height: 30px;
+    vertical-alignment: bottom;
+}
+
+component DraftItem inherits Rectangle {
+    in property <EditorDraft> draft;
+    in property <bool> active;
+    callback clicked();
+
+    height: content.preferred-height;
+    border-radius: 6px * Theme.roundness;
+    border-width: 1px;
+    border-color: root.active ? Theme.accent : Theme.border;
+    background: root.active ? Theme.selected : touch.has-hover ? Theme.hover-strong : Theme.hover;
+
+    content := VerticalLayout {
+        padding: 8px;
+        padding-left: 10px;
+        spacing: 2px;
+
+        Text {
+            text: draft.mode;
+            color: Theme.accent;
+            font-size: 12px;
+            font-weight: 700;
+            overflow: elide;
+        }
+
+        Text {
+            text: draft.actions;
+            color: draft.bound ? Theme.bound : Theme.faint;
+            font-size: 12px;
+            overflow: elide;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component BindingEditorPopup inherits Rectangle {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    x: 0px;
+    y: 0px;
+    width: 100%;
+    height: 100%;
+    background: #000000aa;
+
+    TouchArea { }
+
+    Rectangle {
+        property <length> wanted: max(left.preferred-height, right.preferred-height);
+
+        width: min(parent.width - 40px, 740px);
+        height: min(parent.height - 40px, self.wanted + 150px);
+        background: Theme.popup;
+        border-radius: 8px * Theme.roundness;
+        border-width: 1px;
+        border-color: Theme.accent;
+
+        VerticalLayout {
+            padding: 18px;
+            spacing: 3px;
+
+            Text {
+                text: BindingEditorLogic.title;
+                color: Theme.accent;
+                font-size: 16px;
+                font-weight: 700;
+                overflow: elide;
+            }
+
+            Text {
+                text: BindingEditorLogic.subtitle;
+                color: Theme.secondary;
+                font-size: 12px;
+                overflow: elide;
+            }
+
+            Rectangle { height: 8px; }
+
+            scroll := ScrollView {
+                vertical-stretch: 1;
+                content-width: self.visible-width;
+                content-height: max(left.preferred-height, right.preferred-height);
+
+                left := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: 200px;
+                    height: self.preferred-height;
+                    spacing: 6px;
+
+                    for draft[index] in BindingEditorLogic.drafts : DraftItem {
+                        draft: draft;
+                        active: index == BindingEditorLogic.selected;
+                        clicked => { BindingEditorLogic.select(index); }
+                    }
+
+                    Button {
+                        text: t("controls_editor_add");
+                        clicked => { BindingEditorLogic.add(); }
+                    }
+                }
+
+                right := VerticalLayout {
+                    x: 216px;
+                    y: 0px;
+                    width: scroll.visible-width - 230px;
+                    height: self.preferred-height;
+                    spacing: 7px;
+
+                    if BindingEditorLogic.drafts.length == 0 : Text {
+                        text: t("controls_editor_empty");
+                        color: Theme.secondary;
+                        wrap: word-wrap;
+                    }
+
+                    if BindingEditorLogic.drafts.length > 0 : Row {
+                        label: t("controls_editor_mode");
+
+                        ComboBox {
+                            horizontal-stretch: 1;
+                            model: BindingEditorLogic.modes;
+                            current-index <=> BindingEditorLogic.mode;
+                            selected => { BindingEditorLogic.mode-picked(self.current-index); }
+                        }
+                    }
+
+                    if BindingEditorLogic.inputs.length > 0 : Head {
+                        text: t("controls_editor_actions");
+                    }
+
+                    for input[row] in BindingEditorLogic.inputs : Row {
+                        label: input.name;
+
+                        ComboBox {
+                            horizontal-stretch: 1;
+                            model: input.choices;
+                            current-index: input.choice;
+                            selected => { BindingEditorLogic.action-picked(row, self.current-index); }
+                        }
+                    }
+
+                    if BindingEditorLogic.params.length > 0 || BindingEditorLogic.addable.length > 0 : Head {
+                        text: t("controls_editor_params");
+                    }
+
+                    for param in BindingEditorLogic.params : Row {
+                        label: param.name;
+
+                        if param.values.length > 0 : ComboBox {
+                            horizontal-stretch: 1;
+                            model: param.labels;
+                            current-index: param.choice;
+                            selected => { BindingEditorLogic.param-edited(param.id, param.values[self.current-index]); }
+                        }
+
+                        if param.values.length == 0 : LineEdit {
+                            horizontal-stretch: 1;
+                            text: param.value;
+                            edited(text) => { BindingEditorLogic.param-edited(param.id, text); }
+                        }
+
+                        Button {
+                            text: "✕";
+                            clicked => { BindingEditorLogic.param-removed(param.id); }
+                        }
+                    }
+
+                    if BindingEditorLogic.addable.length > 0 : ComboBox {
+                        model: BindingEditorLogic.addable;
+                        current-index: 0;
+                        selected => {
+                            if self.current-index > 0 {
+                                BindingEditorLogic.param-added(self.current-index - 1);
+                            }
+                        }
+                    }
+
+                    if BindingEditorLogic.error != "" : Text {
+                        text: BindingEditorLogic.error;
+                        color: #ebcb8b;
+                        wrap: word-wrap;
+                    }
+
+                    if BindingEditorLogic.drafts.length > 0 : HorizontalLayout {
+                        alignment: start;
+                        padding-top: 8px;
+
+                        Rectangle {
+                            width: remove-text.preferred-width + 26px;
+                            height: 30px;
+                            border-radius: 4px * Theme.roundness;
+                            border-width: 1px;
+                            border-color: Theme.danger;
+                            background: remove-touch.has-hover ? Theme.danger-tint : transparent;
+
+                            remove-text := Text {
+                                text: t("controls_editor_remove");
+                                color: Theme.danger;
+                            }
+
+                            remove-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { BindingEditorLogic.remove(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle { height: 8px; }
+
+            Rectangle {
+                height: 1px;
+                background: Theme.inner-hover;
+            }
+
+            Rectangle { height: 8px; }
+
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+
+                Button {
+                    text: t("controls_editor_cancel");
+                    clicked => { BindingEditorLogic.cancel(); }
+                }
+
+                Button {
+                    text: t("controls_editor_apply");
+                    primary: true;
+                    enabled: BindingEditorLogic.error == "";
+                    clicked => { BindingEditorLogic.apply(); }
+                }
+            }
+        }
+    }
+}

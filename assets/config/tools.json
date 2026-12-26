@@ -1,0 +1,667 @@
+{
+  "info": {
+    "version": "1.3.9",
+    "last_updated": "2026-12-21"
+  },
+  "_comment": "Werkzeugliste des Tools-Tabs. Feldbedeutung siehe README.md in diesem Ordner. Eigene Eintraege gehoeren NICHT hier hinein, sondern in die Nutzerkopie unter ~/.config/yakuda-connect-rust/config/tools.json — die wird zusaetzlich eingelesen und ueberlebt jedes App-Update.",
+  "apps": [
+    {
+      "key": "wayvr",
+      "name": "WayVR",
+      "pkg": "wayvr",
+      "desc": "Ein Desktop-Overlay für Wayland desktops mit integriertem Playspace Mover (wie XSOverlay).",
+      "desc_eng": "A desktop overlay for Wayland with integrated Playspace Mover (like XSOverlay).",
+      "desc_fr": "Un overlay de bureau pour Wayland avec Playspace Mover intégré (comme XSOverlay).",
+      "start_cmd": "wayvr",
+      "link": "https://github.com/wayvr-org/wayvr",
+      "install_methods": [
+        "appimage",
+        "aur"
+      ],
+      "github_repo": "wayvr-org/wayvr",
+      "asset_match": "-x86_64.AppImage",
+      "include_prerelease": false,
+      "icon_url": "https://raw.githubusercontent.com/wayvr-org/wayvr/main/wayvr/wayvr.png",
+      "config_dirs": [
+        "wayvr"
+      ],
+      "category": "overlay"
+    },
+    {
+      "key": "vrcx",
+      "name": "VRCX",
+      "pkg": "vrcx",
+      "desc": "Freundschafts-Verwaltungstool für VRChat (basiert auf Electron).",
+      "desc_eng": "Friendship management tool for VRChat (built with Electron).",
+      "desc_fr": "Outil de gestion des amis pour VRChat (basé sur Electron).",
+      "start_cmd": "vrcx",
+      "link": "https://github.com/vrcx-team/VRCX",
+      "install_methods": [
+        "appimage",
+        "aur"
+      ],
+      "github_repo": "vrcx-team/VRCX",
+      "asset_match": "_x64.AppImage",
+      "include_prerelease": false,
+      "config_dirs": [
+        "VRCX"
+      ],
+      "launch_args": "--no-install --no-desktop",
+      "icon_url": "https://raw.githubusercontent.com/vrcx-team/VRCX/master/images/VRCX.png",
+      "remove_entries": [
+        "~/.local/share/applications/VRCX.desktop",
+        "~/.config/autostart/VRCX.desktop"
+      ],
+      "category": "vrchat"
+    },
+    {
+      "key": "vrcx-0",
+      "name": "VRCX-0",
+      "pkg": "vrcx-0-bin",
+      "desc": "Komplett neu geschriebenes VRCX in Rust (Tauri): schneller und leichter, mit eingebautem KI-Assistenten und MCP-Server. Freunde verfolgen, Begegnungen loggen, Favoriten verwalten. Noch Beta.",
+      "desc_eng": "A full rewrite of VRCX in Rust (Tauri): faster and lighter, with a built-in AI assistant and MCP server. Keep up with friends, log who you meet, manage favorites. Still beta.",
+      "desc_fr": "Une réécriture complète de VRCX en Rust (Tauri) : plus rapide et plus léger, avec assistant IA intégré et serveur MCP. Suivre ses amis, enregistrer ses rencontres, gérer ses favoris. Encore en bêta.",
+      "start_cmd": "vrcx-0",
+      "link": "https://github.com/Map1en/VRCX-0",
+      "install_methods": [
+        "appimage",
+        "aur",
+        "rpm",
+        "deb"
+      ],
+      "github_repo": "Map1en/VRCX-0",
+      "asset_match": "_linux_x86_64.AppImage",
+      "rpm_asset_match": "_linux_x86_64.rpm",
+      "deb_asset_match": "_linux_x86_64.deb",
+      "include_prerelease": true,
+      "icon_url": "https://raw.githubusercontent.com/Map1en/VRCX-0/master/images/brand/VRCX-0-apple.svg",
+      "config_dirs": [
+        "com.vrcx-0.app"
+      ],
+      "category": "vrchat",
+      "replaces": "vrcx",
+      "replace_note": "VRCX-0 übernimmt deine VRCX-Datenbank und Einstellungen beim ersten Start automatisch. Die alte Datenbank wird dabei nicht verändert.",
+      "replace_note_eng": "VRCX-0 imports your VRCX database and settings automatically on first start. The old database is never modified.",
+      "replace_note_fr": "VRCX-0 importe automatiquement votre base de données et vos paramètres VRCX au premier lancement. L'ancienne base de données n'est jamais modifiée."
+    },
+    {
+      "key": "slimevr-bin",
+      "name": "SlimeVR FBT",
+      "pkg": "slimevr-bin",
+      "desc": "VR Full Body Tracking System.",
+      "desc_eng": "VR Full Body Tracking System.",
+      "desc_fr": "Système de suivi du corps entier en VR.",
+      "start_cmd": "slimevr",
+      "link": "https://slimevr.dev/",
+      "icon_url": "https://github.com/SlimeVR/SlimeVR-Server/blob/main/gui/public/logo.svg",
+      "install_methods": [
+        "aur",
+        "rpm",
+        "deb",
+        "flatpak"
+      ],
+      "github_repo": "SlimeVR/SlimeVR-Server",
+      "rpm_asset_match": ".rpm",
+      "deb_asset_match": ".deb",
+      "flatpak_id": "dev.slimevr.SlimeVR",
+      "category": "tracking"
+    },
+    {
+      "key": "linuxvr-viewshot",
+      "name": "LinuxVR-ViewShot",
+      "pkg": "linuxvr-viewshot",
+      "desc": "Fotos in VR per Hand-Rahmen-Geste – Linux-Alternative zu VRHandsFrame (OpenXR-Layer für WiVRn/Monado + Desktop-App für deine Fotos). Bringt auch den Knopf „VR Mirror“ für Livestreams ins Dashboard.",
+      "desc_eng": "Take photos in VR with a hand-frame gesture – Linux alternative to VRHandsFrame (OpenXR layer for WiVRn/Monado + desktop app for your photos). Also adds the \"VR Mirror\" button for live streams to the Dashboard.",
+      "desc_fr": "Prends des photos en VR avec un geste de cadre des mains : alternative Linux à VRHandsFrame (couche OpenXR pour WiVRn/Monado et application de bureau pour tes photos). Ajoute aussi le bouton « VR Mirror » pour les directs au tableau de bord.",
+      "start_cmd": "linuxvr-viewshot",
+      "link": "https://github.com/yakuda-stack/LinuxVR-ViewShot",
+      "install_methods": [
+        "aur",
+        "appimage",
+        "script"
+      ],
+      "github_repo": "yakuda-stack/LinuxVR-ViewShot",
+      "asset_match": "-x86_64.AppImage",
+      "include_prerelease": false,
+      "script_url": "https://raw.githubusercontent.com/yakuda-stack/LinuxVR-ViewShot/main/install.sh",
+      "icon_url": "https://raw.githubusercontent.com/yakuda-stack/LinuxVR-ViewShot/main/app/assets/linuxvr-viewshot.png",
+      "config_dirs": [
+        "linuxvr-viewshot"
+      ],
+      "note": "Nach der Installation einmal öffnen – das Willkommen-Fenster richtet VR-Layer und Hintergrund-Dienst ein. Auf Arch am besten per AUR (paru/yay) installieren. Nur das Skript braucht git, Rust ≥ 1.95 und einen C-Compiler.",
+      "note_eng": "Open it once after installing – the welcome window sets up the VR layer and background service. On Arch, install it from the AUR (paru/yay). Only the script needs git, Rust ≥ 1.95 and a C compiler.",
+      "note_fr": "Ouvre-le une fois après l'installation : la fenêtre d'accueil configure la couche VR et le service en arrière-plan. Sur Arch, installe-le depuis l'AUR (paru/yay). Seul le script nécessite git, Rust ≥ 1.95 et un compilateur C.",
+      "category": "misc"
+    },
+    {
+      "key": "x4vrmod",
+      "name": "X4VRMOD",
+      "pkg": "x4vrmod",
+      "page": "modding",
+      "category": "misc",
+      "desc": "VR-Mod für X4: Foundations (native Linux-Version): echtes Stereo direkt aus der Engine, 6DOF-Kopftracking, die ganze Oberfläche in VR, FSR/DLSS. Mit Launcher, der den Mod installiert und vor dem Start alles prüft.",
+      "desc_eng": "VR mod for X4: Foundations (native Linux version): true stereo straight from the engine, 6DOF head tracking, the whole UI in VR, FSR/DLSS. Comes with a launcher that installs the mod and checks everything before you play.",
+      "desc_fr": "Mod VR pour X4: Foundations (version Linux native) : vraie stéréo directement depuis le moteur, suivi de la tête 6DOF, toute l'interface en VR, FSR/DLSS. Avec un lanceur qui installe le mod et vérifie tout avant de jouer.",
+      "start_cmd": "x4vrmod-launcher",
+      "link": "https://github.com/Patola/X4VRMOD",
+      "icon_url": "https://raw.githubusercontent.com/Patola/X4VRMOD/main/launcher/help/icon.png",
+      "install_methods": [
+        "aur",
+        "rpm",
+        "deb"
+      ],
+      "github_repo": "Patola/X4VRMOD",
+      "include_prerelease": false,
+      "rpm_asset_match": ".x86_64.rpm",
+      "deb_asset_match": "_ubuntu-24.04_amd64.deb",
+      "note": "Nur für die native Linux-Version von X4 (nicht über Proton), braucht gamescope, Steam nicht als Flatpak. Nach der Installation den Launcher starten und dort den Mod ins Spiel installieren. Vor dem Deinstallieren hier zuerst im Launcher den Mod aus dem Spiel entfernen. Spielstände werden als „modifiziert“ markiert. Das .deb ist die Ubuntu-24.04-/Mint-Version – für Debian 13 oder Ubuntu 26.04 die passende .deb aus dem GitHub-Release nehmen.",
+      "note_eng": "Only for the native Linux version of X4 (not through Proton), needs gamescope, Steam not as a Flatpak. After installing, start the launcher and install the mod into the game there. Before uninstalling here, first remove the mod from the game in the launcher. Savegames are marked as modified. The .deb is the Ubuntu 24.04/Mint build – for Debian 13 or Ubuntu 26.04 take the matching .deb from the GitHub release.",
+      "note_fr": "Uniquement pour la version Linux native de X4 (pas via Proton), nécessite gamescope, Steam pas en Flatpak. Après l'installation, lance le lanceur et installe le mod dans le jeu depuis celui-ci. Avant de désinstaller ici, retire d'abord le mod du jeu dans le lanceur. Les sauvegardes sont marquées comme modifiées. Le .deb est la version Ubuntu 24.04/Mint – pour Debian 13 ou Ubuntu 26.04, prends le .deb correspondant dans la release GitHub."
+    },
+    {
+      "key": "kaon",
+      "name": "Kaon (Pre-Alpha)",
+      "pkg": "kaon",
+      "page": "modding",
+      "category": "misc",
+      "desc": "Manager für UEVR und andere VR-Mods bei Windows-Spielen über Proton: findet Spiele aus Steam, Heroic, Epic und Itch, installiert UEVR (auch Nightly), UUVR für Unity-Spiele, die .NET-Runtime im Proton-Prefix und Mods wie OptiScaler oder VR Performance Toolkit pro Spiel. Mit Headset-Ansicht für WiVRn.",
+      "desc_eng": "Manager for UEVR and other VR mods for Windows games running through Proton: finds games from Steam, Heroic, Epic and Itch, installs UEVR (nightlies too), UUVR for Unity games, the .NET runtime in the Proton prefix and per-game mods like OptiScaler or VR Performance Toolkit. With a headset view for WiVRn.",
+      "desc_fr": "Gestionnaire pour UEVR et d'autres mods VR des jeux Windows via Proton : trouve les jeux de Steam, Heroic, Epic et Itch, installe UEVR (nightlies compris), UUVR pour les jeux Unity, le runtime .NET dans le préfixe Proton et des mods comme OptiScaler ou VR Performance Toolkit par jeu. Avec une vue dans le casque pour WiVRn.",
+      "start_cmd": "kaon",
+      "wm_class": "dev.lorendb.kaon",
+      "link": "https://github.com/LorenDB/kaon",
+      "icon_url": "https://raw.githubusercontent.com/LorenDB/kaon/master/src/qml/icons/kaon.svg",
+      "install_methods": [
+        "appimage"
+      ],
+      "github_repo": "LorenDB/kaon",
+      "asset_match": "-x86_64.AppImage",
+      "include_prerelease": false,
+      "note": "Noch Pre-Alpha, es kann also etwas kaputtgehen. Kaon sammelt standardmäßig anonyme Nutzungsdaten, abschaltbar in den Einstellungen von Kaon. Die AppImage bringt unzip und 7z schon mit. Arch: Paket von Patola im GitHub-Release (github.com/Patola/kaon) mit  sudo pacman -U  installieren.",
+      "note_eng": "Still pre-alpha, so things may break. Kaon collects anonymous usage data by default; you can turn this off in Kaon's settings. The AppImage already bundles unzip and 7z. Arch: install Patola's package from the GitHub release (github.com/Patola/kaon) with  sudo pacman -U .",
+      "note_fr": "Encore en pré-alpha, des choses peuvent donc casser. Kaon collecte par défaut des données d'utilisation anonymes ; tu peux désactiver cela dans les paramètres de Kaon. L'AppImage inclut déjà unzip et 7z. Arch : installe le paquet de Patola depuis la release GitHub (github.com/Patola/kaon) avec  sudo pacman -U ."
+    },
+    {
+      "key": "bs-manager",
+      "name": "BSManager",
+      "pkg": "bs-manager-bin",
+      "page": "modding",
+      "category": "misc",
+      "desc": "Verwaltet Beat Saber: Versionen, Mods, Songs und Playlists. Mods landen in einer eigenen Kopie des Spiels, ein Steam-Update macht sie also nicht kaputt.",
+      "desc_eng": "Manages Beat Saber: versions, mods, songs and playlists. Mods go into a separate copy of the game, so a Steam update does not break them.",
+      "desc_fr": "Gère Beat Saber : versions, mods, chansons et playlists. Les mods vont dans une copie séparée du jeu, une mise à jour Steam ne les casse donc pas.",
+      "start_cmd": "bs-manager",
+      "start_paths": [
+        "/opt/BSManager/bs-manager",
+        "/opt/bs-manager/bs-manager"
+      ],
+      "link": "https://github.com/Zagrios/bs-manager",
+      "icon_url": "https://raw.githubusercontent.com/Zagrios/bs-manager/master/build/icons/png/256x256.png",
+      "install_methods": [
+        "aur",
+        "rpm",
+        "deb"
+      ],
+      "github_repo": "Zagrios/bs-manager",
+      "include_prerelease": false,
+      "note": "Beim ersten Start fragt BSManager nach einem Proton-Ordner. Beat Saber vorher einmal normal starten.",
+      "note_eng": "On first start BSManager asks for a Proton folder. Start Beat Saber normally once before.",
+      "note_fr": "Au premier lancement, BSManager demande un dossier Proton. Lance d'abord Beat Saber une fois normalement."
+    },
+    {
+      "key": "jkxrl",
+      "name": "JKXRL",
+      "pkg": "",
+      "page": "modding",
+      "category": "misc",
+      "desc": "Jedi Academy und Jedi Outcast (Einzelspieler) nativ in VR. Du brauchst die Spiele selbst, z. B. von Steam. Einrichten geht im Games-Tab unter „Modding“.",
+      "desc_eng": "Jedi Academy and Jedi Outcast (single-player) natively in VR. You need the games themselves, e.g. from Steam. Set it up in the Games tab under \"Modding\".",
+      "desc_fr": "Jedi Academy et Jedi Outcast (solo) nativement en VR. Il te faut les jeux, p. ex. via Steam. La configuration se fait dans l'onglet Games sous « Modding ».",
+      "start_cmd": "jkxr-jka",
+      "link": "https://github.com/Patola/JKXRL",
+      "icon_url": "",
+      "install_methods": [
+        "pacman"
+      ],
+      "github_repo": "Patola/JKXRL",
+      "include_prerelease": false,
+      "note": "Fertiges Paket nur für Arch und CachyOS. ▶ startet Jedi Academy, Jedi Outcast startest du über Steam.",
+      "note_eng": "Ready-made package only for Arch and CachyOS. ▶ starts Jedi Academy, start Jedi Outcast through Steam.",
+      "note_fr": "Paquet prêt à l'emploi uniquement pour Arch et CachyOS. ▶ lance Jedi Academy, Jedi Outcast se lance via Steam."
+    },
+    {
+      "key": "protontricks",
+      "name": "Protontricks",
+      "pkg": "protontricks",
+      "page": "modding",
+      "category": "misc",
+      "desc": "Startet Windows-Programme wie Mod-Installer in der Proton-Umgebung eines Steam-Spiels.",
+      "desc_eng": "Runs Windows programs such as mod installers inside the Proton environment of a Steam game.",
+      "desc_fr": "Lance des programmes Windows, comme des installateurs de mods, dans l'environnement Proton d'un jeu Steam.",
+      "start_cmd": "protontricks",
+      "link": "https://github.com/Matoking/protontricks",
+      "icon_url": "",
+      "install_methods": [
+        "aur",
+        "flatpak"
+      ],
+      "flatpak_id": "com.github.Matoking.protontricks"
+    },
+    {
+      "key": "spacecal-for-monado",
+      "name": "SpaceCal for Monado",
+      "pkg": "spacecal-for-monado",
+      "category": "tracking",
+      "desc": "Richtet VR-Geraete aus verschiedenen Tracking-Systemen ueber die Monado-Runtime in einen gemeinsamen Raum aus — z. B. Headset per WiVRn zusammen mit Lighthouse-Controllern oder Vive-Trackern. Kalibrieren, Boden setzen, neu zentrieren.",
+      "desc_eng": "Aligns VR devices from different tracking systems into one shared space through the Monado runtime — e.g. a WiVRn headset together with lighthouse controllers or Vive trackers. Calibrate, set floor, recenter.",
+      "desc_fr": "Aligne des appareils VR de différents systèmes de suivi dans un même espace via le runtime Monado, p. ex. un casque WiVRn avec des manettes lighthouse ou des trackers Vive. Calibrer, définir le sol, recentrer.",
+      "start_cmd": "spacecal-for-monado",
+      "link": "https://github.com/99oblivius/spacecal-for-monado",
+      "icon_url": "https://github.com/99oblivius/spacecal-for-monado/blob/main/data/dev.oblivius.spacecal-for-monado.svg",
+      "install_methods": [
+        "aur",
+        "rpm",
+        "deb"
+      ],
+      "github_repo": "99oblivius/spacecal-for-monado",
+      "rpm_asset_match": ".rpm",
+      "deb_asset_match": ".deb",
+      "note": "Braucht eine laufende Monado-basierte Runtime (WiVRn oder Monado). NixOS:  nix run github:99oblivius/spacecal-for-monado",
+      "note_eng": "Requires a running Monado-based runtime (WiVRn or Monado). NixOS:  nix run github:99oblivius/spacecal-for-monado",
+      "note_fr": "Nécessite un runtime basé sur Monado en cours d'exécution (WiVRn ou Monado). NixOS :  nix run github:99oblivius/spacecal-for-monado"
+    },
+    {
+      "key": "questlhsync",
+      "name": "QuestLHSync (Beta)",
+      "pkg": "questlhsync",
+      "category": "tracking",
+      "desc": "Richtet Lighthouse-Tracker, -Controller und Basisstationen am eigenen Tracking der Brille aus: Die Kameras der Brille sehen die Laserblitze der Basisstationen, an der Brille muss nichts befestigt werden. Linux-Version für WiVRn/Monado (Beta).",
+      "desc_eng": "Aligns lighthouse trackers, controllers and base stations to the headset's own tracking: the headset's cameras see the base stations' laser flashes, nothing has to be mounted on the headset. Linux version for WiVRn/Monado (beta).",
+      "desc_fr": "Aligne les trackers, manettes et stations de base Lighthouse sur le suivi du casque : les caméras du casque voient les flashs laser des stations de base, rien n'est à fixer sur le casque. Version Linux pour WiVRn/Monado (bêta).",
+      "start_cmd": "questlhsync-xr",
+      "link": "https://github.com/CreoleVR/QuestLHSync/tree/linux-support",
+      "icon_url": "https://raw.githubusercontent.com/CreoleVR/QuestLHSync/linux-support/frame/installer/io.github.CreoleVR.QuestLHSync.Installer.svg",
+      "install_methods": [
+        "source"
+      ],
+      "source_git": "https://github.com/CreoleVR/QuestLHSync.git",
+      "source_branch": "linux-support",
+      "source_build": "mkdir -p out && g++ -O2 -std=c++17 -pthread -Ithird_party -Ithird_party/openxr -Ithird_party/stb $(pkg-config --cflags sdl2) src/xr/xr_main.cpp src/driver/sync.cpp src/driver/net.cpp $(pkg-config --libs sdl2) -ldl -o out/questlhsync-xr",
+      "source_bin": "out/questlhsync-xr",
+      "source_sys_deps": {
+        "arch": [
+          "gcc",
+          "pkgconf",
+          "git",
+          "sdl2",
+          "openxr"
+        ],
+        "fedora": [
+          "gcc-c++",
+          "pkgconf-pkg-config",
+          "git",
+          "SDL2-devel",
+          "openxr-devel"
+        ],
+        "debian": [
+          "g++",
+          "pkg-config",
+          "git",
+          "libsdl2-dev",
+          "libopenxr-dev"
+        ],
+        "suse": [
+          "gcc-c++",
+          "pkg-config",
+          "git",
+          "SDL2-devel",
+          "openxr-devel"
+        ]
+      },
+      "install_notice": "Bevor du QuestLHSync installierst – das braucht deine VR-Brille:\n\n• Quest Pro / Quest 3 / Quest 3S: nur mit Root (Magisk). Root gibt es nur über einen Exploit auf älterer Firmware, auf aktueller Firmware geht es meist nicht. Rooten auf eigenes Risiko.\n• Steam Frame: kein Root nötig, das Brillen-Modul installiert sich als normaler Benutzer.\n• Pico: wird nicht unterstützt, dafür gibt es kein Brillen-Modul.\n\nAußerdem nötig: Lighthouse-Basisstationen (1.0 oder 2.0), mindestens ein eingeschaltetes Lighthouse-Gerät (Tracker oder Index-Controller), natives WiVRn (nicht als Flatpak) mit eingeschalteter SteamVR-Lighthouse-Unterstützung und installiertes SteamVR.\n\nJetzt installieren?",
+      "install_notice_eng": "Before you install QuestLHSync – what your VR headset needs:\n\n• Quest Pro / Quest 3 / Quest 3S: root only (Magisk). Root is only possible through an exploit on older firmware; on current firmware it usually isn't. Rooting is at your own risk.\n• Steam Frame: no root needed, the headset module installs as a normal user.\n• Pico: not supported, there is no headset module for it.\n\nAlso needed: lighthouse base stations (1.0 or 2.0), at least one lighthouse device switched on (tracker or Index controller), native WiVRn (not the Flatpak) with SteamVR lighthouse support turned on, and SteamVR installed.\n\nInstall now?",
+      "install_notice_fr": "Avant d'installer QuestLHSync – ce dont ton casque VR a besoin :\n\n• Quest Pro / Quest 3 / Quest 3S : uniquement avec root (Magisk). Le root n'est possible que via un exploit sur un ancien firmware ; sur le firmware actuel, ce n'est généralement pas possible. Le root se fait à tes risques.\n• Steam Frame : pas besoin de root, le module du casque s'installe en tant qu'utilisateur normal.\n• Pico : non pris en charge, il n'existe pas de module pour ce casque.\n\nÉgalement nécessaire : des stations de base Lighthouse (1.0 ou 2.0), au moins un appareil Lighthouse allumé (tracker ou manette Index), WiVRn natif (pas le Flatpak) avec la prise en charge Lighthouse de SteamVR activée, et SteamVR installé.\n\nInstaller maintenant ?",
+      "note": "Brille: Quest Pro/3/3S nur mit Root (Magisk, meist nur auf älterer Firmware möglich), Steam Frame ohne Root, Pico wird nicht unterstützt. Das Brillen-Modul kommt auf die Brille selbst (siehe Webseite). PC: WiVRn nativ (nicht als Flatpak) mit eingeschalteter SteamVR-Lighthouse-Unterstützung (Dashboard), SteamVR muss installiert sein. Reihenfolge: Lighthouse-Geräte einschalten → App starten → Brille verbinden. SpaceCal dabei nicht gleichzeitig nutzen.",
+      "note_eng": "Headset: Quest Pro/3/3S only with root (Magisk, usually only possible on older firmware), Steam Frame without root, Pico is not supported. The headset module goes on the headset itself (see website). PC: native WiVRn (not the Flatpak) with SteamVR lighthouse support turned on (Dashboard), SteamVR must be installed. Order: turn on lighthouse devices → start the app → connect the headset. Don't use SpaceCal at the same time.",
+      "note_fr": "Casque : Quest Pro/3/3S uniquement avec root (Magisk, généralement possible seulement sur un ancien firmware), Steam Frame sans root, Pico n'est pas pris en charge. Le module du casque s'installe sur le casque lui-même (voir le site). PC : WiVRn natif (pas le Flatpak) avec la prise en charge Lighthouse de SteamVR activée (Dashboard), SteamVR doit être installé. Ordre : allumer les appareils Lighthouse → lancer l'application → connecter le casque. Ne pas utiliser SpaceCal en même temps."
+    },
+    {
+      "key": "obah",
+      "name": "obah",
+      "pkg": "obah-git",
+      "category": "input",
+      "desc": "Terminal-Oberflaeche zum Bearbeiten von OpenVR-Bindings fuer xrizer, VapoR und OpenComposite — statt die JSON-Dateien von Hand zu schreiben. Findet Steam-Titel selbst; fuer Nicht-Steam-Titel den Spielordner uebergeben.",
+      "desc_eng": "Terminal UI for editing OpenVR bindings for xrizer, VapoR and OpenComposite instead of writing the JSON by hand. Finds Steam titles on its own; pass the game folder for non-Steam titles.",
+      "desc_fr": "Interface terminal pour modifier les bindings OpenVR de xrizer, VapoR et OpenComposite sans écrire le JSON à la main. Trouve les jeux Steam tout seul ; pour les autres, indique le dossier du jeu.",
+      "start_cmd": "obah",
+      "terminal": true,
+      "link": "https://github.com/galister/obah",
+      "install_methods": [
+        "aur",
+        "tarball",
+        "cargo"
+      ],
+      "github_repo": "yakuda-stack/vr-tools-builds",
+      "asset_match": "obah-x86_64.tar.gz",
+      "crate": "obah",
+      "note": "Laeuft im Terminal (TUI), nicht als Fenster — fuer Autostart daher wenig sinnvoll. \"tar.gz\" laedt die fertige Datei. Klappt das nicht, wird obah mit Cargo gebaut (installiert Rust bei Bedarf mit).",
+      "note_eng": "Runs in the terminal (TUI), not as a window — so it makes little sense for autostart. \"tar.gz\" downloads the finished file. If that fails, obah is built with Cargo (installs Rust if needed).",
+      "note_fr": "S'exécute dans le terminal (TUI), pas dans une fenêtre : peu utile en autostart. « tar.gz » télécharge le fichier prêt à l'emploi. Si cela échoue, obah est compilé avec Cargo (installe Rust si besoin)."
+    },
+    {
+      "key": "xr-hotas",
+      "name": "XR HOTAS",
+      "pkg": "xr-hotas",
+      "category": "input",
+      "desc": "Macht die VR-Controller zu Schubhebel und Joystick fuer Spiele, die keine Motion-Controller, aber Gamepads unterstuetzen (Elite: Dangerous, DCS World). Griff halten aktiviert die Achsen.",
+      "desc_eng": "Turns your VR motion controllers into throttle and joystick for games that support gamepads but not motion controllers (Elite: Dangerous, DCS World). Hold grip to activate the axes.",
+      "desc_fr": "Transforme tes manettes VR en manette des gaz et joystick pour les jeux qui gèrent les manettes de jeu mais pas le suivi des mouvements (Elite: Dangerous, DCS World). Maintiens la poignée pour activer les axes.",
+      "start_cmd": "xr-hotas",
+      "terminal": true,
+      "link": "https://github.com/galister/xr-hotas",
+      "install_methods": [
+        "tarball",
+        "cargo"
+      ],
+      "github_repo": "yakuda-stack/vr-tools-builds",
+      "asset_match": "xr-hotas-x86_64.tar.gz",
+      "cargo_git": "https://github.com/galister/xr-hotas.git",
+      "cargo_sys_deps": {
+        "arch": [
+          "openxr"
+        ],
+        "fedora": [
+          "openxr-devel"
+        ],
+        "debian": [
+          "libopenxr-dev"
+        ],
+        "suse": [
+          "openxr-devel"
+        ]
+      },
+      "note": "Kommt als fertige Datei, die OpenXR-Bibliothek ist dabei. Klappt das nicht, wird es mit Cargo aus dem GitHub-Repo gebaut (installiert Rust bei Bedarf mit). Braucht Schreibzugriff auf /dev/uinput — den bringen Steams udev-Regeln mit (Paket steam-devices bzw. steam).",
+      "note_eng": "Comes as a finished file with the OpenXR library included. If that fails, it is built with Cargo from the GitHub repo (installs Rust if needed). Needs write access to /dev/uinput — Steam's udev rules provide it (package steam-devices or steam).",
+      "note_fr": "Fourni prêt à l'emploi, avec la bibliothèque OpenXR. Si cela échoue, il est compilé avec Cargo depuis le dépôt GitHub (installe Rust si besoin). Nécessite l'accès en écriture à /dev/uinput : les règles udev de Steam le fournissent (paquet steam-devices ou steam)."
+    },
+    {
+      "key": "vrturner",
+      "name": "vrturner (Beta)",
+      "pkg": "vrturner",
+      "category": "input",
+      "desc": "Drehen per rechtem Stick (smooth oder snap) für jedes PC-VR-Spiel – auch für Spiele, die sich gar nicht drehen lassen (z. B. DOOM VFR, UEVR-Mods) oder zu langsam drehen. Dreht den Play-Space um deinen Kopf, das Spiel selbst bleibt unverändert. Einstellungen pro Spiel.",
+      "desc_eng": "Right-stick turning (smooth or snap) for any PC VR game – also for games that can't turn at all (e.g. DOOM VFR, UEVR mods) or turn too slowly. Rotates the play space around your head; the game itself is not touched. Settings per game.",
+      "desc_fr": "Rotation au stick droit (fluide ou par paliers) pour n'importe quel jeu VR PC – aussi pour les jeux qui ne peuvent pas tourner du tout (p. ex. DOOM VFR, mods UEVR) ou qui tournent trop lentement. Fait pivoter l'espace de jeu autour de ta tête, le jeu lui-même n'est pas modifié. Réglages par jeu.",
+      "start_cmd": "vrturner",
+      "link": "https://github.com/Patola/vrturner",
+      "icon_url": "https://raw.githubusercontent.com/Patola/vrturner/main/data/icons/hicolor/512x512/apps/vrturner.png",
+      "install_methods": [
+        "rpm",
+        "deb",
+        "cargo"
+      ],
+      "github_repo": "Patola/vrturner",
+      "include_prerelease": false,
+      "rpm_asset_match": ".x86_64.rpm",
+      "deb_asset_match": ".ubuntu24.04_amd64.deb",
+      "cargo_git": "https://github.com/Patola/vrturner.git",
+      "cargo_sys_deps": {
+        "arch": [
+          "qt6-base",
+          "qt6-declarative",
+          "openvr",
+          "openxr"
+        ],
+        "fedora": [
+          "gcc-c++",
+          "qt6-qtbase-devel",
+          "qt6-qtdeclarative-devel",
+          "openvr-devel",
+          "openxr-devel"
+        ]
+      },
+      "config_dirs": [
+        "vrturner"
+      ],
+      "note": "Noch früh (Beta). Läuft mit WiVRn/Monado und SteamVR. Die Drehung kommt zur Drehung des Spiels hinzu – in Spielen mit eigener Stick-Drehung diese am besten ausschalten. Noch nicht im AUR: auf Arch baut \"Cargo\" vrturner aus dem Quellcode (Qt 6, OpenVR, OpenXR); dabei fehlen die SteamVR-Bindings, mit WiVRn läuft es normal. Alternativ das Arch-Paket aus dem GitHub-Release mit pacman -U installieren. Das .deb ist die Ubuntu-24.04-/Mint-Version – für Debian 13 oder Ubuntu 26.04 die passende .deb aus dem GitHub-Release nehmen.",
+      "note_eng": "Still early (beta). Works with WiVRn/Monado and SteamVR. Its turning adds to the game's own – in games with their own stick turning, best switch that off. Not in the AUR yet: on Arch, \"Cargo\" builds vrturner from source (Qt 6, OpenVR, OpenXR); the SteamVR bindings are missing then, with WiVRn it works normally. Alternatively install the Arch package from the GitHub release with pacman -U. The .deb is the Ubuntu 24.04/Mint build – for Debian 13 or Ubuntu 26.04 take the matching .deb from the GitHub release.",
+      "note_fr": "Encore jeune (bêta). Fonctionne avec WiVRn/Monado et SteamVR. Sa rotation s'ajoute à celle du jeu – dans les jeux qui tournent déjà au stick, mieux vaut désactiver celle du jeu. Pas encore dans l'AUR : sur Arch, « Cargo » compile vrturner depuis les sources (Qt 6, OpenVR, OpenXR) ; les bindings SteamVR manquent alors, avec WiVRn tout fonctionne normalement. Sinon, installe le paquet Arch de la release GitHub avec pacman -U. Le .deb est la version Ubuntu 24.04/Mint – pour Debian 13 ou Ubuntu 26.04, prends le .deb correspondant dans la release GitHub."
+    },
+    {
+      "key": "vivehub-linux",
+      "name": "VIVE Hub for Linux (Beta)",
+      "pkg": "vivehub-linux",
+      "category": "tracking",
+      "desc": "HTCs Desktop-App fuer die VIVE Ultimate Tracker unter Linux: Tracker mit dem Dongle koppeln, Tracking-Map bauen, Posen ueber ein C++-SDK bereitstellen. Beta, kein HMD-Support.",
+      "desc_eng": "HTC's desktop app for VIVE Ultimate Trackers on Linux: pair trackers with the dongle, build the tracking map, expose poses through a C++ SDK. Beta, no HMD support.",
+      "desc_fr": "L'application de bureau de HTC pour les VIVE Ultimate Trackers sous Linux : associer les trackers au dongle, créer la carte de suivi et exposer les positions via un SDK C++. Bêta, sans prise en charge des casques.",
+      "start_cmd": "run-vivehub.sh",
+      "link": "https://github.com/ViveRoboticsSoftware/vivehub-linux",
+      "install_methods": ["tarball"],
+      "github_repo": "ViveRoboticsSoftware/vivehub-linux",
+      "asset_match": "-x86_64.tar.gz",
+      "setup_cmd": "sudo ./install-udev.sh",
+      "note": "Beim ersten Installieren öffnet sich ein Terminal für die einmalige USB-Freigabe (sudo ./install-udev.sh). Danach den Tracker-Dongle einmal aus- und wieder einstecken. Proprietär (VIVE Product EULA), entwickelt auf Ubuntu.",
+      "note_eng": "On the first install a terminal opens for the one-time USB permission setup (sudo ./install-udev.sh). Then unplug and replug the tracker dongle once. Proprietary (VIVE Product EULA), developed on Ubuntu.",
+      "note_fr": "Lors de la première installation, un terminal s'ouvre pour l'autorisation USB unique (sudo ./install-udev.sh). Ensuite, débranchez et rebranchez une fois le dongle des trackers. Propriétaire (VIVE Product EULA), développé sous Ubuntu."
+    }
+  ],
+  "system": [
+    {
+      "key": "protonplus",
+      "name": "ProtonPlus",
+      "pkg": "protonplus",
+      "desc": "Damit viele Spiele gut und performance-freundlich laufen. Für VRChat ist Proton GE RTSP empfohlen.",
+      "desc_eng": "Helps many games run well and performance-friendly. Proton GE RTSP is recommended for VRChat.",
+      "desc_fr": "Aide de nombreux jeux à bien tourner, avec de bonnes performances. Proton GE RTSP est recommandé pour VRChat.",
+      "start_cmd": "protonplus",
+      "link": "https://github.com/Vysp3r/ProtonPlus",
+      "icon_url": "https://raw.githubusercontent.com/Vysp3r/ProtonPlus/main/data/icons/hicolor/128x128/apps/com.vysp3r.ProtonPlus.png",
+      "install_methods": [
+        "aur",
+        "flatpak"
+      ],
+      "flatpak_id": "com.vysp3r.ProtonPlus",
+      "category": "system"
+    },
+    {
+      "key": "unityhub",
+      "name": "Unity Hub (for Alcom)",
+      "pkg": "unityhub",
+      "desc": "Der offizielle Unity Hub – wird zwingend für die Nutzung von Alcom benötigt.",
+      "desc_eng": "The official Unity Hub — required for using Alcom.",
+      "desc_fr": "Le Unity Hub officiel, nécessaire pour utiliser Alcom.",
+      "start_cmd": "unityhub",
+      "link": "https://docs.unity.com/en-us/hub",
+      "icon_url": "https://raw.githubusercontent.com/flathub/com.unity.UnityHub/master/icons/unityhub-256.png",
+      "install_methods": [
+        "aur",
+        "flatpak"
+      ],
+      "flatpak_id": "com.unity.UnityHub",
+      "category": "dev"
+    },
+    {
+      "key": "alcom",
+      "name": "Alcom (VRChat Creator Companion)",
+      "pkg": "alcom",
+      "desc": "Eine schnelle, quelloffene Alternative zum offiziellen VRChat Creator Companion (VCC).",
+      "desc_eng": "A fast, open-source alternative to the official VRChat Creator Companion (VCC).",
+      "desc_fr": "Une alternative rapide et open source au VRChat Creator Companion (VCC) officiel.",
+      "start_cmd": "alcom",
+      "link": "https://vrc-get.anatawa12.com/de/alcom/",
+      "icon_url": "https://vrc-get.anatawa12.com/resources/alcom.svg",
+      "install_methods": [
+        "appimage",
+        "aur"
+      ],
+      "github_repo": "vrc-get/vrc-get",
+      "tag_prefix": "gui-v",
+      "appimage_url": "https://github.com/vrc-get/vrc-get/releases/download/gui-v1.1.6/alcom-1.1.6-x86_64.AppImage",
+      "version": "1.1.6",
+      "category": "dev"
+    },
+    {
+      "key": "intiface-central",
+      "name": "Intiface Central",
+      "pkg": "intiface-central-bin",
+      "obsolete_pkgs": [
+        "intiface-central"
+      ],
+      "desc": "Steuerzentrale für deine Toys. Kann alternativ auf dem Handy installiert werden: Handy-IP in OscGoesBrrr eintragen.",
+      "desc_eng": "Control hub for your toys. Can also run on your phone — just enter the phone IP in OscGoesBrrr.",
+      "desc_fr": "Centre de contrôle pour tes jouets. Fonctionne aussi sur ton téléphone : il suffit d'entrer son adresse IP dans OscGoesBrrr.",
+      "start_cmd": "/usr/lib/intiface_central/run_intiface_central",
+      "link": "https://intiface.com/#intiface-central",
+      "icon_url": "https://github.com/intiface/intiface-central/blob/main/assets/icons/intiface_central_icon.svg",
+      "install_methods": [
+        "aur",
+        "flatpak"
+      ],
+      "flatpak_id": "com.nonpolynomial.intiface_central",
+      "category": "misc"
+    },
+    {
+      "key": "android-tools",
+      "name": "android-tools (ADB)",
+      "pkg": "android-tools",
+      "desc": "VR-App per Kabel auf dem Headset installieren (Android-basiert).",
+      "desc_eng": "Install VR apps directly on your headset via USB cable (Android-based).",
+      "desc_fr": "Installe des apps VR directement sur ton casque via un câble USB (casques sous Android).",
+      "start_cmd": "android-tools",
+      "extra_links": ["adb", "fastboot"],
+      "terminal": true,
+      "link": "https://developer.android.com/tools?hl=de",
+      "icon_url": "https://raw.githubusercontent.com/pkgforge-dev/android-tools-AppImage/main/AppDir/android-tools.png",
+      "install_methods": [
+        "appimage",
+        "aur"
+      ],
+      "github_repo": "pkgforge-dev/android-tools-AppImage",
+      "appimage_url": "https://github.com/pkgforge-dev/android-tools-AppImage/releases/download/37.0.0%402026-06-22_1782134919/Android_Tools-37.0.0-anylinux-x86_64.AppImage",
+      "version": "37.0.0",
+      "category": "system"
+    }
+  ],
+  "osc": [
+    {
+      "key": "osc-dreamchatbox",
+      "name": "OSC-DreamChatbox",
+      "pkg": "osc-dreamchatbox",
+      "desc": "Native Linux-Alternative zu MagicChatbox (VRCOSC) – VRChat-OSC-Chatbox-Begleiter: Status-Rotation, Now-Playing, Hardware-Monitor, Speech-to-Text und OSCQuery.",
+      "desc_eng": "Native Linux alternative to MagicChatbox (VRCOSC) — VRChat OSC chatbox companion (status, now-playing, hardware, speech-to-text, OSCQuery).",
+      "desc_fr": "Alternative Linux native à MagicChatbox (VRCOSC) : compagnon de chatbox OSC pour VRChat (statut, lecture en cours, matériel, reconnaissance vocale, OSCQuery).",
+      "start_cmd": "osc-dreamchatbox",
+      "link": "https://github.com/yakuda-stack/OSC-DreamChatbox",
+      "featured": true,
+      "install_methods": [
+        "appimage",
+        "aur",
+        "script"
+      ],
+      "github_repo": "yakuda-stack/OSC-DreamChatbox",
+      "script_url": "https://raw.githubusercontent.com/yakuda-stack/OSC-DreamChatbox/main/install.sh",
+      "asset_match": "-x86_64.AppImage",
+      "include_prerelease": true,
+      "icon_url": "https://raw.githubusercontent.com/yakuda-stack/OSC-DreamChatbox/main/assets/icon.png",
+      "config_dirs": [
+        "OSC-DreamChatbox"
+      ],
+      "category": "osc"
+    },
+    {
+      "key": "oscleash",
+      "name": "OSC Leash",
+      "pkg": "oscleash",
+      "desc": "OSC-Tool, um dich an einer virtuellen Leine hinterherzuziehen. Erfordert eine entsprechende Funktion im Avatar.",
+      "desc_eng": "OSC tool to pull you around on a virtual leash. Requires a compatible avatar setup.",
+      "desc_fr": "Outil OSC pour te faire tirer par une laisse virtuelle. Nécessite un avatar compatible.",
+      "start_cmd": "oscleash_app",
+      "link": "https://github.com/yakuda-stack/OSCLeash",
+      "install_methods": [
+        "appimage"
+      ],
+      "version": "2.2.0.1",
+      "github_repo": "yakuda-stack/OSCLeash",
+      "appimage_url": "https://github.com/yakuda-stack/OSCLeash/releases/download/v2.2.0.1/OSCLeash-x86_64.AppImage",
+      "icon_url": "https://raw.githubusercontent.com/ZenithVal/OSCLeash/main/Resources/VRChatOSCLeash.png",
+      "config_dirs": [
+        "OSCLeash"
+      ],
+      "category": "osc"
+    },
+    {
+      "key": "oscgoesbrrr",
+      "name": "OSCGoesBrrr",
+      "pkg": "oscgoesbrrr",
+      "desc": "Echtes haptisches Feedback für VRChat. Unterstützt Lovense-Toys (kompatibel mit VRCFury).",
+      "desc_eng": "Real haptic feedback for VRChat. Supports Lovense toys (compatible with VRCFury).",
+      "desc_fr": "Vrai retour haptique pour VRChat. Prend en charge les jouets Lovense (compatible avec VRCFury).",
+      "start_cmd": "oscgoesbrrr",
+      "link": "https://github.com/OscToys/OscGoesBrrr/releases",
+      "install_methods": [
+        "appimage",
+        "aur",
+        "rpm"
+      ],
+      "github_repo": "OscToys/OscGoesBrrr",
+      "asset_match": ".AppImage",
+      "rpm_asset_match": ".rpm",
+      "include_prerelease": true,
+      "config_dirs": [
+        "OscGoesBrrr"
+      ],
+      "icon_url": "https://raw.githubusercontent.com/OscToys/OscGoesBrrr/main/src/icons/ogb-logo.png",
+      "category": "osc"
+    },
+    {
+      "key": "vrcft-avalonia",
+      "name": "VRCFaceTracking (Avalonia)",
+      "pkg": "vrcft-avalonia-bin",
+      "desc": "Cross-Plattform-Port von VRCFaceTracking (Avalonia/.NET) — die Brücke zwischen Face-/Eye-Tracking-Hardware und VRChat. Für Project Babble hier das VRCFT-Babble-Modul installieren.",
+      "desc_eng": "Cross-platform port of VRCFaceTracking (Avalonia/.NET) — the bridge between face/eye-tracking hardware and VRChat. For Project Babble, install the VRCFT-Babble module inside it.",
+      "desc_fr": "Portage multiplateforme de VRCFaceTracking (Avalonia/.NET) : le lien entre le matériel de suivi du visage et des yeux et VRChat. Pour Project Babble, installe-y le module VRCFT-Babble.",
+      "start_cmd": "vrcft",
+      "link": "https://github.com/dfgHiatus/VRCFaceTracking.Avalonia",
+      "icon_url": "https://github.com/dfgHiatus/VRCFaceTracking.Avalonia/blob/main/src/VRCFaceTracking.Avalonia/Assets/VRCFT-logo-150.png",
+      "install_methods": [
+        "appimage",
+        "aur",
+        "steam"
+      ],
+      "steam_appid": "3329480",
+      "steam_beta": "avalonia",
+      "github_repo": "dfgHiatus/VRCFaceTracking.Avalonia",
+      "asset_match": ".AppImage",
+      "include_prerelease": false,
+      "config_dirs": [
+        "VRCFaceTracking"
+      ],
+      "category": "facetracking"
+    },
+    {
+      "key": "baballonia",
+      "name": "Project Babble (Baballonia)",
+      "pkg": "baballonia",
+      "desc": "Quelloffenes Eye-/Face-Tracking für Social VR (VRChat, Resonite, ChilloutVR). Füttert VRCFaceTracking über das VRCFT-Babble-Modul.",
+      "desc_eng": "Open-source eye/face tracking for social VR (VRChat, Resonite, ChilloutVR). Feeds VRCFaceTracking via the VRCFT-Babble module.",
+      "desc_fr": "Suivi des yeux et du visage open source pour la VR sociale (VRChat, Resonite, ChilloutVR). Alimente VRCFaceTracking via le module VRCFT-Babble.",
+      "start_cmd": "baballonia",
+      "link": "https://github.com/Project-Babble/Baballonia",
+      "icon_url": "https://github.com/Project-Babble/Baballonia/blob/main/src/Baballonia.Android/Icon.png",
+      "install_methods": [
+        "aur",
+        "steam"
+      ],
+      "steam_appid": "4091970",
+      "steam_compat": "Steam Linux Runtime 4.0",
+      "config_dirs": [
+        "Baballonia"
+      ],
+      "note": "Über Steam: Rechtsklick → Eigenschaften → Kompatibilität → „Standard (Steam Linux Runtime 4.0)“ wählen. Mit Proton (z. B. Proton-CachyOS) bleibt das Fenster weiß. Kein AppImage/Flatpak vorhanden; ohne yay/paru und Steam: Release-Tarball von GitHub entpacken oder per Nix:  nix run github:Project-Babble/Baballonia",
+      "note_eng": "Via Steam: right-click → Properties → Compatibility → pick \"Default (Steam Linux Runtime 4.0)\". With Proton (e.g. Proton-CachyOS) the window stays white. No AppImage/Flatpak available; without yay/paru and Steam: extract the release tarball from GitHub, or run via Nix:  nix run github:Project-Babble/Baballonia",
+      "note_fr": "Via Steam : clic droit → Propriétés → Compatibilité → choisis « Par défaut (Steam Linux Runtime 4.0) ». Avec Proton (par ex. Proton-CachyOS), la fenêtre reste blanche. Pas d'AppImage ni de Flatpak ; sans yay/paru ni Steam : extrais l'archive de la release GitHub, ou lance via Nix :  nix run github:Project-Babble/Baballonia",
+      "category": "facetracking"
+    }
+  ]
+}

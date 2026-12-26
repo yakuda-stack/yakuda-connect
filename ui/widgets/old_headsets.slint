@@ -1,0 +1,75 @@
+import { Button, CheckBox, ComboBox } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+import { Card } from "card.slint";
+
+export global OldHeadsetsLogic {
+    in-out property <bool> on: true;
+    in-out property <int> choice: 3;
+    in-out property <string> note;
+    callback on-changed(bool);
+    callback choice-changed(int);
+}
+
+export component OldHeadsetsCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("dashboard_headsets");
+
+    CheckBox {
+        text: t("old_headsets_label");
+        checked: OldHeadsetsLogic.on;
+        toggled => {
+            OldHeadsetsLogic.on = self.checked;
+            OldHeadsetsLogic.on-changed(self.checked);
+        }
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        padding-left: 30px;
+
+        Text {
+            text: t("old_headsets_since");
+            color: Theme.secondary;
+            vertical-alignment: center;
+        }
+
+        ComboBox {
+            width: 130px;
+            enabled: OldHeadsetsLogic.on;
+            model: [t("old_headsets_5"), t("old_headsets_14"), t("old_headsets_30"), t("old_headsets_60"), t("old_headsets_90"), t("old_headsets_150")];
+            current-index: OldHeadsetsLogic.choice;
+            selected => {
+                OldHeadsetsLogic.choice = self.current-index;
+                OldHeadsetsLogic.choice-changed(self.current-index);
+            }
+        }
+    }
+
+    Text {
+        text: t("old_headsets_hint");
+        color: Theme.secondary;
+        wrap: word-wrap;
+    }
+}
+
+export component OldHeadsetsNote inherits HorizontalLayout {
+    spacing: 8px;
+
+    Text {
+        text: "ℹ " + OldHeadsetsLogic.note;
+        color: #ebcb8b;
+        wrap: word-wrap;
+        horizontal-stretch: 1;
+        vertical-alignment: center;
+    }
+
+    Button {
+        text: "OK";
+        clicked => { OldHeadsetsLogic.note = ""; }
+    }
+}

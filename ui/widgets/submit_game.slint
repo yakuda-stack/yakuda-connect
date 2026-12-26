@@ -1,0 +1,153 @@
+import { Button } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+import { ScrollBox } from "optimize.slint";
+import { Popup } from "popup.slint";
+import { ContactFields, Label, SubmitLogic, SubmitResult } from "submit.slint";
+
+export global SubmitGameLogic {
+    in-out property <bool> open: false;
+    in-out property <string> name;
+    in-out property <string> proton;
+    in-out property <string> options;
+    in-out property <string> system;
+    in-out property <int> rating: -1;
+    callback show();
+    callback submit();
+}
+
+component Rating inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked();
+
+    height: 32px;
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    border-radius: 6px * Theme.roundness;
+    border-width: 1px;
+    border-color: root.active || touch.has-hover ? Theme.accent : Theme.border;
+    background: root.active ? Theme.accent-wash : transparent;
+
+    Text {
+        width: parent.width - 8px;
+        text: root.text;
+        color: root.active ? Theme.text-bright : Theme.text;
+        font-size: 12px;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Value inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> value;
+
+    spacing: 10px;
+
+    Label {
+        width: 120px;
+        text: root.name;
+    }
+
+    Text {
+        horizontal-stretch: 1;
+        text: root.value == "" ? "–" : root.value;
+        color: Theme.text;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+}
+
+export component SubmitGamePopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("submit_game_title") + ": " + SubmitGameLogic.name;
+    box-width: min(620px, root.width - 32px);
+    closable: !SubmitLogic.sending;
+    close => { SubmitGameLogic.open = false; }
+
+    if !SubmitLogic.finished : ScrollBox {
+        plain: true;
+        limit: root.height - 170px;
+
+        VerticalLayout {
+            spacing: 10px;
+
+            Rectangle {
+                background: Theme.window;
+                border-radius: 6px * Theme.roundness;
+                border-width: 1px;
+                border-color: Theme.border-soft;
+
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: 6px;
+
+                    Value {
+                        name: "Proton";
+                        value: SubmitGameLogic.proton;
+                    }
+
+                    Value {
+                        name: t("games_options_title");
+                        value: SubmitGameLogic.options;
+                    }
+
+                    Value {
+                        name: "System";
+                        value: SubmitGameLogic.system;
+                    }
+                }
+            }
+
+            Label { text: t("submit_game_rating"); }
+
+            HorizontalLayout {
+                spacing: 8px;
+
+                for key[index] in ["submit_game_good", "submit_game_middle", "submit_game_bad"] : Rating {
+                    text: t(key);
+                    active: SubmitGameLogic.rating == index;
+                    clicked => { SubmitGameLogic.rating = index; }
+                }
+            }
+
+            ContactFields { }
+
+            Label {
+                text: t("submit_game_text");
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    SubmitResult {
+        close => { SubmitGameLogic.open = false; }
+    }
+
+    if !SubmitLogic.finished : HorizontalLayout {
+        spacing: 8px;
+
+        Button {
+            text: t("tools_cancel");
+            clicked => { SubmitGameLogic.open = false; }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        Button {
+            text: t("submit_btn");
+            primary: true;
+            enabled: SubmitGameLogic.rating >= 0;
+            clicked => { SubmitGameLogic.submit(); }
+        }
+    }
+}

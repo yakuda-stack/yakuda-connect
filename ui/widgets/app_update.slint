@@ -1,0 +1,137 @@
+import { Button, ProgressIndicator } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { LockLogic } from "lock.slint";
+import { Popup } from "popup.slint";
+import { ScrollBox } from "optimize.slint";
+import { Theme } from "../theme.slint";
+
+export global AppUpdateLogic {
+    in-out property <string> current;
+    in-out property <string> version;
+    in-out property <[string]> notes;
+    in-out property <string> how;
+    in-out property <bool> by-hand: false;
+    in-out property <bool> open: false;
+    in-out property <bool> checking: false;
+    in-out property <bool> busy: false;
+    in-out property <float> share: -1;
+    in-out property <bool> done: false;
+    in-out property <string> error;
+    in-out property <string> message;
+    in-out property <bool> message-bad: false;
+    callback check();
+    callback install();
+    callback restart();
+    callback page();
+}
+
+export component AppUpdateButton inherits Rectangle {
+    width: label.preferred-width + 24px;
+    height: 32px;
+    border-radius: 4px * Theme.roundness;
+    border-width: 1px;
+    border-color: touch.has-hover ? #ffe2a8 : #ebcb8b;
+    background: touch.has-hover ? #4a4436 : #38352e;
+
+    label := Text {
+        text: "⬆ Update v" + AppUpdateLogic.version;
+        color: #ebcb8b;
+        font-weight: 700;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { AppUpdateLogic.open = true; }
+    }
+}
+
+export component AppUpdatePopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: AppUpdateLogic.done ? "✔ " + t("app_update_done") : "yakuda-connect v" + AppUpdateLogic.version + " " + t("app_update_title");
+    accent: AppUpdateLogic.done ? #a3be8c : #ebcb8b;
+    box-width: min(560px, root.width - 32px);
+    closable: !AppUpdateLogic.busy;
+    close => { AppUpdateLogic.open = false; }
+
+    if !AppUpdateLogic.done : Text {
+        text: t("app_update_installed") + " v" + AppUpdateLogic.current;
+        color: Theme.secondary;
+    }
+
+    if !AppUpdateLogic.done && AppUpdateLogic.notes.length > 0 : ScrollBox {
+        limit: max(90px, root.height - 300px);
+
+        VerticalLayout {
+            padding: 12px;
+            spacing: 6px;
+
+            for note in AppUpdateLogic.notes : HorizontalLayout {
+                spacing: 8px;
+
+                Text {
+                    text: "•";
+                    color: Theme.accent;
+                }
+
+                Text {
+                    horizontal-stretch: 1;
+                    text: note;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+
+    Text {
+        text: AppUpdateLogic.done ? t("app_update_restart_text") : t(AppUpdateLogic.how);
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    if AppUpdateLogic.busy : ProgressIndicator {
+        height: 6px;
+        indeterminate: AppUpdateLogic.share < 0;
+        progress: max(0, AppUpdateLogic.share);
+    }
+
+    if AppUpdateLogic.error != "" : Text {
+        text: AppUpdateLogic.error;
+        color: Theme.danger-soft;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        Button {
+            text: t("app_update_later");
+            enabled: !AppUpdateLogic.busy;
+            clicked => { AppUpdateLogic.open = false; }
+        }
+
+        if !AppUpdateLogic.done : Button {
+            text: "🌐 GitHub";
+            primary: AppUpdateLogic.by-hand;
+            clicked => { AppUpdateLogic.page(); }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        if !AppUpdateLogic.done && !AppUpdateLogic.by-hand : Button {
+            text: AppUpdateLogic.busy ? t("app_update_busy") : t("app_update_now");
+            primary: true;
+            enabled: !AppUpdateLogic.busy && !LockLogic.on;
+            clicked => { AppUpdateLogic.install(); }
+        }
+
+        if AppUpdateLogic.done : Button {
+            text: t("app_update_restart");
+            primary: true;
+            clicked => { AppUpdateLogic.restart(); }
+        }
+    }
+}

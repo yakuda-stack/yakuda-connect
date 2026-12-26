@@ -1,0 +1,12 @@
+pub mod controls_layout;
+pub mod controls_profiles;
+pub mod controls_tab;
+pub mod controls_tools;
+pub mod dashboard_tab;
+pub mod games_tab;
+pub mod install_tab;
+pub mod openxr_controls;
+pub mod optional_parts;
+pub mod settings_tab;
+pub mod streaming_tab;
+pub mod tools_tab;

@@ -1,0 +1,600 @@
+// Games.slint
+import { Button, LineEdit, ScrollView, Spinner } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { AddonAskPopup, AddonsLogic } from "../widgets/addons.slint";
+import { AddGameLogic, AddGamePopup, AddGameSteamPopup, HiddenGamesPopup, OwnGamePopup } from "../widgets/add_game.slint";
+import { LeftoversLink, LeftoversLogic, LeftoversPopup } from "../widgets/leftovers.slint";
+import { AllBackupsLogic, AllBackupsPopup, BackupsButton } from "../widgets/all_backups.slint";
+import { FolderPopup, BackupPopup, BackupSettingsPopup, GameBackupLogic, StartFirstPopup } from "../widgets/game_backup.slint";
+import { CloseSteamPopup, GameModePopup, GameSettingsLogic, GameSettingsPopup } from "../widgets/game_settings.slint";
+import { OptimizeAllLogic, OptimizeAllPopup, OptimizeButton, OptimizeLogic, OptimizePopup, OptimizeSteamPopup } from "../widgets/optimize.slint";
+import { LockLogic } from "../widgets/lock.slint";
+import { FolderTab, FolderTabBar } from "../widgets/folder_tab.slint";
+import { CyberpunkTipPopup, ModAskPopup, ModSetupLogic, ModSetupPopup } from "../widgets/mod_setup.slint";
+import { AddModLogic, AddModPopup } from "../widgets/add_mod.slint";
+import { SubmitGameLogic, SubmitGamePopup } from "../widgets/submit_game.slint";
+import { ModsPage } from "../widgets/mods.slint";
+import { VrCheckLogic, VrCheckPopup } from "../widgets/vr_check.slint";
+import { VideoCheckPopup, VrchatLogic } from "../widgets/vrchat_extras.slint";
+import { Theme } from "../theme.slint";
+
+export struct GameRow {
+    appid: string,
+    name: string,
+    initial: string,
+    cover: image,
+    favorite: bool,
+    state: int,
+    own: bool,
+    modded: bool,
+    flat: bool,
+    setup: bool,
+    tested: bool,
+}
+
+export global GamesLogic {
+    in-out property <[GameRow]> favorites;
+    in-out property <[GameRow]> games;
+    in-out property <int> total: 0;
+    in-out property <int> open-count: 0;
+    in-out property <string> search;
+    in-out property <int> page: 0;
+    in-out property <int> filter: 0;
+    in-out property <[int]> counts: [0, 0, 0, 0];
+    in-out property <bool> scanning: false;
+    in-out property <bool> scanned: false;
+    in-out property <string> status;
+    in-out property <bool> status-ok: true;
+    callback show-games();
+    callback scan-games();
+    callback filter-changed();
+    callback start-game(string);
+    callback toggle-favorite(string);
+}
+
+component StateBadge inherits Rectangle {
+    in property <int> state;
+
+    width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    background: #14171cd0;
+    visible: root.state != 0;
+
+    if root.state == 1 : Path {
+        width: 10px;
+        height: 8px;
+        viewbox-width: 10;
+        viewbox-height: 8;
+        stroke: #a3be8c;
+        stroke-width: 2px;
+        commands: "M 0 4 L 3.5 7.5 L 10 0";
+    }
+
+    if root.state == 2 : Rectangle {
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: #ebcb8b;
+    }
+}
+
+component GameTile inherits Rectangle {
+    in property <GameRow> game;
+    property <bool> hovered: touch.has-hover || play-touch.has-hover || settings-touch.has-hover || star-touch.has-hover || optimize-touch.has-hover;
+
+    background: root.hovered ? Theme.hover : Theme.card;
+    border-radius: 8px * Theme.roundness;
+    border-width: 1px;
+    border-color: root.hovered ? Theme.accent : Theme.border-soft;
+    animate background, border-color { duration: 120ms; }
+
+    touch := TouchArea { }
+
+    title := Rectangle {
+        property <length> star-width: game.favorite || root.hovered ? 20px : 0px;
+        property <length> name-width: min(name.preferred-width, self.width - self.star-width);
+
+        x: 8px;
+        y: 6px;
+        width: parent.width - 16px;
+        height: 22px;
+
+        Rectangle {
+            x: (parent.width - title.star-width - title.name-width) / 2;
+            width: title.star-width;
+            height: parent.height;
+            clip: true;
+
+            Path {
+                x: 1px;
+                y: 4px;
+                width: 14px;
+                height: 14px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                stroke: star-touch.has-hover ? #ffe2a8 : #ebcb8b;
+                stroke-width: 1.2px;
+                fill: game.favorite ? #ebcb8b : transparent;
+                commands: "M 12 2 L 15.1 8.6 L 22 9.5 L 17 14.4 L 18.2 21.5 L 12 18.1 L 5.8 21.5 L 7 14.4 L 2 9.5 L 8.9 8.6 Z";
+            }
+
+            star-touch := TouchArea {
+                mouse-cursor: pointer;
+                enabled: !LockLogic.on;
+                clicked => { GamesLogic.toggle-favorite(game.appid); }
+            }
+        }
+
+        name := Text {
+            x: (parent.width + title.star-width - title.name-width) / 2;
+            width: title.name-width;
+            height: parent.height;
+            text: game.name;
+            color: Theme.text-strong;
+            font-size: 12px;
+            font-weight: 700;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    Rectangle {
+        x: 8px;
+        y: 32px;
+        width: parent.width - 16px;
+        height: parent.height - 40px;
+        border-radius: 5px * Theme.roundness;
+        background: Theme.inner;
+        clip: true;
+
+        if game.cover.width == 0 : Text {
+            text: game.initial;
+            color: Theme.secondary;
+            font-size: 44px;
+            font-weight: 700;
+        }
+
+        if game.cover.width > 0 : Image {
+            width: parent.width;
+            height: parent.height;
+            source: game.cover;
+            image-fit: game.cover.width > game.cover.height ? contain : cover;
+        }
+
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            background: #14171cb0;
+            opacity: root.hovered ? 1 : 0;
+            animate opacity { duration: 120ms; }
+
+            Rectangle {
+                y: (parent.height - self.height) / 2 - 24px;
+                width: 64px;
+                height: 64px;
+                border-radius: 32px;
+                background: play-touch.pressed ? #8fae76 : play-touch.has-hover ? #b8d19f : #a3be8c;
+
+                Path {
+                    x: 24px;
+                    y: 20px;
+                    width: 20px;
+                    height: 24px;
+                    viewbox-width: 20;
+                    viewbox-height: 24;
+                    fill: Theme.on-accent;
+                    commands: "M 0 0 L 20 12 L 0 24 Z";
+                }
+
+                play-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { GamesLogic.start-game(game.appid); }
+                }
+            }
+
+            Rectangle {
+                y: parent.height - self.height - 50px;
+                width: parent.width - 16px;
+                height: 32px;
+                visible: game.state == 2 && !LockLogic.on;
+                border-radius: 5px * Theme.roundness;
+                border-width: 1px;
+                border-color: optimize-touch.has-hover ? #ffe2a8 : #ebcb8b;
+                background: optimize-touch.has-hover ? #4a4436 : #38352ee0;
+
+                Text {
+                    width: parent.width - 8px;
+                    text: Lang.tr("games_optimize_btn", Lang.revision);
+                    color: #ebcb8b;
+                    font-size: 12px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                optimize-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    enabled: game.state == 2 && !LockLogic.on;
+                    clicked => { OptimizeLogic.show(game.appid, game.name); }
+                }
+            }
+
+            Rectangle {
+                y: parent.height - self.height - 12px;
+                visible: !LockLogic.on;
+                width: parent.width - 16px;
+                height: 32px;
+                border-radius: 5px * Theme.roundness;
+                border-width: 1px;
+                border-color: settings-touch.has-hover ? Theme.accent : Theme.border-strong;
+                background: settings-touch.has-hover ? Theme.inner-hover : #2e3440e0;
+
+                Text {
+                    width: parent.width - 8px;
+                    text: Lang.tr("games_settings_btn", Lang.revision);
+                    color: Theme.text-bright;
+                    font-size: 12px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                settings-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    enabled: !LockLogic.on;
+                    clicked => {
+                        if game.own {
+                            AddGameLogic.show-own(game.appid);
+                        } else {
+                            GameSettingsLogic.show-game(game.appid, game.name);
+                        }
+                    }
+                }
+            }
+        }
+
+        if game.modded : Rectangle {
+            x: 6px;
+            y: parent.height - self.height - 6px;
+            width: mod-text.preferred-width + 12px;
+            height: 18px;
+            border-radius: 4px * Theme.roundness;
+            background: #b48ead;
+            opacity: root.hovered ? 0 : 1;
+
+            mod-text := Text {
+                text: "MOD";
+                color: Theme.on-accent;
+                font-size: 10px;
+                font-weight: 700;
+            }
+        }
+
+        if !game.own : Rectangle {
+            x: 6px;
+            y: 6px;
+            width: tested.preferred-width + 14px;
+            height: 20px;
+            border-radius: 10px;
+            background: game.tested ? #a3be8c : #14171ce0;
+            border-width: game.tested ? 0px : 1px;
+            border-color: Theme.border-strong;
+            opacity: root.hovered ? 0 : 1;
+
+            tested := Text {
+                text: Lang.tr(game.tested ? "games_tested" : "games_untested", Lang.revision);
+                color: game.tested ? #2e3440 : #d8dee9;
+                font-size: 10px;
+                font-weight: 700;
+            }
+        }
+
+        StateBadge {
+            x: parent.width - self.width - 6px;
+            y: 6px;
+            state: game.state;
+        }
+    }
+}
+
+component SectionTitle inherits Rectangle {
+    in property <string> text;
+    in property <int> count;
+    in property <bool> star;
+
+    height: 22px;
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 6px;
+
+        if root.star : Text {
+            text: "★";
+            color: #ebcb8b;
+            vertical-alignment: center;
+        }
+
+        Text {
+            text: root.text;
+            color: Theme.text;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+
+        Text {
+            text: root.count;
+            color: Theme.secondary;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component FilterChips inherits HorizontalLayout {
+    property <[string]> names: ["games_filter_all", "games_favorites", "games_filter_vr", "games_filter_mods"];
+
+    alignment: start;
+    spacing: 6px;
+
+    for name[index] in root.names : Rectangle {
+        property <bool> active: GamesLogic.filter == index;
+
+        width: label.preferred-width + 24px;
+        height: 28px;
+        border-radius: 14px;
+        border-width: 1px;
+        border-color: self.active || chip.has-hover ? Theme.accent : Theme.border;
+        background: self.active ? Theme.accent : transparent;
+
+        label := Text {
+            text: (index == 1 ? "★ " : "") + Lang.tr(name, Lang.revision) + " " + GamesLogic.counts[index];
+            color: parent.active ? Theme.on-accent : Theme.text;
+            font-size: 12px;
+            font-weight: parent.active ? 700 : 400;
+        }
+
+        chip := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                GamesLogic.filter = index;
+                GamesLogic.filter-changed();
+            }
+        }
+    }
+}
+
+component GamesPage inherits VerticalLayout {
+    property <bool> narrow: root.width < 780px;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    vertical-stretch: 1;
+    spacing: 12px;
+
+    HorizontalLayout {
+        spacing: 10px;
+
+        if GamesLogic.scanning : Spinner {
+            width: 22px;
+            height: 22px;
+            indeterminate: true;
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+
+        if GamesLogic.open-count > 0 && !LockLogic.on : OptimizeButton {
+            text: t("games_optimize_all") + " (" + GamesLogic.open-count + ")";
+            clicked => { OptimizeAllLogic.show(); }
+        }
+
+        Button {
+            text: "+ " + t("games_add_title");
+            enabled: !GamesLogic.scanning && !LockLogic.on;
+            clicked => { AddGameLogic.show(); }
+        }
+
+        Button {
+            text: t("games_scan_btn");
+            primary: true;
+            enabled: !GamesLogic.scanning;
+            clicked => { GamesLogic.scan-games(); }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 12px;
+
+        LineEdit {
+            horizontal-stretch: 1;
+            placeholder-text: t("games_search_placeholder");
+            text <=> GamesLogic.search;
+            edited => { GamesLogic.filter-changed(); }
+        }
+
+        if !root.narrow : VerticalLayout {
+            alignment: center;
+
+            FilterChips { }
+        }
+    }
+
+    if root.narrow : FilterChips { }
+
+    HorizontalLayout {
+        spacing: 14px;
+
+        Text {
+            text: GamesLogic.total > 0 ? t("games_found") + ": " + GamesLogic.total
+                : GamesLogic.scanned ? t("games_none") : t("games_scanning");
+            color: GamesLogic.total == 0 && GamesLogic.scanned ? #ebcb8b : Theme.accent;
+            horizontal-stretch: GamesLogic.status == "" ? 1 : 0;
+            wrap: GamesLogic.status == "" ? word-wrap : no-wrap;
+        }
+
+        if GamesLogic.status != "" : Text {
+            horizontal-stretch: 1;
+            text: GamesLogic.status;
+            color: GamesLogic.status-ok ? #a3be8c : Theme.danger;
+            overflow: elide;
+        }
+
+        if !LockLogic.on : LeftoversLink { }
+
+        if AddGameLogic.hidden.length > 0 : Text {
+            text: t("games_hidden_title") + ": " + AddGameLogic.hidden.length;
+            color: hidden-touch.has-hover ? Theme.text : Theme.secondary;
+
+            hidden-touch := TouchArea {
+                mouse-cursor: pointer;
+                enabled: !LockLogic.on;
+                clicked => { AddGameLogic.hidden-open = true; }
+            }
+        }
+    }
+
+    if GamesLogic.total > 0 && GamesLogic.games.length + GamesLogic.favorites.length == 0 : Text {
+        text: t("games_search_empty");
+        color: Theme.secondary;
+        wrap: word-wrap;
+    }
+
+    scroll := ScrollView {
+        property <length> gap: 12px;
+        property <length> space: self.visible-width - 12px;
+        property <int> columns: max(1, floor((self.space + self.gap) / (140px + self.gap)));
+        property <length> tile-width: (self.space - (self.columns - 1) * self.gap) / self.columns;
+        property <length> tile-height: (self.tile-width - 16px) * 1.5 + 40px;
+
+        vertical-stretch: 1;
+        content-width: self.visible-width;
+        property <length> title-height: GamesLogic.favorites.length > 0 ? 32px : 0px;
+        property <length> rest-top: self.title-height + ceil(GamesLogic.favorites.length / self.columns) * (self.tile-height + self.gap);
+
+        content-height: self.rest-top + (GamesLogic.games.length > 0 ? self.title-height : 0px) + ceil(GamesLogic.games.length / self.columns) * (self.tile-height + self.gap);
+
+        if GamesLogic.favorites.length > 0 : SectionTitle {
+            x: 0px;
+            y: 0px;
+            text: t("games_favorites");
+            count: GamesLogic.favorites.length;
+            star: true;
+        }
+
+        if GamesLogic.favorites.length > 0 && GamesLogic.games.length > 0 : SectionTitle {
+            x: 0px;
+            y: scroll.rest-top;
+            text: t("games_all");
+            count: GamesLogic.games.length;
+        }
+
+        for game[index] in GamesLogic.favorites : GameTile {
+            x: mod(index, scroll.columns) * (scroll.tile-width + scroll.gap);
+            y: scroll.title-height + floor(index / scroll.columns) * (scroll.tile-height + scroll.gap);
+            width: scroll.tile-width;
+            height: scroll.tile-height;
+            game: game;
+        }
+
+        for game[index] in GamesLogic.games : GameTile {
+            x: mod(index, scroll.columns) * (scroll.tile-width + scroll.gap);
+            y: scroll.rest-top + scroll.title-height + floor(index / scroll.columns) * (scroll.tile-height + scroll.gap);
+            width: scroll.tile-width;
+            height: scroll.tile-height;
+            game: game;
+        }
+    }
+}
+
+export component GamesTab {
+    in property <string> title;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    init => { GamesLogic.show-games(); }
+
+    VerticalLayout {
+        padding: 20px;
+        spacing: 12px;
+
+        Rectangle {
+            height: 40px;
+
+            FolderTabBar {
+                FolderTab {
+                    text: t("nav_games");
+                    active: GamesLogic.page == 0;
+                    clicked => { GamesLogic.page = 0; }
+                }
+
+                FolderTab {
+                    text: t("mods_title");
+                    active: GamesLogic.page == 1;
+                    clicked => { GamesLogic.page = 1; }
+                }
+            }
+
+            if !LockLogic.on : BackupsButton {
+                x: parent.width - self.width;
+                y: 4px;
+            }
+        }
+
+        if GamesLogic.page == 0 : GamesPage { }
+
+        if GamesLogic.page == 1 : ModsPage { vertical-stretch: 1; }
+    }
+
+    if AllBackupsLogic.open : AllBackupsPopup { }
+
+    if LeftoversLogic.open : LeftoversPopup { }
+
+    if AddGameLogic.open : AddGamePopup { }
+
+    if AddGameLogic.ask-steam : AddGameSteamPopup { }
+
+    if AddGameLogic.hidden-open : HiddenGamesPopup { }
+
+    if AddGameLogic.own-id != "" : OwnGamePopup { }
+
+    if ModSetupLogic.open : ModSetupPopup { }
+
+    if GameSettingsLogic.open : GameSettingsPopup { }
+
+    if SubmitGameLogic.open : SubmitGamePopup { }
+
+    if AddModLogic.open : AddModPopup { }
+
+    if OptimizeLogic.open : OptimizePopup { }
+
+    if OptimizeAllLogic.open : OptimizeAllPopup { }
+
+    if OptimizeAllLogic.ask-steam : OptimizeSteamPopup { }
+
+    if ModSetupLogic.ask != "" : ModAskPopup { }
+
+    if ModSetupLogic.cyberpunk-tip : CyberpunkTipPopup { }
+
+    if AddonsLogic.ask != "" : AddonAskPopup { }
+
+    if GameBackupLogic.start-first : StartFirstPopup { }
+
+    if GameBackupLogic.folder != "" : FolderPopup { }
+
+    if VrchatLogic.check-open : VideoCheckPopup { }
+
+    if GameBackupLogic.settings-open : BackupSettingsPopup { }
+
+    if GameBackupLogic.ask != 0 : BackupPopup { }
+
+    if GameSettingsLogic.ask-gamemode : GameModePopup { }
+
+    if GameSettingsLogic.ask-steam : CloseSteamPopup { }
+
+    if VrCheckLogic.open : VrCheckPopup { }
+}

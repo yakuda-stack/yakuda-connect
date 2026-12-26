@@ -1,0 +1,13 @@
+pub mod apps;
+pub mod desktop_apps;
+pub mod file_cmd;
+pub mod icon_find;
+pub mod icon_size;
+pub mod kill_suggest;
+pub mod picker;
+pub mod process_watch;
+pub mod remote;
+pub mod runner;
+pub mod tool_match;
+pub mod trigger_picker;
+pub mod watcher;

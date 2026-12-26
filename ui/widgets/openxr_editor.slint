@@ -1,0 +1,204 @@
+import { Button, CheckBox, ScrollView, SpinBox } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { GameChoice, GamePicker } from "game_picker.slint";
+import { Theme } from "../theme.slint";
+
+export struct XrFunction {
+    name: string,
+    moved: bool,
+    can-tilt: bool,
+    tilt: bool,
+    tilt-value: int,
+}
+
+export struct XrPart {
+    name: string,
+    functions: [XrFunction],
+    choices: int,
+}
+
+export global XrEditorLogic {
+    in-out property <bool> open: false;
+    in-out property <string> title;
+    in-out property <string> subtitle;
+    in-out property <[XrPart]> parts;
+    in-out property <[GameChoice]> found;
+    in-out property <bool> can-reset: false;
+    callback search(int, string);
+    callback assign(int, int);
+    callback unassign(int, int);
+    callback tilt(int, int, bool);
+    callback tilt-value(int, int, int);
+    callback reset();
+    callback cancel();
+    callback apply();
+}
+
+export component XrEditorPopup inherits Rectangle {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    x: 0px;
+    y: 0px;
+    width: 100%;
+    height: 100%;
+    background: #000000aa;
+
+    TouchArea { }
+
+    Rectangle {
+        width: min(parent.width - 40px, 740px);
+        height: min(parent.height - 40px, content.preferred-height + 190px);
+        background: Theme.popup;
+        border-radius: 8px * Theme.roundness;
+        border-width: 1px;
+        border-color: Theme.accent;
+
+        VerticalLayout {
+            padding: 18px;
+            spacing: 3px;
+
+            Text {
+                text: XrEditorLogic.title;
+                color: Theme.accent;
+                font-size: 16px;
+                font-weight: 700;
+                overflow: elide;
+            }
+
+            Text {
+                text: XrEditorLogic.subtitle;
+                color: Theme.secondary;
+                font-size: 12px;
+                overflow: elide;
+            }
+
+            Rectangle { height: 8px; }
+
+            scroll := ScrollView {
+                vertical-stretch: 1;
+                content-width: self.visible-width;
+                content-height: content.preferred-height;
+
+                content := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: scroll.visible-width - 14px;
+                    height: self.preferred-height;
+                    spacing: 14px;
+
+                    for part[index] in XrEditorLogic.parts : HorizontalLayout {
+                        spacing: 10px;
+
+                        Text {
+                            width: 130px;
+                            height: 32px;
+                            text: part.name;
+                            color: Theme.accent;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+
+                        VerticalLayout {
+                            spacing: 6px;
+                            horizontal-stretch: 1;
+
+                            for function[row] in part.functions : HorizontalLayout {
+                                spacing: 8px;
+                                height: 32px;
+
+                                Text {
+                                    text: function.name;
+                                    color: function.moved ? #ebcb8b : Theme.bound;
+                                    horizontal-stretch: 1;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+
+                                if function.can-tilt : CheckBox {
+                                    text: t("controls_xr_tilt_check");
+                                    checked: function.tilt;
+                                    toggled => { XrEditorLogic.tilt(index, row, self.checked); }
+                                }
+
+                                if function.can-tilt && function.tilt : SpinBox {
+                                    width: 90px;
+                                    minimum: 20;
+                                    maximum: 95;
+                                    step-size: 5;
+                                    value: function.tilt-value;
+                                    edited(value) => { XrEditorLogic.tilt-value(index, row, value); }
+                                }
+
+                                if function.can-tilt && function.tilt : Text {
+                                    text: "%";
+                                    color: Theme.secondary;
+                                    vertical-alignment: center;
+                                }
+
+                                Button {
+                                    text: "✕";
+                                    clicked => { XrEditorLogic.unassign(index, row); }
+                                }
+                            }
+
+                            GamePicker {
+                                name: t("controls_xr_add");
+                                current: -1;
+                                found: XrEditorLogic.found;
+                                placeholder: t("controls_xr_search");
+                                nothing: t("controls_xr_nothing");
+                                enabled: part.choices > 0;
+                                search(text) => { XrEditorLogic.search(index, text); }
+                                picked(choice) => { XrEditorLogic.assign(index, choice); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle { height: 6px; }
+
+            Text {
+                text: t("controls_xr_editor_hint");
+                color: Theme.faint;
+                font-size: 11px;
+                wrap: word-wrap;
+            }
+
+            Rectangle { height: 6px; }
+
+            Rectangle {
+                height: 1px;
+                background: Theme.inner-hover;
+            }
+
+            Rectangle { height: 8px; }
+
+            HorizontalLayout {
+                spacing: 8px;
+
+                Button {
+                    text: t("controls_xr_reset_key");
+                    enabled: XrEditorLogic.can-reset;
+                    clicked => { XrEditorLogic.reset(); }
+                }
+
+                Rectangle { horizontal-stretch: 1; }
+
+                Button {
+                    text: t("controls_editor_cancel");
+                    clicked => { XrEditorLogic.cancel(); }
+                }
+
+                Button {
+                    text: t("controls_editor_apply");
+                    primary: true;
+                    clicked => { XrEditorLogic.apply(); }
+                }
+            }
+        }
+    }
+}

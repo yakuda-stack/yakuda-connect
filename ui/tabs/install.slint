@@ -1,0 +1,713 @@
+import { Button, CheckBox, ComboBox, ScrollView } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Card } from "../widgets/card.slint";
+import { Popup } from "../widgets/popup.slint";
+import { SteamAccess, SteamAccessLogic } from "../widgets/steam_access.slint";
+import { XrizerLogic } from "../widgets/xrizer_ask.slint";
+import { Theme } from "../theme.slint";
+
+export struct ComponentRow {
+    name: string,
+    packages: string,
+    installed: bool,
+    version: string,
+    new-version: string,
+    has-update: bool,
+    selected: bool,
+}
+
+export struct OptionalRow {
+    key: string,
+    name: string,
+    desc: string,
+    installed: bool,
+    version: string,
+    new-version: string,
+    wanted: bool,
+    needed: bool,
+}
+
+export global InstallLogic {
+    in-out property <[string]> helpers;
+    in-out property <string> current-helper;
+    in-out property <[ComponentRow]> components;
+    in-out property <[OptionalRow]> optional-parts;
+    in-out property <int> update-count: 0;
+    in-out property <string> status;
+    in-out property <bool> busy: false;
+    in-out property <bool> all-installed: false;
+    in-out property <bool> arch-family: false;
+    in-out property <bool> arch-flatpak: false;
+    in-out property <bool> flatpak-warn-popup: false;
+    in-out property <bool> ppa-ask: false;
+    in-out property <string> xrizer-ask-path;
+    in-out property <bool> aur-missing-popup: false;
+    in-out property <string> aur-command;
+    in-out property <bool> aur-on-start: false;
+    in-out property <bool> aur-dont-show: false;
+    in-out property <string> apk-status;
+    in-out property <bool> apk-busy: false;
+    in-out property <bool> apk-can-cancel: false;
+    in-out property <bool> no-headset-popup: false;
+    in-out property <bool> apk-close-popup: false;
+    in-out property <bool> adb-popup: false;
+    in-out property <[string]> adb-methods;
+    in-out property <int> adb-method-index: 0;
+    callback refresh();
+    callback helper-changed(string);
+    callback arch-flatpak-toggled(bool);
+    callback flatpak-warn-confirm();
+    callback flatpak-warn-cancel();
+    callback install-all();
+    callback remove-all();
+    callback update(string);
+    callback update-selected();
+    callback remove(string);
+    callback optional-toggled(string, bool);
+    callback optional-remove(string);
+    callback optional-update(string);
+    callback open-guide();
+    callback ppa-confirm();
+    callback xrizer-use-path();
+    callback aur-self-install();
+    callback aur-auto-install();
+    callback aur-close();
+    callback apk-install();
+    callback apk-install-now();
+    callback adb-install(int);
+    callback apk-download();
+    callback apk-cancel();
+    callback open-meta-store();
+}
+
+export component InstallTab {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    property <bool> pulse: false;
+    property <bool> helper-help: InstallLogic.current-helper == "yay"
+    || InstallLogic.current-helper == "paru"
+    || InstallLogic.current-helper == "pikaur"
+    || InstallLogic.current-helper == "trizen"
+    || InstallLogic.current-helper == "dnf";
+
+    Timer {
+        interval: 900ms;
+        running: !InstallLogic.all-installed && !InstallLogic.busy;
+        triggered => { root.pulse = !root.pulse; }
+    }
+
+    ScrollView {
+        content-width: self.visible-width;
+        content-height: content.preferred-height;
+
+        content := VerticalLayout {
+            width: parent.width;
+            padding: 20px;
+            spacing: 12px;
+            alignment: start;
+
+            Text {
+                text: Theme.heading(t("install_title"));
+                color: Theme.title;
+                font-size: 20px;
+                font-weight: 700;
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: start;
+
+                Text {
+                    text: t("install_with");
+                    color: Theme.secondary;
+                    vertical-alignment: center;
+                }
+
+                ComboBox {
+                    width: 160px;
+                    enabled: !InstallLogic.busy;
+                    model: InstallLogic.helpers;
+                    current-value <=> InstallLogic.current-helper;
+                    selected(value) => {
+                        InstallLogic.current-helper = value;
+                        InstallLogic.helper-changed(value);
+                    }
+                }
+
+                Button {
+                    text: "⟳";
+                    enabled: !InstallLogic.busy;
+                    clicked => { InstallLogic.refresh(); }
+                }
+
+                if InstallLogic.arch-family : CheckBox {
+                    text: t("arch_flatpak_check");
+                    checked <=> InstallLogic.arch-flatpak;
+                    enabled: !InstallLogic.busy;
+                    toggled => { InstallLogic.arch-flatpak-toggled(self.checked); }
+                }
+            }
+
+            if SteamAccessLogic.missing || SteamAccessLogic.done : SteamAccess { }
+
+            Card {
+                title: t("install_components");
+                tour: "install";
+
+                if InstallLogic.update-count > 1 : HorizontalLayout {
+                    alignment: end;
+
+                    Button {
+                        text: t("update_selected_btn");
+                        primary: true;
+                        enabled: !InstallLogic.busy;
+                        clicked => { InstallLogic.update-selected(); }
+                    }
+                }
+
+                for comp in InstallLogic.components : HorizontalLayout {
+                    spacing: 10px;
+                    height: 32px;
+
+                    Text {
+                        text: comp.installed ? "✔" : "✘";
+                        color: comp.installed ? #a3be8c : Theme.danger;
+                        width: 20px;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        text: comp.name;
+                        color: Theme.text-strong;
+                        width: 160px;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        text: !comp.installed ? t("pkg_not_installed")
+                        : comp.has-update ? comp.version + " → " + comp.new-version
+                        : comp.version;
+                        color: !comp.installed ? Theme.danger
+                        : comp.has-update ? #ebcb8b
+                        : #a3be8c;
+                        width: 200px;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        text: comp.packages;
+                        color: Theme.secondary;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
+
+                    if comp.has-update && InstallLogic.update-count > 1 : CheckBox {
+                        checked: comp.selected;
+                        enabled: !InstallLogic.busy;
+                        toggled => { comp.selected = self.checked; }
+                    }
+
+                    if comp.has-update : Button {
+                        text: t("update_btn");
+                        enabled: !InstallLogic.busy;
+                        clicked => { InstallLogic.update(comp.name); }
+                    }
+
+                    if comp.installed : Button {
+                        text: t("remove_btn");
+                        enabled: !InstallLogic.busy;
+                        clicked => { InstallLogic.remove(comp.name); }
+                    }
+                }
+
+                Rectangle {
+                    height: 1px;
+                    background: Theme.inner-hover;
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+
+                    Text {
+                        text: t("optional_title");
+                        color: Theme.text-strong;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        text: t("optional_tag");
+                        color: Theme.secondary;
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                    }
+                }
+
+                for part in InstallLogic.optional-parts : VerticalLayout {
+                    spacing: 6px;
+
+                    HorizontalLayout {
+                        spacing: 10px;
+                        height: 32px;
+
+                        if part.installed : Text {
+                            text: "✔";
+                            color: #a3be8c;
+                            width: 20px;
+                            vertical-alignment: center;
+                        }
+
+                        if part.installed : Text {
+                            text: part.name;
+                            color: Theme.text-strong;
+                            width: 160px;
+                            vertical-alignment: center;
+                        }
+
+                        if !part.installed : CheckBox {
+                            width: 190px;
+                            text: part.name;
+                            checked: part.wanted;
+                            enabled: !InstallLogic.busy;
+                            toggled => { InstallLogic.optional-toggled(part.key, self.checked); }
+                        }
+
+                        Text {
+                            text: !part.installed ? t("pkg_not_installed")
+                            : part.new-version != "" ? part.version + " → " + part.new-version
+                            : part.version != "" ? part.version
+                            : t("optional_installed");
+                            color: !part.installed ? Theme.danger
+                            : part.new-version != "" ? #ebcb8b
+                            : #a3be8c;
+                            width: 200px;
+                            vertical-alignment: center;
+                        }
+
+                        Text {
+                            text: part.desc;
+                            color: Theme.secondary;
+                            horizontal-stretch: 1;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+
+                        if part.new-version != "" : Button {
+                            text: t("update_btn");
+                            enabled: !InstallLogic.busy;
+                            clicked => { InstallLogic.optional-update(part.key); }
+                        }
+
+                        if part.installed : Button {
+                            text: t("remove_btn");
+                            enabled: !InstallLogic.busy;
+                            clicked => { InstallLogic.optional-remove(part.key); }
+                        }
+                    }
+
+                    if part.needed && !part.installed && !part.wanted : Rectangle {
+                        background: #38352e;
+                        border-radius: 6px * Theme.roundness;
+                        border-width: 1px;
+                        border-color: #ebcb8b;
+
+                        VerticalLayout {
+                            padding: 10px;
+                            padding-left: 12px;
+                            spacing: 2px;
+
+                            Text {
+                                text: t("optional_warning");
+                                color: #ebcb8b;
+                                font-weight: 700;
+                                wrap: word-wrap;
+                            }
+
+                            Text {
+                                text: t("optional_warning_text");
+                                color: #ebcb8b;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                text: InstallLogic.status;
+                color: Theme.secondary;
+                font-italic: true;
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+
+                Rectangle {
+                    border-radius: 8px * Theme.roundness;
+                    border-width: 2px;
+                    border-color: root.pulse && !InstallLogic.all-installed ? Theme.accent : transparent;
+                    animate border-color { duration: 800ms; easing: ease-in-out; }
+
+                    HorizontalLayout {
+                        padding: 3px;
+
+                        Button {
+                            text: t("install_btn");
+                            primary: !InstallLogic.all-installed;
+                            enabled: !InstallLogic.busy;
+                            clicked => { InstallLogic.install-all(); }
+                        }
+                    }
+                }
+
+                Button {
+                    text: t("remove_all_btn");
+                    enabled: !InstallLogic.busy;
+                    clicked => { InstallLogic.remove-all(); }
+                }
+
+                if InstallLogic.current-helper == "apt" : Button {
+                    text: t("apt_guide_btn");
+                    clicked => { InstallLogic.open-guide(); }
+                }
+            }
+
+            if root.helper-help : Card {
+                title: InstallLogic.current-helper == "dnf" ? t("install_dnf_help_title") : t("install_aur_help_title");
+                collapsible: true;
+                open: false;
+
+                StyledText {
+                    text: Lang.tr-md(InstallLogic.current-helper == "dnf" ? "install_dnf_help" : "install_aur_help", Lang.revision);
+                    default-color: Theme.text;
+                }
+            }
+
+            Card {
+                title: t("install_info_title");
+                collapsible: true;
+                open: true;
+
+                StyledText {
+                    text: Lang.tr-md("install_info_intro", Lang.revision);
+                    default-color: Theme.text;
+                }
+
+                Rectangle {
+                    height: 1px;
+                    background: Theme.border-strong;
+                }
+
+                Text {
+                    text: t("install_backup_title");
+                    color: #d08770;
+                    font-weight: 700;
+                    wrap: word-wrap;
+                }
+
+                StyledText {
+                    text: Lang.tr-md("install_backup_text", Lang.revision);
+                    default-color: Theme.text;
+                }
+
+                Text {
+                    text: t("install_perf_title");
+                    color: #ebcb8b;
+                    font-weight: 700;
+                    wrap: word-wrap;
+                }
+
+                StyledText {
+                    text: Lang.tr-md("install_perf_text", Lang.revision);
+                    default-color: Theme.text;
+                }
+            }
+
+            Card {
+                title: t("apk_title");
+                accent: #a3be8c;
+                collapsible: true;
+                open: false;
+
+                StyledText {
+                    text: Lang.tr-md("apk_text", Lang.revision);
+                    default-color: Theme.text;
+                }
+
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 8px;
+
+                    Button {
+                        text: t("apk_btn");
+                        enabled: !InstallLogic.apk-busy;
+                        clicked => { InstallLogic.apk-install(); }
+                    }
+
+                    Button {
+                        text: t("apk_download_btn");
+                        enabled: !InstallLogic.apk-busy;
+                        clicked => { InstallLogic.apk-download(); }
+                    }
+
+                    Button {
+                        text: t("apk_meta_btn");
+                        clicked => { InstallLogic.open-meta-store(); }
+                    }
+                }
+
+                if InstallLogic.apk-busy : HorizontalLayout {
+                    alignment: start;
+
+                    Button {
+                        text: t("apk_cancel_btn");
+                        enabled: InstallLogic.apk-can-cancel;
+                        clicked => { InstallLogic.apk-cancel(); }
+                    }
+                }
+
+                if InstallLogic.apk-status != "" : Text {
+                    text: InstallLogic.apk-status;
+                    color: Theme.secondary;
+                    font-italic: true;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+
+    if InstallLogic.flatpak-warn-popup : Popup {
+        title: t("arch_flatpak_title");
+        accent: #ebcb8b;
+        box-width: 440px;
+
+        StyledText {
+            text: Lang.tr-md("arch_flatpak_text", Lang.revision);
+            default-color: Theme.text;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            Button {
+                text: t("arch_flatpak_yes");
+                clicked => { InstallLogic.flatpak-warn-confirm(); }
+            }
+
+            Button {
+                text: t("arch_flatpak_cancel");
+                primary: true;
+                clicked => { InstallLogic.flatpak-warn-cancel(); }
+            }
+        }
+    }
+
+    if InstallLogic.ppa-ask : Popup {
+        title: InstallLogic.current-helper == "emerge" ? t("guru_title") : t("apt_ppa_title");
+        accent: #ebcb8b;
+
+        Text {
+            text: InstallLogic.current-helper == "emerge" ? t("guru_text") : t("apt_ppa_text");
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            Button {
+                text: t("no_btn");
+                clicked => { InstallLogic.ppa-ask = false; }
+            }
+
+            Button {
+                text: t("yes_btn");
+                primary: true;
+                clicked => { InstallLogic.ppa-confirm(); }
+            }
+        }
+    }
+
+    if InstallLogic.xrizer-ask-path != "" : Popup {
+        title: t("xrizer_use_title");
+
+        Text {
+            text: t("xrizer_use_text");
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        Text {
+            text: InstallLogic.xrizer-ask-path;
+            color: #a3be8c;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            Button {
+                text: t("no_btn");
+                clicked => {
+                    InstallLogic.xrizer-ask-path = "";
+                    XrizerLogic.keep();
+                }
+            }
+
+            Button {
+                text: t("yes_btn");
+                primary: true;
+                clicked => { InstallLogic.xrizer-use-path(); }
+            }
+        }
+    }
+
+    if InstallLogic.aur-missing-popup : Popup {
+        title: t("aur_missing_title");
+        accent: #ebcb8b;
+        closable: true;
+        close => { InstallLogic.aur-close(); }
+
+        Text {
+            text: t("aur_missing_text");
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        Text {
+            text: t("aur_command_label");
+            color: Theme.secondary;
+        }
+
+        Rectangle {
+            background: Theme.window;
+            border-radius: 4px * Theme.roundness;
+            height: aur-cmd.preferred-height + 12px;
+
+            aur-cmd := TextInput {
+                x: 6px;
+                y: 6px;
+                width: parent.width - 12px;
+                text: InstallLogic.aur-command;
+                read-only: true;
+                single-line: false;
+                wrap: word-wrap;
+                color: #a3be8c;
+                font-family: "monospace";
+            }
+        }
+
+        if InstallLogic.aur-on-start : CheckBox {
+            text: t("aur_dont_show");
+            checked: InstallLogic.aur-dont-show;
+            toggled => { InstallLogic.aur-dont-show = self.checked; }
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            Button {
+                text: t("aur_self_install_btn");
+                clicked => { InstallLogic.aur-self-install(); }
+            }
+
+            Button {
+                text: t("aur_auto_install_btn");
+                primary: true;
+                clicked => { InstallLogic.aur-auto-install(); }
+            }
+        }
+    }
+}
+
+export component ApkPopups inherits Rectangle {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    if InstallLogic.apk-close-popup : Popup {
+        title: t("apk_close_title");
+
+        Text {
+            text: t("apk_close_text");
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            Button {
+                text: t("tools_cancel");
+                clicked => { InstallLogic.apk-close-popup = false; }
+            }
+
+            Button {
+                text: t("tools_install_btn");
+                primary: true;
+                clicked => { InstallLogic.apk-install-now(); }
+            }
+        }
+    }
+
+    if InstallLogic.adb-popup : Popup {
+        title: t("apk_adb_popup_title");
+        accent: #ebcb8b;
+
+        Text {
+            text: t("apk_adb_popup_text");
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        ComboBox {
+            model: InstallLogic.adb-methods;
+            current-index <=> InstallLogic.adb-method-index;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            Button {
+                text: t("tools_cancel");
+                clicked => { InstallLogic.adb-popup = false; }
+            }
+
+            Button {
+                text: t("tools_install_btn");
+                primary: true;
+                clicked => { InstallLogic.adb-install(InstallLogic.adb-method-index); }
+            }
+        }
+    }
+
+    if InstallLogic.no-headset-popup : Popup {
+        title: t("apk_no_headset_title");
+        accent: Theme.danger;
+        box-width: 380px;
+
+        Text {
+            text: t("apk_no_headset_text");
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+
+            Button {
+                text: "OK";
+                clicked => { InstallLogic.no-headset-popup = false; }
+            }
+        }
+    }
+}

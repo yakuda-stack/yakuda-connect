@@ -1,0 +1,720 @@
+// tabs/controls.slint
+import { Button, ComboBox, ScrollView, Spinner } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { ControlCard, ControllerView } from "../widgets/controller_view.slint";
+import { InstallLogic } from "install.slint";
+import { ExtraRow } from "../widgets/extra_editor.slint";
+import { FoldHead } from "../widgets/fold.slint";
+import { GameChoice, GamePicker } from "../widgets/game_picker.slint";
+import { ProfilePicker } from "../widgets/profile_picker.slint";
+import { Popup } from "../widgets/popup.slint";
+import { LockCover, LockLogic } from "../widgets/lock.slint";
+import { FolderTab, FolderTabBar } from "../widgets/folder_tab.slint";
+import { ControlsTools, ControlsToolsLogic } from "../widgets/controls_tools.slint";
+import { Theme } from "../theme.slint";
+
+export global ControlsLogic {
+    in-out property <bool> locked: true;
+    in-out property <string> setup-status;
+    in-out property <string> game-name;
+    in-out property <string> game-tag;
+    in-out property <bool> xr: false;
+    in-out property <string> xr-hint;
+    in-out property <bool> xr-can-template: false;
+    in-out property <bool> xr-can-reset: false;
+    callback xr-template();
+    callback xr-reset();
+    in-out property <[GameChoice]> found;
+    in-out property <int> game: -1;
+    in-out property <[string]> controllers;
+    in-out property <int> controller: -1;
+    in-out property <string> controller-id;
+    in-out property <[string]> sources;
+    in-out property <int> source: -1;
+    in-out property <[string]> sets;
+    in-out property <int> set: 0;
+    in-out property <[ControlCard]> left;
+    in-out property <[ControlCard]> right;
+    in-out property <length> left-height;
+    in-out property <length> right-height;
+    in-out property <length> left-full;
+    in-out property <length> right-full;
+    in-out property <bool> wide: false;
+    in-out property <bool> outer-used: false;
+    in-out property <bool> handed: true;
+    in-out property <bool> ready: false;
+    in-out property <bool> manual: false;
+    in-out property <bool> scanning: false;
+    in-out property <bool> scanned: false;
+    in-out property <string> note;
+    in-out property <string> status;
+    in-out property <string> file;
+    in-out property <bool> file-missing: false;
+    callback show();
+    callback scan();
+    in-out property <bool> unsaved: false;
+    in-out property <bool> ask: false;
+    in-out property <int> target-in-use: -1;
+    callback game-search(string);
+    callback game-picked(int);
+    in-out property <bool> tidy: false;
+    in-out property <bool> layout-changed: false;
+    in-out property <length> shift-x;
+    in-out property <length> shift-y;
+    in-out property <bool> left-own: false;
+    in-out property <bool> right-own: false;
+    in-out property <image> left-picture;
+    in-out property <image> right-picture;
+    in-out property <bool> tinted: false;
+    in-out property <image> left-tinted;
+    in-out property <image> right-tinted;
+    in-out property <[string]> profiles;
+    in-out property <string> profile;
+    in-out property <[ExtraRow]> extras;
+    in-out property <string> extras-summary;
+    callback key-clicked(bool, int);
+    callback card-toggled(bool, int);
+    callback card-dropped(bool, int, length, bool);
+    callback wide-changed();
+    pure callback drop-line(bool, int, length) -> length;
+    callback shifted(length, length);
+    callback point-moved(bool, int, float, float);
+    callback picture-choose(bool);
+    callback picture-remove(bool);
+    callback tidy-clicked();
+    callback layout-reset();
+    callback profile-picked(string);
+    callback profile-save(string);
+    callback profile-delete(string);
+    pure callback profile-known(string) -> bool;
+    callback extra-clicked(int, int);
+    in-out property <string> deadzone;
+    callback deadzone-clicked();
+    in-out property <string> turning;
+    callback turning-clicked();
+    callback save(int);
+    callback discard();
+    callback ask-save();
+    callback ask-discard();
+    callback controller-picked(int);
+    callback source-picked(int);
+    callback set-picked(int);
+    callback choose-file();
+    callback forget-file();
+    callback install-binder();
+
+    public pure function picture(id: string, right: bool) -> image {
+        id == "gamepad" ? @image-url("../../assets/controls/gamepad.png")
+        : id == "rift" ? @image-url("../../assets/controls/rift.png")
+        : id == "knuckles" ? (right ? @image-url("../../assets/controls/knuckles_right.png") : @image-url("../../assets/controls/knuckles_left.png"))
+        : id == "svl_hand_interaction_augmented" ? (right ? @image-url("../../assets/controls/svl_hand_interaction_augmented_right.png") : @image-url("../../assets/controls/svl_hand_interaction_augmented_left.png"))
+        : id == "vive_controller" ? (right ? @image-url("../../assets/controls/vive_controller_right.png") : @image-url("../../assets/controls/vive_controller_left.png"))
+        : id == "vive_focus3_controller" ? (right ? @image-url("../../assets/controls/vive_focus3_controller_right.png") : @image-url("../../assets/controls/vive_focus3_controller_left.png"))
+        : right ? @image-url("../../assets/controls/oculus_touch_right.png") : @image-url("../../assets/controls/oculus_touch_left.png")
+    }
+}
+
+component Field inherits VerticalLayout {
+    in property <string> label;
+    spacing: 4px;
+    horizontal-stretch: 1;
+
+    Text {
+        text: root.label;
+        color: Theme.secondary;
+        font-size: 12px;
+    }
+
+    @children
+}
+
+component SetButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked();
+
+    height: 30px;
+    border-radius: 5px * Theme.roundness;
+    background: root.active ? Theme.accent-strong : touch.has-hover ? Theme.inner-hover : Theme.inner;
+    animate background { duration: 120ms; }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+
+        Text {
+            text: root.text;
+            color: root.active ? Theme.text-strong : Theme.text-dim;
+            font-weight: root.active ? 700 : 400;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component UnsavedPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("controls_ask_title");
+    accent: #ebcb8b;
+
+    Text {
+        text: ControlsLogic.game-name + ": " + t("controls_ask_text");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+
+        Button {
+            text: t("controls_editor_cancel");
+            clicked => { ControlsLogic.ask = false; }
+        }
+
+        Button {
+            text: t("controls_discard");
+            clicked => { ControlsLogic.ask-discard(); }
+        }
+
+        Button {
+            text: t("controls_save");
+            primary: true;
+            clicked => { ControlsLogic.ask-save(); }
+        }
+    }
+}
+
+export component ControlsTab {
+    in property <string> title;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    property <bool> extras-open: false;
+    property <bool> tools-open: false;
+    property <bool> keys: !ControlsLogic.locked && !root.tools-open;
+
+    property <bool> wide: root.width >= 1330px;
+
+    changed wide => {
+        ControlsLogic.wide = root.wide;
+        ControlsLogic.wide-changed();
+    }
+
+    init => {
+        ControlsLogic.wide = root.wide;
+        ControlsLogic.show();
+    }
+
+    VerticalLayout {
+        padding: 20px;
+        spacing: 12px;
+
+        FolderTabBar {
+            FolderTab {
+                text: t("controls_page_keys");
+                active: ControlsLogic.locked || !root.tools-open;
+                clicked => { root.tools-open = false; }
+            }
+
+            if !ControlsLogic.locked : FolderTab {
+                text: t("controls_page_tools");
+                active: root.tools-open;
+                clicked => {
+                    root.tools-open = true;
+                    ControlsToolsLogic.show();
+                }
+            }
+        }
+
+        if ControlsLogic.locked : Rectangle {
+            vertical-stretch: 1;
+
+            Rectangle {
+                width: min(parent.width, 520px);
+                height: box.preferred-height;
+                y: max(0px, (parent.height - self.height) / 3);
+                background: Theme.card;
+                border-radius: 8px * Theme.roundness;
+                border-width: 1px;
+                border-color: Theme.accent;
+
+                box := VerticalLayout {
+                    padding: 32px;
+                    spacing: 14px;
+
+                    Text {
+                        text: Theme.heading(t("controls_locked_title"));
+                        color: Theme.title;
+                        font-size: 20px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+
+                    Text {
+                        text: t("controls_locked_text");
+                        color: Theme.text-dim;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+
+                    HorizontalLayout {
+                        alignment: center;
+                        padding-top: 10px;
+
+                        Rectangle {
+                            width: 320px;
+                            height: 54px;
+                            border-radius: 6px * Theme.roundness;
+                            background: InstallLogic.busy ? Theme.inner-hover : install-touch.has-hover ? Theme.accent-mid : Theme.accent-strong;
+                            animate background { duration: 120ms; }
+
+                            Text {
+                                text: InstallLogic.busy ? t("controls_locked_busy") : t("controls_locked_btn");
+                                color: InstallLogic.busy ? Theme.text-dim : Theme.text-strong;
+                                font-size: 18px;
+                                font-weight: 700;
+                            }
+
+                            install-touch := TouchArea {
+                                enabled: !InstallLogic.busy;
+                                mouse-cursor: pointer;
+                                clicked => { ControlsLogic.install-binder(); }
+                            }
+                        }
+                    }
+
+                    if ControlsLogic.setup-status != "" : Text {
+                        text: ControlsLogic.setup-status;
+                        color: #ebcb8b;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+
+        if !ControlsLogic.locked && root.tools-open : ControlsTools {
+            vertical-stretch: 1;
+            busy: InstallLogic.busy;
+            status: ControlsLogic.setup-status;
+        }
+
+        if root.keys : Rectangle {
+            background: Theme.card;
+            border-radius: 6px * Theme.roundness;
+            border-width: 1px;
+            border-color: Theme.border-soft;
+            vertical-stretch: 0;
+
+            Rectangle {
+                x: 0px;
+                width: 3px;
+                background: Theme.accent;
+            }
+
+            VerticalLayout {
+                padding: 12px;
+                padding-left: 15px;
+                spacing: 8px;
+
+                HorizontalLayout {
+                    spacing: 8px;
+
+                    Field {
+                        label: t("controls_game");
+
+                        GamePicker {
+                            name: ControlsLogic.game-name;
+                            tag: root.width > 640px ? ControlsLogic.game-tag : "";
+                            current: ControlsLogic.game;
+                            found: ControlsLogic.found;
+                            placeholder: t("controls_game_search");
+                            nothing: t("controls_game_nothing");
+                            enabled: !ControlsLogic.scanning && ControlsLogic.game >= 0;
+                            search(text) => { ControlsLogic.game-search(text); }
+                            picked(index) => { ControlsLogic.game-picked(index); }
+                        }
+                    }
+
+                    Field {
+                        label: t("controls_controller") + (ControlsLogic.xr && root.width > 640px ? " · " + t("controls_xr_detected") : "");
+
+                        ComboBox {
+                            min-width: 90px;
+                            model: ControlsLogic.controllers;
+                            current-index <=> ControlsLogic.controller;
+                            enabled: ControlsLogic.ready && !ControlsLogic.xr;
+                            selected => { ControlsLogic.controller-picked(self.current-index); }
+                        }
+                    }
+
+                    Field {
+                        label: t("controls_source");
+
+                        ComboBox {
+                            min-width: 90px;
+                            model: ControlsLogic.sources;
+                            current-index <=> ControlsLogic.source;
+                            enabled: ControlsLogic.ready && !ControlsLogic.xr;
+                            selected => { ControlsLogic.source-picked(self.current-index); }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: end;
+
+                        Button {
+                            text: t("controls_rescan");
+                            enabled: !ControlsLogic.scanning;
+                            clicked => { ControlsLogic.scan(); }
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    height: 32px;
+
+                    if ControlsLogic.scanning : Spinner {
+                        width: 20px;
+                        indeterminate: true;
+                    }
+
+                    Text {
+                        text: ControlsLogic.file;
+                        color: ControlsLogic.file-missing ? #ebcb8b : Theme.secondary;
+                        font-size: 12px;
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+
+                    if ControlsLogic.manual : Button {
+                        text: t("controls_file_auto");
+                        enabled: !ControlsLogic.scanning;
+                        clicked => { ControlsLogic.forget-file(); }
+                    }
+
+                    if ControlsLogic.game >= 0 && !ControlsLogic.xr : Button {
+                        text: t("controls_file_choose");
+                        enabled: !ControlsLogic.scanning;
+                        clicked => { ControlsLogic.choose-file(); }
+                    }
+
+                    if ControlsLogic.ready : ProfilePicker {
+                        width: root.width > 640px ? 190px : 110px;
+                        names: ControlsLogic.profiles;
+                        current: ControlsLogic.profile;
+                        picked(name) => { ControlsLogic.profile-picked(name); }
+                        save(name) => { ControlsLogic.profile-save(name); }
+                        delete(name) => { ControlsLogic.profile-delete(name); }
+                        known(name) => { ControlsLogic.profile-known(name) }
+                    }
+                }
+
+                if ControlsLogic.game-name != "" : HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+
+                    if root.width > 640px : Text {
+                        text: t("controls_for_game");
+                        color: Theme.secondary;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                    }
+
+                    if ControlsLogic.ready : Button {
+                        text: ControlsLogic.deadzone;
+                        clicked => { ControlsLogic.deadzone-clicked(); }
+                    }
+
+                    Button {
+                        text: ControlsLogic.turning;
+                        clicked => { ControlsLogic.turning-clicked(); }
+                    }
+                }
+            }
+        }
+
+        if root.keys && ControlsLogic.ready && ControlsLogic.xr : Text {
+            text: ControlsLogic.xr-hint;
+            color: ControlsLogic.xr-can-template ? #ebcb8b : Theme.secondary;
+            wrap: word-wrap;
+        }
+
+        if root.keys && ControlsLogic.ready && !ControlsLogic.xr : Rectangle {
+            property <bool> fits: row.preferred-width <= self.width;
+
+            height: 32px;
+
+            row := HorizontalLayout {
+                x: 0px;
+                y: 1px;
+                width: self.preferred-width;
+                height: 30px;
+                spacing: 4px;
+                visible: parent.fits;
+
+                for name[index] in ControlsLogic.sets : SetButton {
+                    text: name;
+                    active: ControlsLogic.set == index;
+                    clicked => { ControlsLogic.set-picked(index); }
+                }
+            }
+
+            if !fits : ComboBox {
+                x: 0px;
+                width: min(parent.width, 360px);
+                height: 32px;
+                model: ControlsLogic.sets;
+                current-index: ControlsLogic.set;
+                selected => { ControlsLogic.set-picked(self.current-index); }
+            }
+        }
+
+        if root.keys && ControlsLogic.ready && root.width <= 640px : Text {
+            text: (ControlsLogic.unsaved ? "● " : "") + ControlsLogic.status;
+            color: ControlsLogic.unsaved ? #ebcb8b : Theme.secondary;
+            font-size: 12px;
+            overflow: elide;
+        }
+
+        if root.keys && ControlsLogic.ready : HorizontalLayout {
+            spacing: 8px;
+            height: 32px;
+
+            if root.width <= 640px : Rectangle { horizontal-stretch: 1; }
+
+            if root.width > 640px : Text {
+                text: (ControlsLogic.unsaved ? "● " : "") + ControlsLogic.status;
+                color: ControlsLogic.unsaved ? #ebcb8b : Theme.secondary;
+                font-size: 12px;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            if ControlsLogic.xr-can-template && ControlsLogic.xr : Button {
+                text: t("controls_xr_template");
+                primary: true;
+                clicked => { ControlsLogic.xr-template(); }
+            }
+
+            if root.width > 640px || !ControlsLogic.xr-can-template || !ControlsLogic.xr : Button {
+                text: t("controls_tidy");
+                primary: ControlsLogic.tidy;
+                clicked => { ControlsLogic.tidy-clicked(); }
+            }
+
+            if ControlsLogic.layout-changed : Button {
+                text: root.width > (ControlsLogic.xr ? 860px : 760px) ? t("controls_layout_reset") : "⤺";
+                clicked => { ControlsLogic.layout-reset(); }
+            }
+
+            if ControlsLogic.xr : Button {
+                text: t("controls_xr_reset");
+                enabled: ControlsLogic.xr-can-reset;
+                clicked => { ControlsLogic.xr-reset(); }
+            }
+
+            Button {
+                text: t("controls_discard");
+                enabled: ControlsLogic.unsaved;
+                clicked => { ControlsLogic.discard(); }
+            }
+
+            save := Button {
+                text: t("controls_save") + (ControlsLogic.xr ? "" : "  ▾");
+                primary: ControlsLogic.unsaved;
+                enabled: !ControlsLogic.xr || ControlsLogic.unsaved;
+                clicked => {
+                    if ControlsLogic.xr {
+                        ControlsLogic.save(0);
+                    } else {
+                        menu.show();
+                    }
+                }
+            }
+
+            menu := PopupWindow {
+                x: save.x + save.width - self.width;
+                y: save.y + save.height + 4px;
+                width: 250px;
+
+                Rectangle {
+                    background: Theme.hover;
+                    border-radius: 6px * Theme.roundness;
+                    border-width: 1px;
+                    border-color: Theme.border-strong;
+                }
+
+                VerticalLayout {
+                    padding: 6px;
+
+                    for name[index] in ["xrizer", "VapoR", "OpenComposite"] : Rectangle {
+                        height: ControlsLogic.target-in-use == index ? 50px : 36px;
+                        border-radius: 4px * Theme.roundness;
+                        background: item.has-hover ? Theme.selected : transparent;
+
+                        VerticalLayout {
+                            alignment: center;
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 2px;
+
+                            Text {
+                                text: Lang.tr("controls_save_for", Lang.revision) + " " + name;
+                                color: Theme.text-bright;
+                            }
+
+                            if ControlsLogic.target-in-use == index : Text {
+                                text: Lang.tr("controls_save_in_use", Lang.revision);
+                                color: Theme.secondary;
+                                font-size: 11px;
+                            }
+                        }
+
+                        item := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { ControlsLogic.save(index); }
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.keys && ControlsLogic.ready : ControllerView {
+            vertical-stretch: 1;
+            left: ControlsLogic.left;
+            right: ControlsLogic.right;
+            left-height: ControlsLogic.left-height;
+            right-height: ControlsLogic.right-height;
+            left-full: ControlsLogic.left-full;
+            right-full: ControlsLogic.right-full;
+            wide: ControlsLogic.wide;
+            outer-used: ControlsLogic.outer-used;
+            drop-here: t("controls_drop_here");
+            left-picture: ControlsLogic.left-own ? ControlsLogic.left-picture : ControlsLogic.tinted ? ControlsLogic.left-tinted : ControlsLogic.picture(ControlsLogic.controller-id, false);
+            right-picture: ControlsLogic.right-own ? ControlsLogic.right-picture : ControlsLogic.tinted ? ControlsLogic.right-tinted : ControlsLogic.picture(ControlsLogic.controller-id, true);
+            left-own: ControlsLogic.left-own;
+            right-own: ControlsLogic.right-own;
+            shift-x: ControlsLogic.shift-x;
+            shift-y: ControlsLogic.shift-y;
+            card-toggled(right, index) => { ControlsLogic.card-toggled(right, index); }
+            card-dropped(right, index, y, outer) => { ControlsLogic.card-dropped(right, index, y, outer); }
+            drop-line(right, index, y) => { ControlsLogic.drop-line(right, index, y) }
+            shifted(x, y) => { ControlsLogic.shifted(x, y); }
+            point-moved(right, index, x, y) => { ControlsLogic.point-moved(right, index, x, y); }
+            picture-choose(right) => { ControlsLogic.picture-choose(right); }
+            picture-remove(right) => { ControlsLogic.picture-remove(right); }
+            left-title: ControlsLogic.handed ? t("controls_left") : t("controls_controller");
+            right-title: t("controls_right");
+            unbound: t("controls_unbound");
+            handed: ControlsLogic.handed;
+            key-clicked(right, index) => { ControlsLogic.key-clicked(right, index); }
+        }
+
+        if root.keys && ControlsLogic.ready && !ControlsLogic.xr && ControlsLogic.extras.length > 0 : Rectangle {
+            background: Theme.card;
+            border-radius: 6px * Theme.roundness;
+            border-width: 1px;
+            border-color: Theme.border-soft;
+
+            VerticalLayout {
+                padding: 6px;
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 6px;
+
+                FoldHead {
+                    title: t("controls_extras");
+                    hint: ControlsLogic.extras-summary;
+                    open: root.extras-open;
+                    clicked => { root.extras-open = !root.extras-open; }
+                }
+
+                if root.extras-open : list := ScrollView {
+                    height: min(200px, ControlsLogic.extras.length * 32px);
+                    content-width: self.visible-width;
+                    content-height: ControlsLogic.extras.length * 32px;
+
+                    for row[index] in ControlsLogic.extras : Rectangle {
+                        x: 0px;
+                        y: index * 32px;
+                        width: list.visible-width - 12px;
+                        height: 30px;
+                        border-radius: 4px * Theme.roundness;
+                        background: extra.has-hover ? Theme.selected : row.index >= 0 ? Theme.hover : transparent;
+
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 10px;
+
+                            Text {
+                                width: row.index >= 0 ? 110px : self.preferred-width;
+                                text: row.title;
+                                color: Theme.accent;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+
+                            if row.index >= 0 : Text {
+                                text: row.left;
+                                preferred-width: 0px;
+                                color: Theme.text;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                overflow: elide;
+                            }
+
+                            if row.index >= 0 : Text {
+                                text: "→  " + row.right;
+                                preferred-width: 0px;
+                                color: Theme.bound;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                overflow: elide;
+                            }
+
+                            if row.index < 0 : Rectangle { horizontal-stretch: 1; }
+                        }
+
+                        extra := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { ControlsLogic.extra-clicked(row.list, row.index); }
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.keys && !ControlsLogic.ready : Rectangle {
+            vertical-stretch: 1;
+
+            Text {
+                width: min(parent.width, 560px);
+                text: ControlsLogic.note;
+                color: Theme.text-dim;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    if LockLogic.on && (ControlsLogic.locked || !root.tools-open) : LockCover {
+        y: 64px;
+        height: parent.height - 64px;
+    }
+}

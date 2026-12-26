@@ -1,0 +1,336 @@
+import { Button, CheckBox } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Card } from "card.slint";
+import { CommandBox } from "command_box.slint";
+import { InfoTip } from "info_tip.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export struct PerformanceRow {
+    name: string,
+    info: string,
+    state: string,
+    level: int,
+}
+
+export global PerformanceLogic {
+    in-out property <[PerformanceRow]> rows;
+    in-out property <int> open-count: 0;
+    in-out property <bool> busy: false;
+    in-out property <bool> working: false;
+    in-out property <string> message;
+    in-out property <int> message-level: 0;
+    in-out property <bool> done: false;
+    in-out property <bool> ask: false;
+    in-out property <string> ask-items;
+    in-out property <bool> ask-realtime: false;
+    in-out property <bool> ask-risk: false;
+    in-out property <bool> realtime: true;
+    in-out property <bool> wifi-off: false;
+    in-out property <bool> wifi-connected: false;
+    in-out property <string> wifi-state;
+    in-out property <int> wifi-level: 0;
+    in-out property <string> wifi-ask;
+    in-out property <string> wifi-problem;
+    in-out property <string> wifi-commands;
+    callback refresh();
+    callback ask-setup();
+    callback run-setup();
+    callback ask-wifi();
+    callback run-wifi();
+
+    public pure function level-color(level: int) -> color {
+        level == 1 ? #ebcb8b : level == 2 ? #a3be8c : level == 3 ? Theme.danger : level == 4 ? Theme.accent-mid : Theme.secondary
+    }
+}
+
+export component StepRow inherits Rectangle {
+    in property <PerformanceRow> step;
+    property <color> tone: PerformanceLogic.level-color(root.step.level);
+
+    background: Theme.hover;
+    border-radius: 6px * Theme.roundness;
+    border-width: 1px;
+    border-color: Theme.border-soft;
+
+    HorizontalLayout {
+        padding: 8px;
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+
+        VerticalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                background: root.tone;
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+
+            Text {
+                text: root.step.name;
+                color: Theme.text-strong;
+                font-weight: 600;
+            }
+
+            if root.step.info != "" : Text {
+                text: root.step.info;
+                color: root.step.level == 3 ? #d08770 : Theme.secondary;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+
+        Text {
+            text: root.step.state;
+            color: root.tone;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component PerformanceCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: "⚡ " + t("perf_title");
+    lockable: true;
+    tour: "performance";
+    collapsible: true;
+    remember: "performance";
+    accent: PerformanceLogic.open-count > 0 ? #ebcb8b : PerformanceLogic.rows.length > 0 ? #a3be8c : Theme.accent;
+
+    init => { PerformanceLogic.refresh(); }
+
+    HorizontalLayout {
+        spacing: 6px;
+
+        Text {
+            text: t("perf_hint");
+            color: Theme.secondary;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+
+        InfoTip {
+            text: t("perf_tip");
+        }
+    }
+
+    VerticalLayout {
+        spacing: 6px;
+
+        for row in PerformanceLogic.rows : StepRow {
+            step: row;
+        }
+    }
+
+    if PerformanceLogic.working || PerformanceLogic.message != "" : Text {
+        text: PerformanceLogic.working ? t("perf_working") : PerformanceLogic.message;
+        color: PerformanceLogic.working ? Theme.accent : PerformanceLogic.level-color(PerformanceLogic.message-level);
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+
+        Button {
+            text: "⚡ " + t("perf_setup_btn") + (PerformanceLogic.open-count > 0 ? " (" + PerformanceLogic.open-count + ")" : "");
+            primary: PerformanceLogic.open-count > 0;
+            enabled: PerformanceLogic.open-count > 0 && !PerformanceLogic.busy;
+            clicked => { PerformanceLogic.ask-setup(); }
+        }
+
+        Button {
+            text: "⟳ " + t("perf_refresh_btn");
+            enabled: !PerformanceLogic.busy;
+            clicked => { PerformanceLogic.refresh(); }
+        }
+    }
+}
+
+export component WifiCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("perf_name_wifipower");
+    lockable: true;
+
+    HorizontalLayout {
+        spacing: 6px;
+
+        Text {
+            text: PerformanceLogic.wifi-connected ? t("perf_wifi_hint") : t("perf_wifi_hint_lan");
+            color: Theme.secondary;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+
+        InfoTip {
+            text: t("perf_wifi_tip");
+        }
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 12px;
+
+        Button {
+            text: PerformanceLogic.wifi-off ? t("perf_wifi_on_btn") : t("perf_wifi_off_btn");
+            enabled: !PerformanceLogic.busy;
+            clicked => { PerformanceLogic.ask-wifi(); }
+        }
+
+        Text {
+            text: PerformanceLogic.wifi-state;
+            color: PerformanceLogic.level-color(PerformanceLogic.wifi-level);
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component PerformancePopups inherits Rectangle {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    if PerformanceLogic.ask : Popup {
+        title: "⚡ " + t("perf_ask_title");
+        box-width: 500px;
+        accent: #ebcb8b;
+        closable: true;
+        close => { PerformanceLogic.ask = false; }
+
+        if PerformanceLogic.ask-items != "" : Text {
+            text: t("perf_ask_text");
+            color: Theme.text;
+        }
+
+        if PerformanceLogic.ask-items != "" : Text {
+            text: PerformanceLogic.ask-items;
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        if PerformanceLogic.ask-realtime : Rectangle {
+            background: Theme.hover;
+            border-radius: 6px * Theme.roundness;
+
+            VerticalLayout {
+                padding: 10px;
+                spacing: 6px;
+
+                CheckBox {
+                    text: t("perf_ask_realtime");
+                    checked <=> PerformanceLogic.realtime;
+                }
+
+                Text {
+                    text: t("perf_ask_realtime_info");
+                    color: Theme.secondary;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        if PerformanceLogic.ask-risk : Rectangle {
+            background: #38352e;
+            border-radius: 6px * Theme.roundness;
+            border-width: 1px;
+            border-color: #ebcb8b;
+
+            VerticalLayout {
+                padding: 10px;
+
+                Text {
+                    text: "⚠ " + t("perf_ask_risk");
+                    color: #ebcb8b;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        Text {
+            text: t("perf_ask_password");
+            color: Theme.secondary;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            Button {
+                text: t("perf_cancel_btn");
+                clicked => { PerformanceLogic.ask = false; }
+            }
+
+            Button {
+                text: t("perf_start_btn");
+                primary: true;
+                enabled: PerformanceLogic.ask-items != "" || PerformanceLogic.realtime;
+                clicked => { PerformanceLogic.run-setup(); }
+            }
+        }
+    }
+
+    if PerformanceLogic.wifi-ask != "" : Popup {
+        title: t("perf_name_wifipower");
+        box-width: 500px;
+        accent: #ebcb8b;
+        closable: true;
+        close => { PerformanceLogic.wifi-ask = ""; }
+
+        Text {
+            text: PerformanceLogic.wifi-ask;
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            Button {
+                text: t("perf_cancel_btn");
+                clicked => { PerformanceLogic.wifi-ask = ""; }
+            }
+
+            Button {
+                text: PerformanceLogic.wifi-off ? t("perf_wifi_on_btn") : t("perf_wifi_off_btn");
+                primary: true;
+                clicked => { PerformanceLogic.run-wifi(); }
+            }
+        }
+    }
+
+    if PerformanceLogic.wifi-problem != "" : Popup {
+        title: t("perf_name_wifipower");
+        box-width: 600px;
+        accent: Theme.danger;
+        closable: true;
+        close => { PerformanceLogic.wifi-problem = ""; }
+
+        Text {
+            text: PerformanceLogic.wifi-problem;
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        CommandBox {
+            command: PerformanceLogic.wifi-commands;
+            copy-label: t("copy_btn");
+        }
+    }
+}

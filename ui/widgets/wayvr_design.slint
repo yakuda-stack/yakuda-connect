@@ -1,0 +1,257 @@
+import { Button, CheckBox, ComboBox } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Card } from "card.slint";
+import { InfoTip } from "info_tip.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export global WayvrLogic {
+    in-out property <bool> installed: false;
+    in-out property <bool> busy: false;
+    in-out property <string> status;
+    in-out property <bool> failed: false;
+    in-out property <bool> ask-program: false;
+    in-out property <[string]> methods;
+    in-out property <int> method-index: 0;
+    in-out property <bool> autostart: true;
+    in-out property <bool> ask-remove: false;
+    in-out property <bool> preview: false;
+    callback refresh();
+    callback install();
+    callback install-design();
+    callback install-program();
+    callback remove();
+    callback open-site();
+}
+
+export component WayvrCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("wayvr_title");
+    lockable: true;
+
+    init => { WayvrLogic.refresh(); }
+
+    HorizontalLayout {
+        spacing: 14px;
+
+        Rectangle {
+            width: 170px;
+            height: 170px;
+            border-radius: 6px * Theme.roundness;
+            clip: true;
+
+            Image {
+                source: @image-url("../../assets/wayvr_preview.jpg");
+                width: 100%;
+                height: 100%;
+                image-fit: cover;
+            }
+
+            Rectangle {
+                background: #00000066;
+                opacity: preview-ta.has-hover ? 1 : 0;
+                animate opacity { duration: 120ms; }
+
+                Image {
+                    source: @image-url("../../assets/icons/search.svg");
+                    width: 36px;
+                    height: 36px;
+                }
+            }
+
+            Rectangle {
+                border-radius: 6px * Theme.roundness;
+                border-width: 1px;
+                border-color: preview-ta.has-hover ? Theme.accent : Theme.border-soft;
+            }
+
+            preview-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { WayvrLogic.preview = true; }
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 10px;
+
+            HorizontalLayout {
+                spacing: 6px;
+
+                Text {
+                    text: t("wayvr_hint");
+                    color: Theme.text;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+
+                InfoTip {
+                    text: t("wayvr_tip");
+                }
+            }
+
+            Text {
+                text: WayvrLogic.status != "" ? WayvrLogic.status : WayvrLogic.installed ? t("wayvr_installed") : t("wayvr_not_installed");
+                color: WayvrLogic.failed ? Theme.danger : WayvrLogic.busy ? Theme.accent : WayvrLogic.installed ? #a3be8c : Theme.secondary;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                Button {
+                    text: WayvrLogic.installed ? "⟳ " + t("wayvr_reload_btn") : "⬇ " + t("wayvr_install_btn");
+                    primary: !WayvrLogic.installed;
+                    enabled: !WayvrLogic.busy;
+                    clicked => { WayvrLogic.install(); }
+                }
+
+                if WayvrLogic.installed : Button {
+                    text: "🗑 " + t("wayvr_remove_btn");
+                    enabled: !WayvrLogic.busy;
+                    clicked => { WayvrLogic.ask-remove = true; }
+                }
+
+                Button {
+                    text: "🌐 " + t("wayvr_site_btn");
+                    clicked => { WayvrLogic.open-site(); }
+                }
+            }
+        }
+    }
+}
+
+export component WayvrPreview inherits Rectangle {
+    background: #000000e0;
+
+    init => { keys.focus(); }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { WayvrLogic.preview = false; }
+        scroll-event(event) => { accept }
+    }
+
+    Image {
+        x: 24px;
+        y: 24px;
+        width: parent.width - 48px;
+        height: parent.height - 48px;
+        source: @image-url("../../assets/wayvr_preview.jpg");
+        image-fit: contain;
+    }
+
+    Rectangle {
+        x: parent.width - self.width - 16px;
+        y: 16px;
+        width: 36px;
+        height: 36px;
+        border-radius: 18px;
+        background: close-ta.has-hover ? Theme.inner-hover : Theme.popup;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+
+        Text {
+            text: "✕";
+            color: Theme.text-strong;
+            font-size: 16px;
+        }
+
+        close-ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { WayvrLogic.preview = false; }
+        }
+    }
+
+    keys := FocusScope {
+        width: 0px;
+        height: 0px;
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                WayvrLogic.preview = false;
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+export component WayvrPopups inherits Rectangle {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    if WayvrLogic.ask-program : Popup {
+        title: t("wayvr_ask_title");
+        box-width: 500px;
+        closable: true;
+        close => { WayvrLogic.ask-program = false; }
+
+        Text {
+            text: t("wayvr_ask_text");
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        if WayvrLogic.methods.length > 1 : ComboBox {
+            model: WayvrLogic.methods;
+            current-index <=> WayvrLogic.method-index;
+        }
+
+        CheckBox {
+            text: t("wayvr_autostart");
+            checked <=> WayvrLogic.autostart;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            Button {
+                text: t("wayvr_only_design_btn");
+                clicked => { WayvrLogic.install-design(); }
+            }
+
+            Button {
+                text: t("wayvr_both_btn");
+                primary: true;
+                clicked => { WayvrLogic.install-program(); }
+            }
+        }
+    }
+
+    if WayvrLogic.ask-remove : Popup {
+        title: t("wayvr_remove_title");
+        box-width: 500px;
+        accent: Theme.danger;
+        closable: true;
+        close => { WayvrLogic.ask-remove = false; }
+
+        Text {
+            text: t("wayvr_remove_text");
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            Button {
+                text: t("perf_cancel_btn");
+                clicked => { WayvrLogic.ask-remove = false; }
+            }
+
+            Button {
+                text: t("wayvr_remove_confirm");
+                primary: true;
+                clicked => { WayvrLogic.remove(); }
+            }
+        }
+    }
+}

@@ -1,0 +1,481 @@
+// tabs/Streaming.slint
+import { Button, CheckBox, ComboBox, LineEdit, ScrollView, SpinBox } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Card } from "../widgets/card.slint";
+import { CommandBox } from "../widgets/command_box.slint";
+import { InfoTip } from "../widgets/info_tip.slint";
+import { Popup } from "../widgets/popup.slint";
+import { Radio } from "../widgets/radio.slint";
+import { DashboardLogic } from "dashboard.slint";
+import { Theme } from "../theme.slint";
+
+export global StreamingLogic {
+    in-out property <[string]> gpu-labels;
+    in-out property <[string]> gpu-ids;
+    in-out property <int> gpu-index: 0;
+    in-out property <bool> gpu-scanning: false;
+    in-out property <string> gpu-warn-key;
+    in-out property <string> gpu-layer-command;
+    in-out property <int> encoder-index: 0;
+    in-out property <string> encoder-key: "auto";
+    in-out property <string> status;
+    in-out property <bool> net-bit10: false;
+    in-out property <bool> net-bit10-possible: true;
+    in-out property <bool> net-tcp-only: false;
+    in-out property <string> net-hostname;
+    in-out property <string> net-hostname-placeholder;
+    in-out property <bool> net-manual: false;
+    in-out property <int> net-port: 9757;
+    in-out property <string> net-ip;
+    in-out property <string> net-port-warn;
+    in-out property <[string]> openvr-labels;
+    in-out property <int> openvr-index: 0;
+    in-out property <bool> openvr-scanning: false;
+    in-out property <string> openvr-hint;
+    in-out property <string> openvr-active;
+    in-out property <string> openvr-warn;
+    in-out property <bool> openvr-ask-open: false;
+    in-out property <string> openvr-ask-text;
+    callback show-gpus();
+    callback gpu-picked(string);
+    callback gpu-rescan();
+    callback show-encoder();
+    callback encoder-picked(int);
+    callback show-net();
+    callback net-bit10-picked(bool);
+    callback net-tcp-toggled(bool);
+    callback net-hostname-edited(string);
+    callback net-manual-picked(bool);
+    callback net-port-edited(int);
+    callback show-openvr();
+    callback openvr-picked(int);
+    callback openvr-rescan();
+    callback openvr-ask-answer(bool);
+}
+
+export component StreamingTab {
+    in property <string> title;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    init => {
+        StreamingLogic.show-gpus();
+        StreamingLogic.show-encoder();
+        StreamingLogic.show-net();
+        StreamingLogic.show-openvr();
+    }
+
+    ScrollView {
+        content-width: self.visible-width;
+        content-height: content.preferred-height;
+
+        content := VerticalLayout {
+            width: parent.width;
+            padding: 20px;
+            spacing: 12px;
+            alignment: start;
+
+            Text {
+                text: Theme.heading(t("nav_streaming"));
+                color: Theme.title;
+                font-size: 20px;
+                font-weight: 700;
+            }
+
+            Card {
+                title: t("streaming_openvr_title");
+                tour: "compat";
+
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 6px;
+
+                    ComboBox {
+                        min-width: 420px;
+                        enabled: !StreamingLogic.openvr-scanning;
+                        model: StreamingLogic.openvr-labels;
+                        current-index <=> StreamingLogic.openvr-index;
+                        selected => { StreamingLogic.openvr-picked(self.current-index); }
+                    }
+
+                    Button {
+                        text: "⟳";
+                        enabled: !StreamingLogic.openvr-scanning;
+                        clicked => { StreamingLogic.openvr-rescan(); }
+                    }
+
+                    if StreamingLogic.openvr-scanning : Text {
+                        text: t("streaming_openvr_scanning");
+                        color: Theme.secondary;
+                        vertical-alignment: center;
+                    }
+
+                    InfoTip {
+                        y: (parent.height - self.height) / 2;
+                        text: t("streaming_openvr_tip");
+                    }
+                }
+
+                if StreamingLogic.openvr-hint != "" : Text {
+                    text: StreamingLogic.openvr-hint;
+                    color: Theme.secondary;
+                    wrap: word-wrap;
+                }
+
+                if StreamingLogic.openvr-active != "" : Text {
+                    text: StreamingLogic.openvr-active;
+                    color: Theme.secondary;
+                    wrap: word-wrap;
+                }
+
+                if StreamingLogic.openvr-warn != "" : Text {
+                    text: "⚠ " + StreamingLogic.openvr-warn;
+                    color: #ebcb8b;
+                    wrap: word-wrap;
+                }
+            }
+
+            Card {
+                title: t("streaming_encoder");
+                tour: "encoder";
+
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 6px;
+
+                    ComboBox {
+                        min-width: 420px;
+                        model: [t("streaming_encoder_auto"), "nvenc", "vaapi", "Vulkan", "x264"];
+                        current-index <=> StreamingLogic.encoder-index;
+                        selected => { StreamingLogic.encoder-picked(self.current-index); }
+                    }
+
+                    InfoTip {
+                        y: (parent.height - self.height) / 2;
+                        text: t("streaming_encoder_tip");
+                    }
+                }
+
+                Text {
+                    text: t("streaming_enc_" + StreamingLogic.encoder-key);
+                    color: Theme.secondary;
+                    wrap: word-wrap;
+                }
+            }
+
+            Card {
+                title: t("streaming_gpu");
+
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 6px;
+
+                    ComboBox {
+                        min-width: 420px;
+                        enabled: !StreamingLogic.gpu-scanning;
+                        model: StreamingLogic.gpu-labels;
+                        current-index <=> StreamingLogic.gpu-index;
+                        selected => { StreamingLogic.gpu-picked(StreamingLogic.gpu-ids[self.current-index]); }
+                    }
+
+                    Button {
+                        text: "⟳";
+                        enabled: !StreamingLogic.gpu-scanning;
+                        clicked => { StreamingLogic.gpu-rescan(); }
+                    }
+
+                    if StreamingLogic.gpu-scanning : Text {
+                        text: t("streaming_gpu_detecting");
+                        color: Theme.secondary;
+                        vertical-alignment: center;
+                    }
+
+                    InfoTip {
+                        y: (parent.height - self.height) / 2;
+                        text: t("streaming_gpu_hint");
+                    }
+                }
+
+                if StreamingLogic.gpu-warn-key != "" : Text {
+                    text: "⚠ " + t(StreamingLogic.gpu-warn-key);
+                    color: #ebcb8b;
+                    wrap: word-wrap;
+                }
+
+                if StreamingLogic.gpu-layer-command != "" : VerticalLayout {
+                    spacing: 4px;
+
+                    Text {
+                        text: t("streaming_gpu_layer_install");
+                        color: Theme.secondary;
+                    }
+
+                    CommandBox {
+                        command: StreamingLogic.gpu-layer-command;
+                        copy-label: t("copy_btn");
+                    }
+                }
+
+            }
+
+            Card {
+                title: t("streaming_net_group");
+                collapsible: true;
+                remember: "streaming_net";
+
+                HorizontalLayout {
+                    spacing: 14px;
+
+                    Text {
+                        width: 150px;
+                        text: t("streaming_net_depth");
+                        color: Theme.text-bright;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+
+                    Radio {
+                        text: t("streaming_net_depth_8");
+                        checked: !StreamingLogic.net-bit10;
+                        enabled: StreamingLogic.net-bit10-possible;
+                        clicked => { StreamingLogic.net-bit10-picked(false); }
+                    }
+
+                    Radio {
+                        text: t("streaming_net_depth_10");
+                        checked: StreamingLogic.net-bit10;
+                        enabled: StreamingLogic.net-bit10-possible;
+                        clicked => { StreamingLogic.net-bit10-picked(true); }
+                    }
+
+                    InfoTip {
+                        y: (parent.height - self.height) / 2;
+                        text: t("streaming_net_tip");
+                    }
+
+                    Rectangle { horizontal-stretch: 1; }
+                }
+
+                HorizontalLayout {
+                    padding-left: 164px;
+
+                    Text {
+                        text: StreamingLogic.net-bit10-possible ? t("streaming_net_10bit_hint") : t("streaming_net_10bit_off");
+                        color: Theme.secondary;
+                        wrap: word-wrap;
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 14px;
+
+                    Text {
+                        width: 150px;
+                        text: t("streaming_net_transport");
+                        color: Theme.text-bright;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+
+                    CheckBox {
+                        text: t("streaming_net_transport_tcp");
+                        checked: StreamingLogic.net-tcp-only;
+                        toggled => { StreamingLogic.net-tcp-toggled(self.checked); }
+                    }
+
+                    Text {
+                        text: t("streaming_net_tcp_hint");
+                        color: Theme.secondary;
+                        horizontal-stretch: 1;
+                        wrap: word-wrap;
+                        vertical-alignment: center;
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 14px;
+
+                    Text {
+                        width: 150px;
+                        text: t("streaming_net_hostname");
+                        color: Theme.text-bright;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+
+                    LineEdit {
+                        min-width: 260px;
+                        text: StreamingLogic.net-hostname;
+                        placeholder-text: StreamingLogic.net-hostname-placeholder;
+                        accepted(text) => { StreamingLogic.net-hostname-edited(text); }
+                        changed has-focus => {
+                            if !self.has-focus {
+                                StreamingLogic.net-hostname-edited(self.text);
+                            }
+                        }
+                    }
+
+                    Rectangle { horizontal-stretch: 1; }
+                }
+
+                HorizontalLayout {
+                    padding-left: 164px;
+
+                    Text {
+                        text: t("streaming_net_hostname_hint");
+                        color: Theme.secondary;
+                        wrap: word-wrap;
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 14px;
+
+                    Text {
+                        width: 150px;
+                        text: t("streaming_net_discovery");
+                        color: Theme.text-bright;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+
+                    Radio {
+                        text: t("streaming_net_discovery_auto");
+                        checked: !StreamingLogic.net-manual;
+                        clicked => { StreamingLogic.net-manual-picked(false); }
+                    }
+
+                    Radio {
+                        text: t("streaming_net_discovery_manual");
+                        checked: StreamingLogic.net-manual;
+                        clicked => { StreamingLogic.net-manual-picked(true); }
+                    }
+
+                    if StreamingLogic.net-manual : Text {
+                        text: t("streaming_net_port");
+                        color: Theme.text-bright;
+                        vertical-alignment: center;
+                    }
+
+                    if StreamingLogic.net-manual : SpinBox {
+                        width: 130px;
+                        minimum: 1024;
+                        maximum: 65535;
+                        value: StreamingLogic.net-port;
+                        edited(value) => { StreamingLogic.net-port-edited(value); }
+                    }
+
+                    Rectangle { horizontal-stretch: 1; }
+                }
+
+                HorizontalLayout {
+                    padding-left: 164px;
+
+                    Text {
+                        text: t("streaming_net_manual_hint");
+                        color: Theme.secondary;
+                        wrap: word-wrap;
+                    }
+                }
+
+                if StreamingLogic.net-manual && StreamingLogic.net-ip != "" : HorizontalLayout {
+                    padding-left: 164px;
+
+                    Rectangle {
+                        height: ip-row.preferred-height + 16px;
+                        border-radius: 8px * Theme.roundness;
+                        border-width: 1px;
+                        border-color: Theme.accent;
+                        background: Theme.row;
+
+                        ip-row := HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            spacing: 8px;
+
+                            Text {
+                                text: t("streaming_net_ip_label");
+                                color: Theme.text-bright;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                text: StreamingLogic.net-ip + " : " + StreamingLogic.net-port;
+                                color: #a3be8c;
+                                font-size: 18px;
+                                font-weight: 700;
+                                horizontal-stretch: 1;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+
+                if StreamingLogic.net-manual && StreamingLogic.net-port-warn != "" : HorizontalLayout {
+                    padding-left: 164px;
+
+                    Text {
+                        text: "⚠ " + StreamingLogic.net-port-warn;
+                        color: #ebcb8b;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            if DashboardLogic.wivrn-restart-needed && DashboardLogic.server-running : HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                Text {
+                    text: "⚠ " + t("dashboard_wivrn_restart_hint");
+                    color: #ebcb8b;
+                    vertical-alignment: center;
+                }
+
+                Button {
+                    text: t("dashboard_wivrn_restart");
+                    enabled: !DashboardLogic.server-stopping;
+                    clicked => { DashboardLogic.restart-server(); }
+                }
+            }
+
+            if StreamingLogic.status != "" : Text {
+                text: "⚠ " + StreamingLogic.status;
+                color: #ebcb8b;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    if StreamingLogic.openvr-ask-open : Popup {
+        title: t("streaming_openvr_title");
+        box-width: 460px;
+        accent: #ebcb8b;
+        closable: true;
+        close => { StreamingLogic.openvr-ask-answer(false); }
+
+        Text {
+            text: StreamingLogic.openvr-ask-text;
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            Button {
+                text: t("no_btn");
+                clicked => { StreamingLogic.openvr-ask-answer(false); }
+            }
+
+            Button {
+                text: t("yes_btn");
+                primary: true;
+                clicked => { StreamingLogic.openvr-ask-answer(true); }
+            }
+        }
+    }
+}

@@ -1,0 +1,128 @@
+import { Button, ComboBox, LineEdit } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { LockLogic } from "lock.slint";
+import { ScrollBox } from "optimize.slint";
+import { Popup } from "popup.slint";
+import { Label, SubmitBox, SubmitLogic, SubmitResult } from "submit.slint";
+
+export global AddModLogic {
+    in-out property <bool> open: false;
+    in-out property <[string]> games;
+    in-out property <int> game: 0;
+    in-out property <string> name;
+    in-out property <string> link;
+    in-out property <bool> link-ok: false;
+    in-out property <string> info;
+    in-out property <string> options;
+    callback show();
+    callback link-edited();
+    callback add(bool);
+}
+
+export component AddModPopup inherits Popup {
+    property <bool> ready: AddModLogic.games.length > 0 && AddModLogic.name != "" && AddModLogic.link-ok && !LockLogic.on;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("own_mod_title");
+    box-width: min(620px, root.width - 32px);
+    closable: !SubmitLogic.sending;
+    close => { AddModLogic.open = false; }
+
+    if !SubmitLogic.finished : ScrollBox {
+        plain: true;
+        limit: root.height - 170px;
+
+        VerticalLayout {
+            spacing: 10px;
+
+            HorizontalLayout {
+                spacing: 12px;
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+
+                    Label { text: t("own_mod_game"); }
+
+                    ComboBox {
+                        model: AddModLogic.games;
+                        current-index <=> AddModLogic.game;
+                    }
+                }
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+
+                    Label { text: t("own_mod_name"); }
+
+                    LineEdit { text <=> AddModLogic.name; }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 4px;
+
+                Label { text: t("own_mod_link"); }
+
+                LineEdit {
+                    placeholder-text: "https://…";
+                    text <=> AddModLogic.link;
+                    edited => { AddModLogic.link-edited(); }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 4px;
+
+                Label { text: t("own_tool_desc"); }
+
+                LineEdit { text <=> AddModLogic.info; }
+            }
+
+            VerticalLayout {
+                spacing: 4px;
+
+                Label { text: t("own_mod_options"); }
+
+                LineEdit {
+                    placeholder-text: "WINEDLLOVERRIDES=\"d3d9=n,b\" %command%";
+                    text <=> AddModLogic.options;
+                }
+            }
+
+            SubmitBox { text: t("own_mod_submit_text"); }
+        }
+    }
+
+    SubmitResult {
+        close => { AddModLogic.open = false; }
+    }
+
+    if !SubmitLogic.finished : HorizontalLayout {
+        spacing: 8px;
+
+        Button {
+            text: t("tools_cancel");
+            clicked => { AddModLogic.open = false; }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        Button {
+            text: t("own_tool_add_btn");
+            enabled: root.ready;
+            clicked => { AddModLogic.add(false); }
+        }
+
+        Button {
+            text: t("own_tool_submit_btn");
+            primary: true;
+            enabled: root.ready && AddModLogic.info != "";
+            clicked => { AddModLogic.add(true); }
+        }
+    }
+}

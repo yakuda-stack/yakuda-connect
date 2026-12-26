@@ -1,0 +1,332 @@
+import { Button, ScrollView, Slider } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { InfoTip } from "info_tip.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export struct CheckRow {
+    title: string,
+    detail: string,
+    state: int,
+    fix: string,
+}
+
+export global VrchatLogic {
+    in-out property <bool> shown: false;
+    in-out property <bool> open: false;
+    in-out property <bool> ready: false;
+    in-out property <float> cache-size: 30;
+    in-out property <int> cache-max: 130;
+    in-out property <string> cache-used;
+    in-out property <bool> linked: false;
+    in-out property <bool> check-open: false;
+    in-out property <bool> checking: false;
+    in-out property <[CheckRow]> checks;
+    in-out property <int> problems: 0;
+    in-out property <string> report;
+    in-out property <bool> copied: false;
+    callback opened();
+    callback cache-picked(int);
+    callback link-pictures();
+    callback open-pictures();
+    callback check();
+    callback fix(int);
+}
+
+component Hint inherits Text {
+    color: Theme.secondary;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+component Label inherits Text {
+    width: 96px;
+    color: Theme.text;
+    vertical-alignment: center;
+}
+
+export component VrchatExtras inherits VerticalLayout {
+    in property <bool> busy;
+    in property <bool> tight;
+    callback opening();
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    spacing: 8px;
+
+    Rectangle {
+        height: 24px;
+
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+
+            Text {
+                text: VrchatLogic.open ? "▾" : "▸";
+                color: Theme.accent;
+                vertical-alignment: center;
+            }
+
+            Text {
+                text: t("games_vrc_title");
+                color: Theme.text-strong;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                VrchatLogic.open = !VrchatLogic.open;
+                if VrchatLogic.open {
+                    root.opening();
+                    VrchatLogic.opened();
+                }
+            }
+        }
+    }
+
+    if VrchatLogic.open && !VrchatLogic.ready : Hint {
+        text: t("games_vrc_start_first");
+    }
+
+    if VrchatLogic.open && VrchatLogic.ready : HorizontalLayout {
+        spacing: 8px;
+
+        Label {
+            text: t("games_vrc_cache");
+        }
+
+        Slider {
+            horizontal-stretch: 1;
+            minimum: 30;
+            maximum: VrchatLogic.cache-max;
+            step: 1;
+            value <=> VrchatLogic.cache-size;
+            enabled: !root.busy;
+            released(value) => { VrchatLogic.cache-picked(round(value)); }
+        }
+
+        Text {
+            width: 64px;
+            text: round(VrchatLogic.cache-size) + " GB";
+            color: Theme.accent;
+            font-weight: 700;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            InfoTip {
+                text: t("games_vrc_cache_tip");
+            }
+        }
+    }
+
+    if VrchatLogic.open && VrchatLogic.ready : HorizontalLayout {
+        padding-left: 104px;
+
+        Hint {
+            text: (VrchatLogic.cache-used == "" ? "" : t("games_vrc_cache_used") + " " + VrchatLogic.cache-used + " · ") + t("games_vrc_cache_info");
+        }
+    }
+
+    if VrchatLogic.open && VrchatLogic.ready && !root.tight : HorizontalLayout {
+        padding-left: 104px;
+
+        Hint {
+            text: t("games_vrc_cache_advice");
+            color: #ebcb8b;
+        }
+    }
+
+    if VrchatLogic.open && VrchatLogic.ready : HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+
+        Label {
+            text: t("games_vrc_pictures");
+        }
+
+        Button {
+            icon: @image-url("../../assets/icons/picture.svg");
+            colorize-icon: true;
+            text: VrchatLogic.linked ? t("games_vrc_link_done") : t("games_vrc_link");
+            enabled: !root.busy && !VrchatLogic.linked;
+            clicked => { VrchatLogic.link-pictures(); }
+        }
+
+        Button {
+            icon: @image-url("../../assets/icons/folder.svg");
+            colorize-icon: true;
+            text: t("games_vrc_open_pictures");
+            clicked => { VrchatLogic.open-pictures(); }
+        }
+    }
+
+    if VrchatLogic.open && VrchatLogic.ready : HorizontalLayout {
+        padding-left: 104px;
+
+        Hint {
+            text: t("games_vrc_link_info");
+        }
+    }
+
+    if VrchatLogic.open && VrchatLogic.ready : HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+
+        Label {
+            text: t("games_vrc_videos");
+        }
+
+        Button {
+            icon: @image-url("../../assets/icons/search.svg");
+            colorize-icon: true;
+            text: t("games_vrc_check");
+            enabled: !root.busy;
+            clicked => { VrchatLogic.check(); }
+        }
+    }
+}
+
+export component VideoCheckPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("vrccheck_title");
+    box-width: min(620px, root.width - 32px);
+    closable: true;
+    close => { VrchatLogic.check-open = false; }
+
+    Text {
+        text: VrchatLogic.checking ? t("vrccheck_running")
+            : VrchatLogic.problems == 0 ? t("vrccheck_all_good")
+            : VrchatLogic.problems == 1 ? t("vrccheck_one_problem")
+            : VrchatLogic.problems + " " + t("vrccheck_problems");
+        color: VrchatLogic.checking ? Theme.accent : VrchatLogic.problems == 0 ? #a3be8c : #ebcb8b;
+        wrap: word-wrap;
+    }
+
+    if VrchatLogic.checks.length > 0 : Rectangle {
+        height: min((end.y + end.height) + 2px, root.height - 170px);
+        border-radius: 6px * Theme.roundness;
+        border-width: 1px;
+        border-color: Theme.border-soft;
+        background: Theme.window;
+
+        ScrollView {
+            x: 1px;
+            y: 1px;
+            width: parent.width - 2px;
+            height: parent.height - 2px;
+            content-width: self.visible-width;
+            content-height: (end.y + end.height);
+
+            list := VerticalLayout {
+                width: parent.width;
+                y: 0px;
+                height: 4000px;
+                alignment: start;
+
+                for check[index] in VrchatLogic.checks : Rectangle {
+                    HorizontalLayout {
+                        padding: 8px;
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 10px;
+
+                        Text {
+                            width: 16px;
+                            text: check.state == 1 ? "✔" : check.state == 2 ? "✖" : check.state == 3 ? "⚠" : "ℹ";
+                            color: check.state == 1 ? #a3be8c : check.state == 2 ? Theme.danger : check.state == 3 ? #ebcb8b : Theme.secondary;
+                        }
+
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 2px;
+
+                            Text {
+                                text: check.title;
+                                color: Theme.text-bright;
+                                wrap: word-wrap;
+                            }
+
+                            Hint {
+                                text: check.detail;
+                            }
+                        }
+
+                        if check.fix != "" : VerticalLayout {
+                            alignment: center;
+
+                            Button {
+                                text: t("vrccheck_fix");
+                                clicked => { VrchatLogic.fix(index); }
+                            }
+                        }
+                    }
+
+                    if index > 0 : Rectangle {
+                        y: 0px;
+                        height: 1px;
+                        background: Theme.inner;
+                    }
+                }
+
+                end := Rectangle {
+                    height: 2px;
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        Button {
+            icon: @image-url("../../assets/icons/copy.svg");
+            colorize-icon: true;
+            text: VrchatLogic.copied ? t("vrccheck_copied") : t("vrccheck_copy");
+            enabled: !VrchatLogic.checking;
+            clicked => {
+                report.select-all();
+                report.copy();
+                report.clear-selection();
+                VrchatLogic.copied = true;
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+
+            report := TextInput {
+                y: parent.height + 10px;
+                width: 400px;
+                text: VrchatLogic.report;
+                read-only: true;
+                single-line: false;
+            }
+
+            Hint {
+                x: 0px;
+                width: 100%;
+                text: t("vrccheck_copy_info");
+                vertical-alignment: center;
+            }
+        }
+
+        Button {
+            text: t("vrccheck_again");
+            enabled: !VrchatLogic.checking;
+            clicked => { VrchatLogic.check(); }
+        }
+    }
+}

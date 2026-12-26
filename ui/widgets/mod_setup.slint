@@ -1,0 +1,613 @@
+import { Button, ScrollView } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { AddonSection, AddonsLogic } from "addons.slint";
+import { FoldHead } from "fold.slint";
+import { GameBackupLogic } from "game_backup.slint";
+import { GameSettingsLogic, OptionsSection, ProtonSection, SaveRow } from "game_settings.slint";
+import { InfoTip, SiteButton } from "info_tip.slint";
+import { ScrollBox } from "optimize.slint";
+import { ProtonLogic } from "proton_updates.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export struct ModAction {
+    key: string,
+    text: string,
+}
+
+export struct ModStep {
+    text: string,
+    detail: string,
+    state: int,
+    current: bool,
+    actions: [ModAction],
+}
+
+export struct SnapshotRow {
+    id: string,
+    title: string,
+    info: string,
+    original: bool,
+}
+
+export global ModSetupLogic {
+    in-out property <bool> open: false;
+    in-out property <bool> busy: false;
+    in-out property <string> appid;
+    in-out property <string> name;
+    in-out property <[ModStep]> steps;
+    in-out property <bool> loaded: false;
+    in-out property <bool> ready: false;
+    in-out property <bool> removable: false;
+    in-out property <bool> old-exe: false;
+    in-out property <bool> settings: false;
+    in-out property <bool> proton-open: false;
+    in-out property <bool> guided: true;
+    in-out property <string> play-text;
+    in-out property <string> program;
+    in-out property <string> program-info;
+    in-out property <bool> program-installed: false;
+    in-out property <string> backup-info;
+    in-out property <bool> backups: true;
+    in-out property <string> author;
+    in-out property <bool> updatable: false;
+    in-out property <bool> cancellable: false;
+    in-out property <bool> cyberpunk-tip: false;
+    in-out property <[SnapshotRow]> snapshots;
+    in-out property <string> status;
+    in-out property <int> mood: 0;
+    in-out property <string> ask;
+    in-out property <string> ask-title;
+    in-out property <string> ask-text;
+    in-out property <string> ask-button;
+    callback show(string);
+    callback refresh();
+    callback run(string);
+    callback ask-restore(string);
+    callback ask-delete(string);
+    callback open-folder(string);
+    callback answer(bool);
+}
+
+component Line inherits Rectangle {
+    height: 1px;
+    background: Theme.inner;
+}
+
+component StepRow inherits HorizontalLayout {
+    in property <ModStep> step;
+
+    spacing: 10px;
+
+    Text {
+        width: 16px;
+        text: step.state == 1 ? "✔" : step.state == 2 ? "✖" : "○";
+        color: step.state == 1 ? #a3be8c : step.state == 2 ? Theme.danger : step.current ? #ebcb8b : Theme.secondary;
+    }
+
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 5px;
+
+        Text {
+            text: step.text;
+            color: step.state == 1 ? Theme.secondary : step.current ? Theme.text-strong : Theme.text;
+            font-weight: step.current ? 700 : 400;
+            wrap: word-wrap;
+        }
+
+        if step.current && step.detail != "" : Text {
+            text: step.detail;
+            color: Theme.secondary;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+
+        if step.current && step.actions.length > 0 : HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            padding-top: 3px;
+
+            for action[index] in step.actions : Button {
+                text: action.text;
+                primary: index == step.actions.length - 1;
+                enabled: !ModSetupLogic.busy;
+                clicked => { ModSetupLogic.run(action.key); }
+            }
+        }
+    }
+}
+
+component SnapshotLine inherits Rectangle {
+    in property <SnapshotRow> entry;
+
+    height: 52px;
+    border-radius: 6px * Theme.roundness;
+    background: Theme.well;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 8px;
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                Text {
+                    text: entry.title;
+                    color: Theme.text-strong;
+                    font-weight: 700;
+                }
+
+                if entry.original : Text {
+                    text: Lang.tr("mods_original", Lang.revision);
+                    color: #a3be8c;
+                    font-size: 11px;
+                    vertical-alignment: center;
+                }
+            }
+
+            Text {
+                text: entry.info;
+                color: Theme.secondary;
+                font-size: 12px;
+                overflow: elide;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            Button {
+                text: Lang.tr("mods_restore_btn", Lang.revision);
+                enabled: !ModSetupLogic.busy;
+                clicked => {
+                    if entry.original {
+                        ModSetupLogic.run("remove");
+                    } else {
+                        ModSetupLogic.ask-restore(entry.id);
+                    }
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            Button {
+                icon: @image-url("../../assets/icons/folder.svg");
+                colorize-icon: true;
+                clicked => { ModSetupLogic.open-folder(entry.id); }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            Button {
+                text: "🗑";
+                enabled: !ModSetupLogic.busy;
+                clicked => { ModSetupLogic.ask-delete(entry.id); }
+            }
+        }
+    }
+}
+
+component ProgramBox inherits Rectangle {
+    height: 52px;
+    border-radius: 6px * Theme.roundness;
+    background: Theme.well;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 8px;
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                Text {
+                    text: ModSetupLogic.program;
+                    color: Theme.text-strong;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+
+                SiteButton {
+                    clicked => { ModSetupLogic.run("site"); }
+                }
+            }
+
+            Text {
+                text: ModSetupLogic.author + " · " + ModSetupLogic.program-info;
+                color: Theme.secondary;
+                font-size: 12px;
+                overflow: elide;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            Button {
+                text: Lang.tr(ModSetupLogic.program-installed ? "mods_uninstall_btn" : "mods_install_btn", Lang.revision);
+                primary: !ModSetupLogic.program-installed;
+                enabled: !ModSetupLogic.busy;
+                clicked => { ModSetupLogic.run(ModSetupLogic.program-installed ? "uninstall" : "install"); }
+            }
+        }
+    }
+}
+
+export component ModSetupPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: ModSetupLogic.name;
+    box-width: min(620px, root.width - 32px);
+    closable: !ModSetupLogic.busy && !AddonsLogic.busy && !GameSettingsLogic.busy;
+    action-text: ModSetupLogic.ready && !ModSetupLogic.busy ? ModSetupLogic.play-text : "";
+    action-clicked => { ModSetupLogic.run("play"); }
+    close => {
+        ModSetupLogic.open = false;
+        if !ProtonLogic.busy {
+            ProtonLogic.status = "";
+        }
+    }
+
+    Timer {
+        interval: 3s;
+        running: !ModSetupLogic.busy;
+        triggered => { ModSetupLogic.refresh(); }
+    }
+
+    Line { }
+
+    ScrollBox {
+        plain: true;
+        limit: root.height - 165px - (ModSetupLogic.status != "" ? 40px : 0px) - (ModSetupLogic.settings && ModSetupLogic.proton-open ? 42px : 0px);
+
+        VerticalLayout {
+            spacing: 10px;
+
+            if ModSetupLogic.ready && ModSetupLogic.guided : HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                Text {
+                    text: "✔ " + t("mods_ready_long");
+                    color: #a3be8c;
+                }
+            }
+
+            if !ModSetupLogic.ready && ModSetupLogic.guided : VerticalLayout {
+                spacing: 8px;
+
+                for step in ModSetupLogic.steps : StepRow { step: step; }
+            }
+
+            if ModSetupLogic.program == "" && ModSetupLogic.loaded : HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                Text {
+                    text: "Mod " + ModSetupLogic.author;
+                    color: Theme.secondary;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+
+                SiteButton {
+                    clicked => { ModSetupLogic.run("site"); }
+                }
+            }
+
+            if ModSetupLogic.guided : Line { }
+
+            if ModSetupLogic.program != "" && ModSetupLogic.loaded && (ModSetupLogic.program-installed || !ModSetupLogic.guided) : ProgramBox { }
+
+            if ModSetupLogic.backups : HorizontalLayout {
+                spacing: 8px;
+
+                Text {
+                    text: t("mods_backups");
+                    color: Theme.text-strong;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+
+                if ModSetupLogic.guided : VerticalLayout {
+                    alignment: center;
+
+                    InfoTip {
+                        text: t("mods_backups_tip");
+                    }
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+
+                Button {
+                    text: "+ " + t("mods_backup_btn");
+                    enabled: ModSetupLogic.loaded && !ModSetupLogic.busy;
+                    clicked => { ModSetupLogic.run("backup"); }
+                }
+            }
+
+            if ModSetupLogic.backups : Text {
+                text: ModSetupLogic.backup-info;
+                color: Theme.secondary;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+
+            if ModSetupLogic.snapshots.length == 0 && ModSetupLogic.guided && GameBackupLogic.auto-mods : Text {
+                text: t("mods_backups_none");
+                color: Theme.secondary;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+
+            if ModSetupLogic.guided && !GameBackupLogic.auto-mods : Text {
+                text: t("mods_backups_off");
+                color: #ebcb8b;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+
+            if ModSetupLogic.snapshots.length > 0 : VerticalLayout {
+                spacing: 6px;
+
+                for row in ModSetupLogic.snapshots : SnapshotLine { entry: row; }
+            }
+
+            if ModSetupLogic.settings : Line { }
+
+            if ModSetupLogic.settings : FoldHead {
+                title: t("mods_proton_btn");
+                open: ModSetupLogic.proton-open;
+                clicked => { ModSetupLogic.run("settings-toggle"); }
+            }
+
+            if ModSetupLogic.settings && ModSetupLogic.proton-open : VerticalLayout {
+                spacing: 10px;
+
+                ProtonSection { }
+
+                OptionsSection {
+                    columns: root.width < 640px ? 1 : 2;
+                }
+            }
+
+            if AddonsLogic.rows.length > 0 || AddonsLogic.anti-cheat : Line { }
+
+            if AddonsLogic.rows.length > 0 || AddonsLogic.anti-cheat : AddonSection {
+                busy: ModSetupLogic.busy || GameSettingsLogic.busy;
+            }
+        }
+    }
+
+    Line { }
+
+    if ModSetupLogic.settings && ModSetupLogic.proton-open : SaveRow { }
+
+    if ModSetupLogic.status != "" : Text {
+        text: ModSetupLogic.status;
+        color: ModSetupLogic.mood == 1 ? #a3be8c : ModSetupLogic.mood == 2 ? Theme.danger : Theme.accent;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        if ModSetupLogic.removable : Button {
+            text: t("mods_remove_btn");
+            enabled: !ModSetupLogic.busy && !AddonsLogic.busy;
+            clicked => { ModSetupLogic.run("remove"); }
+        }
+
+        if ModSetupLogic.cancellable && ModSetupLogic.busy : Button {
+            text: t("tools_cancel");
+            clicked => { ModSetupLogic.run("cancel"); }
+        }
+
+        if ModSetupLogic.updatable && ModSetupLogic.ready && !ModSetupLogic.busy : Button {
+            text: t("mods_update_btn");
+            enabled: !AddonsLogic.busy;
+            clicked => { ModSetupLogic.run("zip"); }
+        }
+
+        if ModSetupLogic.old-exe : Button {
+            text: t("games_ds_undo_btn");
+            enabled: !ModSetupLogic.busy;
+            clicked => { ModSetupLogic.run("undo-exe"); }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+
+        Button {
+            text: t("games_ds_guide_btn");
+            clicked => { ModSetupLogic.run("guide"); }
+        }
+    }
+}
+
+export component ModAskPopup inherits Popup {
+    title: ModSetupLogic.ask-title;
+    accent: ModSetupLogic.ask == "options" ? Theme.accent : #ebcb8b;
+    box-width: min(460px, root.width - 32px);
+
+    Text {
+        text: ModSetupLogic.ask-text;
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    if ModSetupLogic.ask == "remove" : Text {
+        text: Lang.tr("mods_verify", Lang.revision);
+        color: verify.has-hover ? Theme.accent-hover : Theme.accent;
+        wrap: word-wrap;
+
+        verify := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { ModSetupLogic.run("verify"); }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: end;
+
+        Button {
+            text: Lang.tr("tools_cancel", Lang.revision);
+            clicked => { ModSetupLogic.answer(false); }
+        }
+
+        Button {
+            text: ModSetupLogic.ask-button;
+            primary: true;
+            clicked => { ModSetupLogic.answer(true); }
+        }
+    }
+}
+
+component TipText inherits VerticalLayout {
+    in property <string> title;
+    in property <string> text;
+    in property <string> note;
+
+    alignment: start;
+    spacing: 4px;
+
+    Text {
+        text: title;
+        color: Theme.text-strong;
+        font-weight: 700;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: root.text;
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    if note != "" : Text {
+        text: note;
+        color: Theme.text-dim;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+}
+
+component LauncherPicture inherits Rectangle {
+    width: 330px;
+    height: 143px;
+
+    Image {
+        width: 100%;
+        height: 100%;
+        source: @image-url("../../assets/cyberpunk_launcher.png");
+    }
+
+    Rectangle {
+        x: 3px;
+        y: 73px;
+        width: 324px;
+        height: 67px;
+        border-width: 2px;
+        border-radius: 6px * Theme.roundness;
+        border-color: Theme.accent;
+    }
+}
+
+export component CyberpunkTipPopup inherits Popup {
+    property <bool> narrow: root.width < 680px;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("mods_cp_tip_title");
+    box-width: min(740px, root.width - 32px);
+
+    Text {
+        text: t("mods_cp_tip_sub");
+        color: Theme.secondary;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    ScrollBox {
+        plain: true;
+        limit: root.height - 170px;
+
+        VerticalLayout {
+            spacing: 12px;
+
+            HorizontalLayout {
+                spacing: 16px;
+
+                if !narrow : VerticalLayout {
+                    alignment: start;
+
+                    LauncherPicture { }
+                }
+
+                TipText {
+                    horizontal-stretch: 1;
+                    title: t("mods_cp_tip_menu");
+                    text: t("mods_cp_tip_menu_text");
+                    note: t("mods_cp_tip_menu_note");
+                }
+            }
+
+            if narrow : HorizontalLayout {
+                alignment: start;
+
+                LauncherPicture { }
+            }
+
+            Line { }
+
+            TipText {
+                title: t("mods_cp_tip_open");
+                text: t("mods_cp_tip_open_text");
+                note: t("mods_cp_tip_open_note");
+            }
+
+            Line { }
+
+            TipText {
+                title: t("mods_cp_tip_stream");
+                text: t("mods_cp_tip_stream_text");
+            }
+        }
+    }
+
+    HorizontalLayout {
+        alignment: end;
+
+        Button {
+            text: t("mods_cp_tip_ok");
+            primary: true;
+            clicked => { ModSetupLogic.cyberpunk-tip = false; }
+        }
+    }
+}

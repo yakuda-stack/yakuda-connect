@@ -1,0 +1,31 @@
+import { Theme } from "../theme.slint";
+
+export component TabButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked();
+
+    height: 36px;
+    border-radius: 6px * Theme.roundness;
+    border-width: 1px;
+    border-color: root.active ? Theme.accent : (touch.has-hover ? Theme.border-strong : Theme.border-soft);
+    background: root.active ? Theme.inner : (touch.has-hover ? Theme.hover : Theme.card);
+    animate background, border-color { duration: 120ms; }
+
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+
+        Text {
+            text: root.text;
+            color: root.active ? Theme.text-strong : Theme.text-dim;
+            font-weight: root.active ? 700 : 400;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}

@@ -1,0 +1,492 @@
+import { Button, CheckBox, ComboBox } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+import { ScrollBox } from "optimize.slint";
+import { PerformanceLogic, PerformanceRow, StepRow } from "performance.slint";
+import { Card } from "card.slint";
+import { Popup } from "popup.slint";
+import { InstallLogic } from "../tabs/install.slint";
+import { LockLogic } from "lock.slint";
+import { TourLogic } from "tour.slint";
+import { WayvrLogic } from "wayvr_design.slint";
+
+export struct FirstRunChoice {
+    text: string,
+    info: string,
+    checked: bool,
+}
+
+export global FirstRunLogic {
+    in-out property <bool> open: false;
+    in-out property <string> page;
+    in-out property <int> index: 0;
+    in-out property <[string]> pages;
+    in-out property <[FirstRunChoice]> choices;
+    in-out property <string> error;
+    in-out property <bool> untested: false;
+    in-out property <bool> set-up: false;
+    in-out property <bool> firewall-open: false;
+    in-out property <bool> wayvr-there: false;
+    in-out property <[PerformanceRow]> summary;
+    in-out property <string> import-message;
+    in-out property <bool> import-bad: false;
+    callback start();
+    callback start-import();
+    callback close();
+    callback next();
+    callback choose(int, bool);
+    callback take-over();
+    callback set-up-all();
+    callback set-up-firewall();
+    callback install-wayvr();
+    callback keep-list(bool);
+    callback finish(bool);
+}
+
+component Steps inherits HorizontalLayout {
+    spacing: 6px;
+
+    for name[index] in FirstRunLogic.pages : HorizontalLayout {
+        property <bool> done: index < FirstRunLogic.index;
+        property <bool> now: index == FirstRunLogic.index;
+
+        spacing: 6px;
+        horizontal-stretch: index == 0 ? 0 : 1;
+
+        if index > 0 : VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+
+            Rectangle {
+                height: 2px;
+                min-width: 10px;
+                background: Theme.inner;
+            }
+        }
+
+        Rectangle {
+            width: 22px;
+            height: 22px;
+            border-radius: 11px;
+            background: done ? Theme.bound : now ? Theme.accent : Theme.inner;
+
+            Text {
+                text: done ? "✓" : index + 1;
+                color: done || now ? Theme.on-accent : Theme.text-dim;
+                font-size: 11px;
+                font-weight: 700;
+            }
+        }
+
+        Text {
+            text: name;
+            color: now ? Theme.text-bright : Theme.faint;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component Heading inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> mark;
+
+    alignment: start;
+    spacing: 10px;
+
+    Text {
+        text: root.text;
+        color: Theme.text-strong;
+        font-size: 16px;
+        font-weight: 700;
+        vertical-alignment: center;
+    }
+
+    if root.mark != "" : VerticalLayout {
+        alignment: center;
+
+        Rectangle {
+            width: mark-text.preferred-width + 18px;
+            height: 20px;
+            border-radius: 10px;
+            background: #ebcb8b;
+
+            mark-text := Text {
+                text: root.mark;
+                color: Theme.on-accent;
+                font-size: 11px;
+                font-weight: 700;
+            }
+        }
+    }
+}
+
+component Line inherits Text {
+    color: Theme.text;
+    wrap: word-wrap;
+}
+
+component ImportPage inherits VerticalLayout {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    spacing: 10px;
+
+    Heading { text: t("first_run_import_title"); }
+
+    Line { text: t("first_run_import_text"); }
+
+    for choice[index] in FirstRunLogic.choices : VerticalLayout {
+        CheckBox {
+            text: choice.text;
+            checked: choice.checked;
+            toggled => { FirstRunLogic.choose(index, self.checked); }
+        }
+
+        if choice.info != "" : HorizontalLayout {
+            padding-left: 30px;
+
+            Line {
+                text: choice.info;
+                color: Theme.secondary;
+                font-size: 12px;
+            }
+        }
+    }
+
+    Line {
+        text: t("first_run_import_hint");
+        color: Theme.secondary;
+    }
+
+    if FirstRunLogic.error != "" : Line {
+        text: FirstRunLogic.error;
+        color: Theme.danger-soft;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        Button {
+            text: FirstRunLogic.set-up ? t("first_run_skip") : t("first_run_import_no");
+            clicked => { FirstRunLogic.next(); }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        Button {
+            text: t("first_run_import_yes");
+            primary: true;
+            clicked => { FirstRunLogic.take-over(); }
+        }
+    }
+}
+
+component PerformancePage inherits VerticalLayout {
+    in property <length> limit;
+    property <bool> finished: !PerformanceLogic.busy && (PerformanceLogic.open-count == 0 || (PerformanceLogic.message != "" && PerformanceLogic.done));
+    property <bool> nothing-chosen: !PerformanceLogic.busy && PerformanceLogic.open-count == 1 && PerformanceLogic.ask-realtime && !PerformanceLogic.realtime;
+    property <bool> again: !PerformanceLogic.busy && !root.finished && PerformanceLogic.message != "";
+
+    changed finished => {
+        if root.finished {
+            FirstRunLogic.next();
+        }
+    }
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    spacing: 10px;
+
+    Heading {
+        text: t("first_run_perf_title");
+    }
+
+    ScrollBox {
+        limit: root.limit;
+        plain: true;
+
+        VerticalLayout {
+            spacing: 6px;
+
+            for row in PerformanceLogic.rows : StepRow {
+                step: row;
+            }
+        }
+    }
+
+    if FirstRunLogic.untested && !root.finished : Rectangle {
+        background: #38352e;
+        border-radius: 6px * Theme.roundness;
+        border-width: 1px;
+        border-color: #ebcb8b;
+
+        VerticalLayout {
+            padding: 10px;
+
+            Text {
+                text: "⚠ " + t("first_run_untested") + " " + t("first_run_report");
+                color: #ebcb8b;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    if PerformanceLogic.ask-realtime && !root.finished : CheckBox {
+        text: t("perf_ask_realtime");
+        checked <=> PerformanceLogic.realtime;
+    }
+
+    Line {
+        text: PerformanceLogic.working ? t("perf_working") : PerformanceLogic.message != "" ? PerformanceLogic.message : root.nothing-chosen ? t("first_run_only_realtime") : PerformanceLogic.ask-realtime ? t("first_run_next_realtime") : t("first_run_next_hint");
+        color: PerformanceLogic.working ? Theme.accent : PerformanceLogic.message != "" ? PerformanceLogic.level-color(PerformanceLogic.message-level) : Theme.secondary;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        if !root.finished && !root.nothing-chosen : Button {
+            text: t("first_run_skip");
+            enabled: !PerformanceLogic.busy;
+            clicked => { FirstRunLogic.next(); }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        if !root.finished && !root.nothing-chosen : Button {
+            text: root.again ? t("first_run_retry") : t("tour_next");
+            primary: true;
+            enabled: !PerformanceLogic.busy;
+            clicked => { FirstRunLogic.set-up-all(); }
+        }
+
+        if root.finished || root.nothing-chosen : Button {
+            text: t("tour_next");
+            primary: true;
+            clicked => { FirstRunLogic.next(); }
+        }
+    }
+}
+
+component WayvrPage inherits VerticalLayout {
+    in property <length> limit;
+    property <bool> finished: WayvrLogic.installed && !WayvrLogic.busy && !WayvrLogic.failed;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    spacing: 10px;
+
+    Heading { text: t("first_run_wayvr_title"); }
+
+    Rectangle {
+        height: max(80px, min(190px, root.limit));
+        border-radius: 6px * Theme.roundness;
+        clip: true;
+
+        Image {
+            width: 100%;
+            height: 100%;
+            source: @image-url("../../assets/wayvr_preview.jpg");
+            image-fit: cover;
+        }
+    }
+
+    Line { text: FirstRunLogic.wayvr-there ? t("first_run_wayvr_design") : t("first_run_wayvr_text"); }
+
+    if !FirstRunLogic.wayvr-there && WayvrLogic.methods.length > 1 && !root.finished : HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+
+        Text {
+            text: t("first_run_wayvr_method");
+            color: Theme.secondary;
+            vertical-alignment: center;
+        }
+
+        ComboBox {
+            width: 220px;
+            enabled: !WayvrLogic.busy;
+            model: WayvrLogic.methods;
+            current-index <=> WayvrLogic.method-index;
+        }
+    }
+
+    if !FirstRunLogic.wayvr-there && !root.finished : CheckBox {
+        text: t("wayvr_autostart");
+        enabled: !WayvrLogic.busy;
+        checked <=> WayvrLogic.autostart;
+    }
+
+    if WayvrLogic.status != "" : Line {
+        text: WayvrLogic.status;
+        color: WayvrLogic.failed ? Theme.danger-soft : WayvrLogic.busy ? Theme.accent : #a3be8c;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        if !root.finished : Button {
+            text: t("first_run_skip");
+            enabled: !WayvrLogic.busy;
+            clicked => { FirstRunLogic.next(); }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        Button {
+            text: root.finished ? t("tour_next") : t("first_run_install");
+            primary: true;
+            enabled: !WayvrLogic.busy;
+            clicked => {
+                if root.finished {
+                    FirstRunLogic.next();
+                } else {
+                    FirstRunLogic.install-wayvr();
+                }
+            }
+        }
+    }
+}
+
+component ToolsPage inherits VerticalLayout {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    spacing: 10px;
+
+    Heading { text: t("first_run_tools_title"); }
+
+    Line { text: t("first_run_tools_text"); }
+
+    Line { text: t("first_run_tools_how"); }
+
+    Line {
+        text: t("first_run_tools_hint");
+        color: Theme.secondary;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        Button {
+            text: t("first_run_tools_no");
+            clicked => { FirstRunLogic.keep-list(false); }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        Button {
+            text: t("first_run_tools_yes");
+            primary: true;
+            clicked => { FirstRunLogic.keep-list(true); }
+        }
+    }
+}
+
+component FinishPage inherits VerticalLayout {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    spacing: 10px;
+
+    Heading { text: t("first_run_done_title") + " 🎉"; }
+
+    VerticalLayout {
+        spacing: 6px;
+
+        for row in FirstRunLogic.summary : StepRow {
+            step: row;
+        }
+    }
+
+    Line { text: t("first_run_done_text"); }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        Button {
+            text: t("first_run_dashboard");
+            clicked => { FirstRunLogic.finish(false); }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        Button {
+            text: "🧭 " + t("tour_btn");
+            primary: true;
+            clicked => { FirstRunLogic.finish(true); }
+        }
+    }
+}
+
+export component FirstRunPopup inherits Popup {
+    title: Lang.tr("first_run_title", Lang.revision);
+    box-width: min(600px, root.width - 40px);
+    closable: !PerformanceLogic.busy && !WayvrLogic.busy;
+    close => { FirstRunLogic.close(); }
+
+    if FirstRunLogic.pages.length > 1 : Steps { }
+
+    if FirstRunLogic.page == "import" : ImportPage { }
+
+    if FirstRunLogic.page == "performance" : PerformancePage {
+        limit: max(120px, root.height - (FirstRunLogic.untested ? 400px : 280px));
+    }
+
+    if FirstRunLogic.page == "wayvr" : WayvrPage {
+        limit: root.height - 415px;
+    }
+
+    if FirstRunLogic.page == "tools" : ToolsPage { }
+
+    if FirstRunLogic.page == "finish" : FinishPage { }
+}
+
+component SetupButton inherits Button {
+    horizontal-stretch: 1;
+    min-width: 150px;
+    preferred-width: 200px;
+}
+
+export component SetupCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("setup_group");
+    tour: "setup";
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        SetupButton {
+            text: "🧭 " + t("tour_btn");
+            clicked => { TourLogic.start(); }
+        }
+
+        SetupButton {
+            text: "🛠 " + t("first_run_btn");
+            enabled: InstallLogic.all-installed && !LockLogic.on;
+            clicked => { FirstRunLogic.start(); }
+        }
+
+        SetupButton {
+            text: "📥 " + t("setup_import_btn");
+            enabled: !LockLogic.on;
+            clicked => { FirstRunLogic.start-import(); }
+        }
+    }
+
+    if FirstRunLogic.import-message != "" : Text {
+        text: FirstRunLogic.import-message;
+        color: FirstRunLogic.import-bad ? #ebcb8b : #a3be8c;
+        wrap: word-wrap;
+    }
+}

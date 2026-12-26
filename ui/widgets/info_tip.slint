@@ -1,0 +1,93 @@
+import { Theme } from "../theme.slint";
+
+export global TipState {
+    in-out property <string> text;
+    in-out property <length> x;
+    in-out property <length> y;
+    in-out property <bool> shown: false;
+}
+
+export component InfoTip inherits Rectangle {
+    in property <string> text;
+
+    function show() {
+        TipState.text = root.text;
+        TipState.x = root.absolute-position.x;
+        TipState.y = root.absolute-position.y + root.height + 6px;
+        TipState.shown = true;
+    }
+
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: area.has-hover ? Theme.accent : Theme.secondary;
+
+    Text {
+        text: "i";
+        color: area.has-hover ? Theme.accent : Theme.secondary;
+        font-size: 11px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.show(); }
+        changed has-hover => {
+            if self.has-hover {
+                root.show();
+            } else if TipState.text == root.text {
+                TipState.shown = false;
+            }
+        }
+    }
+}
+
+export component TipOverlay inherits Rectangle {
+    in property <length> tip-width: 340px;
+
+    if TipState.shown : Rectangle {
+        x: min(TipState.x - root.absolute-position.x, root.width - root.tip-width - 8px);
+        y: max(8px, min(TipState.y - root.absolute-position.y, root.height - self.height - 8px));
+        width: root.tip-width;
+        height: layout.preferred-height;
+        background: Theme.inner;
+        border-radius: 6px * Theme.roundness;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+
+        layout := VerticalLayout {
+            padding: 8px;
+
+            Text {
+                text: TipState.text;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+export component SiteButton inherits Rectangle {
+    callback clicked();
+
+    width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: touch.has-hover ? Theme.accent-hover : Theme.accent;
+
+    Text {
+        text: "i";
+        color: touch.has-hover ? Theme.accent-hover : Theme.accent;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}

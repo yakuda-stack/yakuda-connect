@@ -1,0 +1,112 @@
+import { Button, CheckBox } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+import { Popup } from "popup.slint";
+
+export struct OldTool {
+    name: string,
+    info: string,
+    checked: bool,
+}
+
+export global OldToolsLogic {
+    in-out property <bool> open: false;
+    in-out property <bool> busy: false;
+    in-out property <bool> finished: false;
+    in-out property <bool> failed: false;
+    in-out property <string> status;
+    in-out property <[OldTool]> tools;
+    callback choose(int, bool);
+    callback take-over();
+    callback later();
+    callback never();
+}
+
+export component OldToolsPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("old_tools_title");
+    accent: #ebcb8b;
+    box-width: min(560px, root.width - 40px);
+    closable: !OldToolsLogic.busy;
+    close => { OldToolsLogic.later(); }
+
+    if !OldToolsLogic.finished : Text {
+        text: t("old_tools_text");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    if !OldToolsLogic.finished : VerticalLayout {
+        spacing: 6px;
+
+        for tool[index] in OldToolsLogic.tools : HorizontalLayout {
+            alignment: start;
+            spacing: 10px;
+
+            CheckBox {
+                text: tool.name;
+                checked: tool.checked;
+                enabled: !OldToolsLogic.busy;
+                toggled => { OldToolsLogic.choose(index, self.checked); }
+            }
+
+            Text {
+                text: tool.info;
+                color: Theme.secondary;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    if !OldToolsLogic.finished : Text {
+        text: t("old_tools_hint");
+        color: Theme.secondary;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    if OldToolsLogic.status != "" : Text {
+        text: OldToolsLogic.status;
+        color: OldToolsLogic.failed ? #ebcb8b : OldToolsLogic.finished ? #a3be8c : Theme.accent;
+        wrap: word-wrap;
+    }
+
+    if !OldToolsLogic.finished : HorizontalLayout {
+        spacing: 8px;
+
+        Button {
+            text: t("old_tools_never");
+            enabled: !OldToolsLogic.busy;
+            clicked => { OldToolsLogic.never(); }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        Button {
+            text: t("old_tools_later");
+            enabled: !OldToolsLogic.busy;
+            clicked => { OldToolsLogic.later(); }
+        }
+
+        Button {
+            text: t("first_run_import_yes");
+            primary: true;
+            enabled: !OldToolsLogic.busy;
+            clicked => { OldToolsLogic.take-over(); }
+        }
+    }
+
+    if OldToolsLogic.finished : HorizontalLayout {
+        alignment: end;
+
+        Button {
+            text: t("tools_updates_finish");
+            primary: true;
+            clicked => { OldToolsLogic.open = false; }
+        }
+    }
+}

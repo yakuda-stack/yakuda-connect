@@ -1,0 +1,133 @@
+import { Button } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { ScrollBox } from "optimize.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export struct ChangedGame {
+    appid: string,
+    name: string,
+    change: string,
+    info: string,
+    saved: bool,
+}
+
+export global ProtonChangedLogic {
+    in-out property <bool> open: false;
+    in-out property <[ChangedGame]> games;
+    in-out property <string> pictures;
+    callback show-backups(string, string);
+}
+
+component Hint inherits Text {
+    color: Theme.secondary;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+component GameLine inherits Rectangle {
+    in property <ChangedGame> game;
+    in property <bool> first;
+
+    height: 66px;
+
+    if !root.first : Rectangle {
+        y: 0px;
+        height: 1px;
+        background: Theme.inner;
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+
+            Text {
+                text: game.name;
+                color: Theme.text-strong;
+                font-weight: 700;
+                overflow: elide;
+            }
+
+            Text {
+                text: game.change;
+                color: Theme.accent;
+                font-size: 12px;
+                overflow: elide;
+            }
+
+            Hint {
+                text: game.info;
+                color: game.saved ? #a3be8c : Theme.secondary;
+                wrap: no-wrap;
+                overflow: elide;
+            }
+        }
+
+        if game.saved : VerticalLayout {
+            alignment: center;
+
+            Button {
+                text: Lang.tr("games_backup_title", Lang.revision);
+                clicked => { ProtonChangedLogic.show-backups(game.appid, game.name); }
+            }
+        }
+    }
+}
+
+export component ProtonChangedPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("proton_changed_title");
+    box-width: min(560px, root.width - 32px);
+    closable: true;
+    close => { ProtonChangedLogic.open = false; }
+
+    ScrollBox {
+        limit: max(80px, root.height - 380px);
+
+        for game[index] in ProtonChangedLogic.games : GameLine {
+            game: game;
+            first: index == 0;
+        }
+    }
+
+    Text {
+        text: t("proton_changed_text");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: t("proton_changed_steps");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: t("proton_changed_warning");
+        color: #ebcb8b;
+        wrap: word-wrap;
+    }
+
+    if ProtonChangedLogic.pictures != "" : Hint {
+        text: ProtonChangedLogic.pictures;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+
+        Button {
+            text: t("proton_changed_ok");
+            primary: true;
+            clicked => { ProtonChangedLogic.open = false; }
+        }
+    }
+}

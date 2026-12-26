@@ -1,0 +1,324 @@
+import { Lang } from "lang.slint";
+import { ApkPopups, InstallTab, InstallLogic } from "tabs/install.slint";
+import { DashboardTab, DashboardLogic } from "tabs/dashboard.slint";
+import { StreamingTab, StreamingLogic } from "tabs/streaming.slint";
+import { AddToolLogic, AddToolPopup } from "widgets/add_tool.slint";
+import { ObsoletePopup, ToolsTab, ToolsLogic, UpdatesPopup } from "tabs/tools.slint";
+import { GamesTab, GamesLogic } from "tabs/games.slint";
+import { ControlsLogic, ControlsTab, UnsavedPopup } from "tabs/controls.slint";
+import { SettingsTab } from "tabs/settings.slint";
+import { ProtonLogic, ProtonUpdatesPopup } from "widgets/proton_updates.slint";
+import { GoneGamesLogic, GoneGamesPopup } from "widgets/gone_games.slint";
+import { ProtonChangedLogic, ProtonChangedPopup } from "widgets/proton_changed.slint";
+import { BindingEditorLogic, BindingEditorPopup } from "widgets/binding_editor.slint";
+import { ExtraEditorPopup, ExtraLogic } from "widgets/extra_editor.slint";
+import { XrEditorLogic, XrEditorPopup } from "widgets/openxr_editor.slint";
+import { TurningLogic, TurningPopup } from "widgets/turning.slint";
+import { DeadzoneLogic, DeadzonePopup, LighthousePopup } from "widgets/deadzone.slint";
+import { WayvrLogic, WayvrPreview } from "widgets/wayvr_design.slint";
+import { AppUpdateLogic, AppUpdatePopup } from "widgets/app_update.slint";
+import { FeedbackLogic, FeedbackPopup } from "widgets/feedback.slint";
+import { CommunityLogic, NotesPopup } from "widgets/community.slint";
+import { ProfilePopup, ProfilesLogic, ProfileSwitch, ProfileWindow } from "widgets/profiles.slint";
+import { FirstRunLogic, FirstRunPopup } from "widgets/first_run.slint";
+import { XrizerLogic, XrizerPopup } from "widgets/xrizer_ask.slint";
+import { LockBar, LockCover, LockLogic } from "widgets/lock.slint";
+import { OldToolsLogic, OldToolsPopup } from "widgets/old_tools.slint";
+import { RuntimeAskPopup, RuntimeLogic } from "widgets/vr_runtime.slint";
+import { TourCard, TourLogic, TourMark } from "widgets/tour.slint";
+import { TipOverlay } from "widgets/info_tip.slint";
+import { Theme } from "theme.slint";
+
+component SidebarButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    in property <bool> enabled: true;
+    in property <string> badge;
+    callback clicked();
+    callback badge-clicked();
+
+    background: active ? Theme.nav : ta.has-hover && root.enabled ? Theme.hover : transparent;
+    animate background { duration: 150ms; }
+    height: 40px;
+    border-radius: 4px * Theme.roundness;
+
+    Text {
+        text: root.text;
+        color: !root.enabled ? Theme.disabled : root.active ? Theme.nav-text : Theme.text-strong;
+        x: 12px;
+        y: (parent.height - self.height) / 2;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { if (root.enabled) { root.clicked(); } }
+    }
+
+    if root.badge != "" : Rectangle {
+        width: badge-text.preferred-width + 14px;
+        height: 22px;
+        x: parent.width - self.width - 8px;
+        y: (parent.height - self.height) / 2;
+        border-radius: 11px;
+        background: badge-ta.has-hover ? #f0d9a8 : #ebcb8b;
+
+        badge-text := Text {
+            x: 7px;
+            y: (parent.height - self.height) / 2;
+            text: root.badge;
+            color: Theme.on-accent;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        badge-ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.badge-clicked(); }
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "yakuda-connect";
+    icon: @image-url("../assets/yakuda-connect.svg");
+    preferred-width: 1080px;
+    preferred-height: 900px;
+    min-width: 700px;
+    min-height: 500px;
+    background: Theme.window;
+
+    Image {
+        source: @image-url("../assets/yakuda-connect.svg");
+        width: 32px;
+        height: 32px;
+        x: 10px;
+        y: 10px;
+    }
+    in-out property <int> active-tab: 0;
+    property <[string]> tabs: [
+        "nav_installation",
+        "nav_dashboard",
+        "nav_streaming",
+        "nav_tools",
+        "nav_games",
+        "nav_controls",
+        "nav_settings"
+    ];
+
+    changed active-tab => {
+        if root.active-tab == 0 && !InstallLogic.busy {
+            InstallLogic.refresh();
+        }
+        if root.active-tab == 1 {
+            DashboardLogic.refresh();
+        }
+    }
+
+    if Theme.has-background : Image {
+        width: 100%;
+        height: 100%;
+        source: Theme.background;
+        image-fit: cover;
+    }
+
+    HorizontalLayout {
+        // Sidebar
+        Rectangle {
+            width: 200px;
+            background: Theme.sidebar;
+
+            VerticalLayout {
+                alignment: start;
+                padding: 10px;
+                spacing: 5px;
+
+                for tab[index] in root.tabs : SidebarButton {
+                    text: Lang.tr(tab, Lang.revision);
+                    active: root.active-tab == index;
+                    enabled: InstallLogic.all-installed || index == 0 || index == 6;
+                    badge: !InstallLogic.all-installed || LockLogic.on ? ""
+                        : index == 3 && ToolsLogic.update-count > 0 ? "⬆ " + ToolsLogic.update-count
+                        : index == 4 && ProtonLogic.updates.length > 0 ? "⬆ " + ProtonLogic.updates.length : "";
+                    clicked => {
+                        root.active-tab = index;
+                    }
+                    badge-clicked => {
+                        if index == 4 {
+                            if !ProtonLogic.busy {
+                                ProtonLogic.status = "";
+                                ProtonLogic.finished = false;
+                            }
+                            ProtonLogic.open = true;
+                        } else {
+                            ToolsLogic.updates-status = "";
+                            ToolsLogic.updates-finished = false;
+                            ToolsLogic.updates-open = true;
+                        }
+                    }
+                }
+            }
+
+            ProfileSwitch {
+                x: 10px;
+                y: parent.height - self.height - 10px;
+                width: parent.width - 20px;
+                height: self.preferred-height;
+                room: root.height - 60px;
+            }
+        }
+
+        // Main area
+        Rectangle {
+            background: Theme.page;
+
+            FocusScope {
+                width: parent.width;
+                height: parent.height;
+                focus-on-click: false;
+                focus-on-tab-navigation: false;
+
+                capture-key-pressed(event) => {
+                    LockLogic.on && (event.text == Key.Tab || event.text == Key.Backtab) ? accept : reject
+                }
+
+                bar-space := Rectangle {
+                    y: 0px;
+                    height: LockLogic.on ? 64px : 0px;
+
+                    if LockLogic.on : LockBar {
+                        x: 20px;
+                        y: 20px;
+                        width: parent.width - 40px;
+                        height: 44px;
+                    }
+                }
+
+                if root.active-tab == 0 : InstallTab { y: bar-space.height; width: parent.width; height: parent.height - bar-space.height; }
+                if root.active-tab == 1 : DashboardTab { y: bar-space.height; width: parent.width; height: parent.height - bar-space.height; }
+                if root.active-tab == 2 : StreamingTab { y: bar-space.height; width: parent.width; height: parent.height - bar-space.height; }
+                if root.active-tab == 3 : ToolsTab { y: bar-space.height; width: parent.width; height: parent.height - bar-space.height; }
+                if root.active-tab == 4 : GamesTab { y: bar-space.height; width: parent.width; height: parent.height - bar-space.height; }
+                if root.active-tab == 5 : ControlsTab { y: bar-space.height; width: parent.width; height: parent.height - bar-space.height; }
+                if root.active-tab == 6 : SettingsTab { y: bar-space.height; width: parent.width; height: parent.height - bar-space.height; }
+
+                if LockLogic.on && (root.active-tab == 0 || root.active-tab == 2) : LockCover {
+                    y: bar-space.height;
+                    width: parent.width;
+                    height: parent.height - bar-space.height;
+                }
+            }
+
+            TourMark { id: "page"; }
+        }
+    }
+
+    if AddToolLogic.open : AddToolPopup { }
+
+    if ToolsLogic.updates-open : UpdatesPopup { }
+
+    if GoneGamesLogic.open : GoneGamesPopup { }
+
+    if ProtonLogic.open : ProtonUpdatesPopup { }
+
+    if ProtonChangedLogic.open : ProtonChangedPopup { }
+
+    if ToolsLogic.obsolete-open : ObsoletePopup { }
+
+    if BindingEditorLogic.open : BindingEditorPopup { }
+
+    if XrEditorLogic.open : XrEditorPopup { }
+
+    if ExtraLogic.open : ExtraEditorPopup { }
+
+    if TurningLogic.open : TurningPopup { }
+    if DeadzoneLogic.open : DeadzonePopup { }
+    if DeadzoneLogic.ask : LighthousePopup { }
+    if ControlsLogic.ask : UnsavedPopup { }
+    if WayvrLogic.preview : WayvrPreview { }
+    if CommunityLogic.notes-open : NotesPopup { }
+    if FeedbackLogic.open : FeedbackPopup { }
+    if AppUpdateLogic.open : AppUpdatePopup { }
+    if FirstRunLogic.open : FirstRunPopup { }
+    if XrizerLogic.open : XrizerPopup { }
+    if OldToolsLogic.open : OldToolsPopup { }
+    if RuntimeLogic.ask : RuntimeAskPopup { }
+    if ProfilesLogic.window != ProfileWindow.none : ProfilePopup { }
+
+    if InstallLogic.apk-close-popup || InstallLogic.adb-popup || InstallLogic.no-headset-popup : ApkPopups {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    if TourLogic.active : TourCard {
+        x: TourLogic.target == "" ? (root.width - self.width) / 2 : root.width - self.width - 24px;
+        y: TourLogic.target == "" ? (root.height - self.height) / 2 : root.height - self.height - 24px;
+    }
+
+    TipOverlay {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+    }
+}
+
+export { Lang } from "lang.slint";
+export { InstallLogic, ComponentRow, OptionalRow } from "tabs/install.slint";
+export { SettingsLogic, LangItem } from "tabs/settings.slint";
+export { DashboardLogic, HeadsetRow, AutostartRow } from "tabs/dashboard.slint";
+export { StreamingLogic } from "tabs/streaming.slint";
+export { ToolsLogic, ToolRow, UpdateRow } from "tabs/tools.slint";
+export { AddToolLogic } from "widgets/add_tool.slint";
+export { AppUpdateLogic } from "widgets/app_update.slint";
+export { FeedbackLogic } from "widgets/feedback.slint";
+export { AddModLogic } from "widgets/add_mod.slint";
+export { SubmitLogic } from "widgets/submit.slint";
+export { SubmitGameLogic } from "widgets/submit_game.slint";
+export { AddGameLogic, AddRow } from "widgets/add_game.slint";
+export { OptimizeAllLogic, OptimizeLogic, OptimizePart, OptimizeRow } from "widgets/optimize.slint";
+export { GamesLogic, GameRow } from "tabs/games.slint";
+export { ControlsLogic } from "tabs/controls.slint";
+export { BindingEditorLogic, EditorDraft, EditorInput, EditorParam } from "widgets/binding_editor.slint";
+export { XrEditorLogic, XrFunction, XrPart } from "widgets/openxr_editor.slint";
+export { TurningLogic } from "widgets/turning.slint";
+export { ControlsToolsLogic } from "widgets/controls_tools.slint";
+export { DeadzoneLogic } from "widgets/deadzone.slint";
+export { ExtraInput, ExtraLogic, ExtraRow } from "widgets/extra_editor.slint";
+export { GameChoice } from "widgets/game_picker.slint";
+export { ControlCard, ControlLine } from "widgets/controller_view.slint";
+export { GameSettingsLogic, ToggleGroup, ToggleRow } from "widgets/game_settings.slint";
+export { AddonRow, AddonsLogic } from "widgets/addons.slint";
+export { VrCheckLogic } from "widgets/vr_check.slint";
+export { AllBackupsLogic, BackupGroup, BackupItem } from "widgets/all_backups.slint";
+export { GameBackupLogic, BackupRow } from "widgets/game_backup.slint";
+export { ModRow, ModsLogic, ModTool } from "widgets/mods.slint";
+export { ModAction, ModSetupLogic, ModStep, SnapshotRow } from "widgets/mod_setup.slint";
+export { CheckRow, VrchatLogic } from "widgets/vrchat_extras.slint";
+export { CommunityLogic, NoteLine } from "widgets/community.slint";
+export { ColorField, DesignLogic, ThemeTile } from "widgets/design.slint";
+export { TourLogic } from "widgets/tour.slint";
+export { Theme } from "theme.slint";
+export { LockLogic } from "widgets/lock.slint";
+export { OldTool, OldToolsLogic } from "widgets/old_tools.slint";
+export { FoldLogic } from "widgets/card.slint";
+export { AudioLogic } from "widgets/audio.slint";
+export { FirstRunChoice, FirstRunLogic } from "widgets/first_run.slint";
+export { OldHeadsetsLogic } from "widgets/old_headsets.slint";
+export { XrizerLogic } from "widgets/xrizer_ask.slint";
+export { SteamAccessLogic } from "widgets/steam_access.slint";
+export { ProfileRow, ProfilesLogic, ProfileWindow } from "widgets/profiles.slint";
+export { MirrorLogic } from "widgets/mirror.slint";
+export { FixLogic } from "widgets/server_fix.slint";
+export { PerformanceLogic, PerformanceRow } from "widgets/performance.slint";
+export { RuntimeLogic } from "widgets/vr_runtime.slint";
+export { WayvrLogic } from "widgets/wayvr_design.slint";
+export { TerminalItem, TerminalLogic } from "widgets/terminal.slint";
+export { CommandsLogic } from "widgets/terminal_commands.slint";
+export { Leftover, LeftoversLogic } from "widgets/leftovers.slint";
+export { OscProgram, OscQueryLogic } from "widgets/osc_query.slint";
+export { ProtonLogic, ProtonUpdate } from "widgets/proton_updates.slint";
+export { GoneGame, GoneGamesLogic } from "widgets/gone_games.slint";
+export { ChangedGame, ProtonChangedLogic } from "widgets/proton_changed.slint";
+export { ProtonRow } from "widgets/proton_picker.slint";

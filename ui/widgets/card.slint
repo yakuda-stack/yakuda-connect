@@ -1,0 +1,202 @@
+import { Theme } from "../theme.slint";
+import { InfoTip } from "info_tip.slint";
+import { HudCorners, NeonCorners } from "decor.slint";
+import { LockCover, LockLogic } from "lock.slint";
+import { TourLogic, TourMark } from "tour.slint";
+
+export global FoldLogic {
+    pure callback is-open(string) -> bool;
+    callback changed-to(string, bool);
+}
+
+export component Card inherits Rectangle {
+    in property <string> title;
+    in property <image> icon;
+    in property <color> accent: Theme.accent;
+    in property <bool> collapsible: false;
+    in-out property <bool> open: true;
+    in property <bool> settings: false;
+    in property <string> settings-text;
+    in property <string> badge;
+    in property <string> note;
+    in property <string> tip;
+    in property <string> tour;
+    in property <string> remember;
+    in property <bool> lockable: false;
+    property <bool> toured: root.remember != "" && root.tour != "" && TourLogic.active && TourLogic.target == root.tour;
+    callback settings-clicked();
+
+    init => {
+        if root.remember != "" {
+            root.open = root.toured || FoldLogic.is-open(root.remember);
+        }
+    }
+
+    changed toured => {
+        if root.toured {
+            root.open = true;
+        }
+    }
+
+    background: Theme.card;
+    border-radius: 6px * Theme.roundness;
+    border-width: 1px;
+    border-color: Theme.border-soft;
+
+    if Theme.decor == 1 : NeonCorners { }
+
+    if Theme.decor == 2 : HudCorners { }
+
+    HorizontalLayout {
+        Rectangle {
+            width: 3px;
+            background: root.accent;
+            animate background { duration: 200ms; }
+        }
+
+        VerticalLayout {
+            padding: 12px;
+            spacing: root.open ? 8px : 0px;
+            alignment: start;
+
+            HorizontalLayout {
+                spacing: 6px;
+
+                Rectangle {
+                    horizontal-stretch: root.settings ? 0 : 1;
+
+                    HorizontalLayout {
+                        spacing: 6px;
+
+                        if root.collapsible : Text {
+                            text: root.open ? "▾" : "▸";
+                            color: root.accent;
+                            vertical-alignment: center;
+                        }
+
+                        if root.icon.width > 0 : Image {
+                            source: root.icon;
+                            width: 28px;
+                            height: 28px;
+                            image-fit: contain;
+                        }
+
+                        Text {
+                            text: Theme.heading(root.title);
+                            color: Theme.title;
+                            font-weight: 700;
+                            horizontal-stretch: 1;
+                            vertical-alignment: center;
+                            wrap: word-wrap;
+                        }
+
+                        if root.badge != "" : VerticalLayout {
+                            alignment: center;
+
+                            Rectangle {
+                                width: min(mark.preferred-width, 200px) + 18px;
+                                height: 20px;
+                                border-radius: 10px;
+                                background: Theme.bound;
+
+                                mark := Text {
+                                    width: parent.width - 18px;
+                                    text: root.badge;
+                                    color: Theme.on-accent;
+                                    font-size: 11px;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+
+                        if root.note != "" : Text {
+                            text: root.note;
+                            color: Theme.secondary;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    if root.collapsible : TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.open = !root.open;
+                            if root.remember != "" {
+                                FoldLogic.changed-to(root.remember, root.open);
+                            }
+                        }
+                    }
+                }
+
+                if root.settings : Rectangle {
+                    height: 24px;
+                    opacity: LockLogic.on ? 0.45 : 1;
+                    border-radius: 5px * Theme.roundness;
+                    border-width: 1px;
+                    border-color: gear-ta.has-hover ? Theme.accent : Theme.border-strong;
+                    background: gear-ta.has-hover ? Theme.inner-hover : Theme.inner;
+
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: root.settings-text != "" ? 10px : 8px;
+                        spacing: 6px;
+
+                        Text {
+                            text: "⚙";
+                            color: Theme.text;
+                            vertical-alignment: center;
+                        }
+
+                        if root.settings-text != "" : Text {
+                            text: root.settings-text;
+                            color: Theme.text-bright;
+                            font-size: 13px;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    gear-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        enabled: !LockLogic.on;
+                        clicked => { root.settings-clicked(); }
+                    }
+                }
+
+                if root.settings : Rectangle {
+                    horizontal-stretch: 1;
+                }
+
+                if root.tip != "" : VerticalLayout {
+                    alignment: center;
+
+                    InfoTip {
+                        text: root.tip;
+                    }
+                }
+            }
+
+            Rectangle {
+                clip: true;
+                height: root.open ? body.preferred-height : 0px;
+                animate height { duration: 150ms; easing: ease-in-out; }
+
+                body := VerticalLayout {
+                    y: 0px;
+                    height: self.preferred-height;
+                    spacing: 8px;
+
+                    @children
+                }
+
+                if root.lockable && LockLogic.on : LockCover {
+                    background: Theme.card.with-alpha(0.55);
+                }
+            }
+        }
+    }
+
+    TourMark {
+        id: root.tour;
+    }
+}

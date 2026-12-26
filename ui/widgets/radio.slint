@@ -1,0 +1,47 @@
+import { Theme } from "../theme.slint";
+
+export component Radio inherits HorizontalLayout {
+    in property <string> text;
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    spacing: 6px;
+
+    VerticalLayout {
+        alignment: center;
+
+        Rectangle {
+            width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            border-width: 2px;
+            border-color: !root.enabled ? Theme.border-strong : ta.has-hover ? Theme.accent : Theme.accent-mid;
+
+            if root.checked : Rectangle {
+                width: 8px;
+                height: 8px;
+                border-radius: 4px;
+                background: root.enabled ? Theme.accent : Theme.border-strong;
+            }
+
+            ta := TouchArea {
+                enabled: root.enabled;
+                mouse-cursor: root.enabled ? pointer : default;
+                clicked => { root.clicked(); }
+            }
+        }
+    }
+
+    Text {
+        text: root.text;
+        color: root.enabled ? Theme.text-bright : Theme.border-strong;
+        vertical-alignment: center;
+
+        TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: root.enabled ? pointer : default;
+            clicked => { root.clicked(); }
+        }
+    }
+}

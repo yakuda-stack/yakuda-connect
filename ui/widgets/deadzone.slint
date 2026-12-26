@@ -1,0 +1,244 @@
+import { Button, Slider, Switch } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export global DeadzoneLogic {
+    in-out property <bool> open: false;
+    in-out property <bool> ask: false;
+    in-out property <string> game;
+    in-out property <string> hint;
+    in-out property <bool> warn: false;
+    in-out property <bool> can-template: false;
+    in-out property <bool> has-left: false;
+    in-out property <bool> has-right: false;
+    in-out property <bool> differs: false;
+    in-out property <float> left;
+    in-out property <float> right;
+    in-out property <float> both;
+    in-out property <bool> lighthouse: false;
+    in-out property <float> lighthouse-value;
+    callback moved(int, float);
+    callback template();
+    callback lighthouse-toggled(bool);
+    callback ask-yes();
+    callback cancel();
+    callback apply();
+}
+
+component StickRow inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> text;
+    in property <bool> enabled: true;
+    in property <float> maximum;
+    in-out property <float> value;
+    callback moved(float);
+
+    spacing: 12px;
+    height: 30px;
+
+    Text {
+        width: 110px;
+        text: root.title;
+        color: root.enabled ? Theme.text : Theme.faint;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    Slider {
+        horizontal-stretch: 1;
+        minimum: 0;
+        maximum: root.maximum;
+        step: 1;
+        enabled: root.enabled;
+        value <=> root.value;
+        changed(value) => { root.moved(round(value)); }
+    }
+
+    Text {
+        width: 44px;
+        text: root.text;
+        color: root.enabled ? Theme.text : Theme.faint;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+
+    Button {
+        text: "↺";
+        enabled: root.enabled && (root.value > 0 || root.text == "≠");
+        clicked => {
+            root.value = 0;
+            root.moved(0);
+        }
+    }
+}
+
+export component DeadzonePopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    pure function percent(value: float, known: bool) -> string {
+        !known ? "—" : value > 0 ? round(value) + " %" : t("controls_dz_off")
+    }
+
+    title: t("controls_dz_title") + " · " + DeadzoneLogic.game;
+    box-width: min(640px, root.width - 40px);
+
+    Text {
+        text: t("controls_for_game");
+        color: Theme.text-bright;
+        font-weight: 700;
+    }
+
+    Text {
+        text: DeadzoneLogic.hint;
+        color: DeadzoneLogic.warn ? #ebcb8b : Theme.secondary;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    if DeadzoneLogic.can-template : HorizontalLayout {
+        alignment: start;
+
+        Button {
+            text: t("controls_xr_template");
+            primary: true;
+            clicked => { DeadzoneLogic.template(); }
+        }
+    }
+
+    StickRow {
+        title: t("controls_dz_left");
+        text: root.percent(DeadzoneLogic.left, DeadzoneLogic.has-left);
+        enabled: DeadzoneLogic.has-left;
+        maximum: 50;
+        value <=> DeadzoneLogic.left;
+        moved(value) => { DeadzoneLogic.moved(0, value); }
+    }
+
+    StickRow {
+        title: t("controls_dz_right");
+        text: root.percent(DeadzoneLogic.right, DeadzoneLogic.has-right);
+        enabled: DeadzoneLogic.has-right;
+        maximum: 50;
+        value <=> DeadzoneLogic.right;
+        moved(value) => { DeadzoneLogic.moved(1, value); }
+    }
+
+    StickRow {
+        title: t("controls_dz_both");
+        text: DeadzoneLogic.differs ? "≠" : root.percent(DeadzoneLogic.both, DeadzoneLogic.has-left || DeadzoneLogic.has-right);
+        enabled: DeadzoneLogic.has-left || DeadzoneLogic.has-right;
+        maximum: 50;
+        value <=> DeadzoneLogic.both;
+        moved(value) => { DeadzoneLogic.moved(2, value); }
+    }
+
+    Rectangle {
+        background: Theme.row;
+        border-radius: 6px * Theme.roundness;
+        border-width: 1px;
+        border-color: Theme.border;
+
+        VerticalLayout {
+            padding: 12px;
+            spacing: 6px;
+
+            HorizontalLayout {
+                spacing: 10px;
+
+                Text {
+                    text: t("controls_dz_lh");
+                    color: Theme.text-bright;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+
+                Text {
+                    text: t("controls_dz_lh_hint");
+                    color: Theme.secondary;
+                    font-size: 12px;
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                Switch {
+                    checked <=> DeadzoneLogic.lighthouse;
+                    toggled => { DeadzoneLogic.lighthouse-toggled(self.checked); }
+                }
+            }
+
+            if DeadzoneLogic.lighthouse : StickRow {
+                title: t("controls_dz_lh_stick");
+                text: "0." + (DeadzoneLogic.lighthouse-value < 2 ? "0" : "") + round(DeadzoneLogic.lighthouse-value * 5);
+                maximum: 18;
+                value <=> DeadzoneLogic.lighthouse-value;
+            }
+
+            if DeadzoneLogic.lighthouse : Text {
+                text: t("controls_dz_lh_restart");
+                color: #ebcb8b;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        padding-top: 6px;
+
+        Button {
+            text: t("controls_editor_cancel");
+            clicked => { DeadzoneLogic.cancel(); }
+        }
+
+        Button {
+            text: t("controls_editor_apply");
+            primary: true;
+            clicked => { DeadzoneLogic.apply(); }
+        }
+    }
+}
+
+export component LighthousePopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("controls_dz_ask_title");
+    accent: #ebcb8b;
+    box-width: 480px;
+
+    Text {
+        text: t("controls_dz_ask_text");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: t("controls_dz_ask_question");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        padding-top: 6px;
+
+        Button {
+            text: t("controls_dz_ask_no");
+            clicked => { DeadzoneLogic.ask = false; }
+        }
+
+        Button {
+            text: t("controls_dz_ask_yes");
+            primary: true;
+            clicked => { DeadzoneLogic.ask-yes(); }
+        }
+    }
+}

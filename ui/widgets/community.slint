@@ -1,0 +1,227 @@
+import { Button, ListView } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+import { Card } from "card.slint";
+import { AppUpdateLogic } from "app_update.slint";
+import { FeedbackLogic } from "feedback.slint";
+import { Popup } from "popup.slint";
+
+export struct NoteLine {
+    kind: int,
+    text: styled-text,
+}
+
+export global CommunityLogic {
+    in-out property <string> version;
+    in-out property <bool> notes-open: false;
+    in-out property <string> notes-title;
+    in-out property <[NoteLine]> notes;
+    in-out property <string> message;
+    in-out property <bool> message-bad: false;
+    in-out property <bool> busy: false;
+    callback discord();
+    callback donate();
+    callback changelog();
+    callback highlights();
+    callback github();
+    callback log-open();
+    callback log-copy();
+    callback report-copy();
+    callback report-save();
+}
+
+component WideButton inherits Button {
+    horizontal-stretch: 1;
+    min-width: 150px;
+    preferred-width: 200px;
+}
+
+export component CommunityCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("community_group");
+    tour: "community";
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        WideButton {
+            text: "🔄 " + (AppUpdateLogic.checking ? t("app_update_checking") : t("community_check_btn"));
+            enabled: !AppUpdateLogic.checking && !AppUpdateLogic.busy;
+            clicked => { AppUpdateLogic.check(); }
+        }
+
+        WideButton {
+            text: "💬 Discord";
+            clicked => { CommunityLogic.discord(); }
+        }
+
+        WideButton {
+            text: "☕ " + t("community_donate_btn");
+            clicked => { CommunityLogic.donate(); }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        WideButton {
+            text: "📜 Changelog";
+            clicked => { CommunityLogic.changelog(); }
+        }
+
+        WideButton {
+            text: "✨ " + t("highlights_title");
+            clicked => { CommunityLogic.highlights(); }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        WideButton {
+            text: "💬 Feedback";
+            clicked => { FeedbackLogic.show(2); }
+        }
+
+        WideButton {
+            text: "💡 " + t("feedback_wish");
+            clicked => { FeedbackLogic.show(1); }
+        }
+
+        WideButton {
+            text: "🐞 " + t("feedback_bug");
+            clicked => { FeedbackLogic.show(0); }
+        }
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 12px;
+
+        Text {
+            text: t("community_version") + " " + CommunityLogic.version;
+            color: Theme.secondary;
+        }
+
+        Text {
+            text: AppUpdateLogic.message;
+            color: AppUpdateLogic.message-bad ? #ebcb8b : #a3be8c;
+        }
+    }
+}
+
+export component DiagnoseCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("diag_title");
+    tip: t("diag_hint") + "\n\n" + t("diag_tip");
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        WideButton {
+            text: "📄 " + t("diag_open_btn");
+            clicked => { CommunityLogic.log-open(); }
+        }
+
+        WideButton {
+            text: "📋 " + t("diag_copy_btn");
+            clicked => { CommunityLogic.log-copy(); }
+        }
+
+        WideButton {
+            text: "🩺 " + t("diag_report_btn");
+            enabled: !CommunityLogic.busy;
+            clicked => { CommunityLogic.report-copy(); }
+        }
+
+        WideButton {
+            text: "💾 " + t("diag_save_btn");
+            enabled: !CommunityLogic.busy;
+            clicked => { CommunityLogic.report-save(); }
+        }
+    }
+
+    if CommunityLogic.busy || CommunityLogic.message != "" : Text {
+        text: CommunityLogic.busy ? t("diag_working") : CommunityLogic.message;
+        color: CommunityLogic.busy ? Theme.accent : CommunityLogic.message-bad ? #ebcb8b : #a3be8c;
+        wrap: word-wrap;
+    }
+}
+
+export component NotesPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: CommunityLogic.notes-title;
+    box-width: min(root.width - 60px, 820px);
+    closable: true;
+    close => { CommunityLogic.notes-open = false; }
+
+    Rectangle {
+        height: max(200px, root.height - 190px);
+        background: Theme.window;
+        border-radius: 6px * Theme.roundness;
+        clip: true;
+
+        ListView {
+            for line in CommunityLogic.notes : VerticalLayout {
+                padding-left: 16px;
+                padding-right: 22px;
+                padding-top: line.kind == 0 ? 18px : 4px;
+                padding-bottom: 4px;
+
+                if line.kind == 0 : StyledText {
+                    text: line.text;
+                    default-color: Theme.accent;
+                    default-font-size: 16px;
+                }
+
+                if line.kind == 1 : HorizontalLayout {
+                    spacing: 8px;
+
+                    Text {
+                        text: "•";
+                        color: Theme.accent;
+                    }
+
+                    StyledText {
+                        text: line.text;
+                        default-color: Theme.text;
+                        horizontal-stretch: 1;
+                    }
+                }
+
+                if line.kind == 2 : StyledText {
+                    text: line.text;
+                    default-color: Theme.text-strong;
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        Button {
+            text: "🌐 GitHub";
+            clicked => { CommunityLogic.github(); }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+
+        Button {
+            text: t("release_notes_close");
+            primary: true;
+            clicked => { CommunityLogic.notes-open = false; }
+        }
+    }
+}

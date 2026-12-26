@@ -1,0 +1,176 @@
+import { Button, CheckBox, ComboBox } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Card } from "card.slint";
+import { InfoTip } from "info_tip.slint";
+import { Theme } from "../theme.slint";
+
+export global AudioLogic {
+    in-out property <bool> available: true;
+    in-out property <[string]> mics;
+    in-out property <int> mic-index: 0;
+    in-out property <string> mic-active;
+    in-out property <bool> can-reset: false;
+    in-out property <string> error;
+    in-out property <[string]> vr-mics;
+    in-out property <int> vr-mic-index: 0;
+    in-out property <[string]> vr-sounds;
+    in-out property <int> vr-sound-index: 0;
+    in-out property <bool> return-enabled: true;
+    in-out property <bool> connected: false;
+    in-out property <string> status;
+    in-out property <string> warning;
+    callback refresh();
+    callback set-mic(int);
+    callback reset-mic();
+    callback vr-mic-chosen(int);
+    callback vr-sound-chosen(int);
+    callback return-changed(bool);
+}
+
+export component MicCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("audio_mic_title");
+    lockable: true;
+
+    init => { AudioLogic.refresh(); }
+
+    HorizontalLayout {
+        spacing: 6px;
+
+        Text {
+            text: t("audio_mic_hint");
+            color: Theme.secondary;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+
+        InfoTip {
+            text: t("audio_mic_tip");
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        ComboBox {
+            horizontal-stretch: 1;
+            enabled: AudioLogic.available;
+            model: AudioLogic.mics;
+            current-index <=> AudioLogic.mic-index;
+        }
+
+        Button {
+            text: t("audio_mic_set_btn");
+            primary: true;
+            enabled: AudioLogic.mics.length > 0;
+            clicked => { AudioLogic.set-mic(AudioLogic.mic-index); }
+        }
+
+        Button {
+            text: "↺ " + t("audio_mic_reset_btn");
+            enabled: AudioLogic.can-reset;
+            clicked => { AudioLogic.reset-mic(); }
+        }
+
+        Button {
+            text: "⟳";
+            enabled: AudioLogic.available;
+            clicked => { AudioLogic.refresh(); }
+        }
+    }
+
+    Text {
+        text: !AudioLogic.available ? t("audio_no_pactl") : AudioLogic.error != "" ? AudioLogic.error : AudioLogic.mic-active;
+        color: !AudioLogic.available ? #ebcb8b : AudioLogic.error != "" ? Theme.danger : #a3be8c;
+        wrap: word-wrap;
+    }
+}
+
+export component AutoAudioCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("audio_auto_title");
+    lockable: true;
+    tour: "audio";
+    accent: AudioLogic.connected ? #a3be8c : Theme.accent;
+
+    HorizontalLayout {
+        spacing: 6px;
+
+        Text {
+            text: t("audio_auto_hint");
+            color: Theme.secondary;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+
+        InfoTip {
+            text: t("audio_auto_tip");
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        Text {
+            width: 130px;
+            text: "🎤 " + t("audio_vr_mic");
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+
+        ComboBox {
+            horizontal-stretch: 1;
+            enabled: AudioLogic.available;
+            model: AudioLogic.vr-mics;
+            current-index <=> AudioLogic.vr-mic-index;
+            selected => { AudioLogic.vr-mic-chosen(self.current-index); }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        Text {
+            width: 130px;
+            text: "🎧 " + t("audio_vr_sound");
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+
+        ComboBox {
+            horizontal-stretch: 1;
+            enabled: AudioLogic.available;
+            model: AudioLogic.vr-sounds;
+            current-index <=> AudioLogic.vr-sound-index;
+            selected => { AudioLogic.vr-sound-chosen(self.current-index); }
+        }
+    }
+
+    CheckBox {
+        text: t("audio_return_label");
+        enabled: AudioLogic.available;
+        checked: AudioLogic.return-enabled;
+        toggled => {
+            AudioLogic.return-enabled = self.checked;
+            AudioLogic.return-changed(self.checked);
+        }
+    }
+
+    if AudioLogic.available : Text {
+        text: AudioLogic.status;
+        color: AudioLogic.connected ? #a3be8c : Theme.secondary;
+        wrap: word-wrap;
+    }
+
+    if AudioLogic.warning != "" : Text {
+        text: AudioLogic.warning;
+        color: #ebcb8b;
+        wrap: word-wrap;
+    }
+}

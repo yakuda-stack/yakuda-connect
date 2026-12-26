@@ -1,0 +1,389 @@
+import { Button, CheckBox, ScrollView, Slider } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Popup } from "popup.slint";
+import { ProtonLogic, ProtonProgress } from "proton_updates.slint";
+import { Theme } from "../theme.slint";
+
+export struct OptimizePart {
+    key: string,
+    title: string,
+    detail: string,
+    done: bool,
+    selected: bool,
+}
+
+export struct OptimizeRow {
+    appid: string,
+    name: string,
+    detail: string,
+    selected: bool,
+    cache: bool,
+}
+
+export global OptimizeLogic {
+    in-out property <bool> open: false;
+    in-out property <string> appid;
+    in-out property <string> name;
+    in-out property <[OptimizePart]> parts;
+    in-out property <int> selected: 0;
+    in-out property <int> todo: 0;
+    in-out property <float> cache-size: 50;
+    in-out property <int> cache-max: 130;
+    callback show(string, string);
+    callback select(int, bool);
+    callback apply();
+}
+
+export global OptimizeAllLogic {
+    in-out property <bool> open: false;
+    in-out property <bool> loading: false;
+    in-out property <bool> busy: false;
+    in-out property <[OptimizeRow]> rows;
+    in-out property <int> selected: 0;
+    in-out property <bool> backup: true;
+    in-out property <float> cache-size: 50;
+    in-out property <int> cache-max: 130;
+    in-out property <string> status;
+    in-out property <bool> status-ok: true;
+    in-out property <bool> ask-steam: false;
+    callback show();
+    callback select(int, bool);
+    callback apply();
+    callback steam-answer(bool);
+}
+
+export component OptimizeButton inherits Rectangle {
+    in property <string> text;
+    callback clicked();
+
+    height: 32px;
+    border-radius: 4px * Theme.roundness;
+    border-width: 1px;
+    border-color: touch.has-hover ? #ffe2a8 : #ebcb8b;
+    background: touch.has-hover ? #4a4436 : #38352e;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+
+        Text {
+            text: root.text;
+            color: #ebcb8b;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Hint inherits Text {
+    color: Theme.secondary;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+component Line inherits Rectangle {
+    y: 0px;
+    height: 1px;
+    background: Theme.inner;
+}
+
+component CacheSlider inherits VerticalLayout {
+    in property <int> max;
+    in property <bool> enabled: true;
+    in-out property <float> value;
+    callback moved();
+
+    spacing: 2px;
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        Slider {
+            horizontal-stretch: 1;
+            minimum: 30;
+            maximum: root.max;
+            step: 1;
+            value <=> root.value;
+            enabled: root.enabled;
+            changed => { root.moved(); }
+        }
+
+        Text {
+            width: 56px;
+            text: round(root.value) + " GB";
+            color: Theme.accent;
+            font-weight: 700;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+    }
+
+    Hint {
+        text: Lang.tr("games_vrc_cache_advice", Lang.revision);
+        color: #ebcb8b;
+    }
+}
+
+export component ScrollBox inherits Rectangle {
+    in property <length> limit;
+    in property <bool> plain;
+
+    height: min(end.y + end.height, root.limit);
+    border-radius: 6px * Theme.roundness;
+    border-width: root.plain ? 0px : 1px;
+    border-color: Theme.border-soft;
+    background: root.plain ? transparent : Theme.window;
+
+    ScrollView {
+        x: root.plain ? 0px : 1px;
+        y: 1px;
+        width: parent.width - 2 * self.x;
+        height: parent.height - 2px;
+        content-width: self.visible-width;
+        content-height: end.y;
+
+        VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: parent.width - (root.plain ? 12px : 0px);
+            height: 6000px;
+            alignment: start;
+
+            @children
+
+            end := Rectangle {
+                height: 2px;
+            }
+        }
+    }
+}
+
+export component OptimizePopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: OptimizeLogic.name + " – " + t("games_optimize_btn");
+    box-width: min(560px, root.width - 32px);
+    closable: true;
+    close => { OptimizeLogic.open = false; }
+
+    Text {
+        text: OptimizeLogic.todo == 0 ? t("games_optimize_nothing") : t("games_optimize_info");
+        color: OptimizeLogic.todo == 0 ? #a3be8c : Theme.text;
+        wrap: word-wrap;
+    }
+
+    ScrollBox {
+        limit: root.height - 170px;
+
+        for part[index] in OptimizeLogic.parts : Rectangle {
+            HorizontalLayout {
+                padding: 9px;
+                padding-left: 12px;
+                padding-right: 14px;
+                spacing: 8px;
+
+                VerticalLayout {
+                    alignment: center;
+                    width: 24px;
+
+                    if part.done && !part.selected : Text {
+                        text: "✔";
+                        color: #a3be8c;
+                        horizontal-alignment: center;
+                    }
+
+                    if !part.done || part.selected : CheckBox {
+                        checked: part.selected;
+                        toggled => { OptimizeLogic.select(index, self.checked); }
+                    }
+                }
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+
+                    Text {
+                        text: part.title;
+                        color: part.done && !part.selected ? Theme.secondary : Theme.text-bright;
+                    }
+
+                    Hint {
+                        text: part.detail;
+                    }
+
+                    if part.key == "cache" : CacheSlider {
+                        max: OptimizeLogic.cache-max;
+                        value <=> OptimizeLogic.cache-size;
+                        moved => { OptimizeLogic.select(index, true); }
+                    }
+                }
+            }
+
+            if index > 0 : Line { }
+        }
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+
+        Button {
+            text: t("tools_cancel");
+            clicked => { OptimizeLogic.open = false; }
+        }
+
+        Button {
+            text: t("games_optimize_apply");
+            primary: true;
+            enabled: OptimizeLogic.selected > 0;
+            clicked => { OptimizeLogic.apply(); }
+        }
+    }
+}
+
+export component OptimizeAllPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("games_optimize_all");
+    box-width: min(560px, root.width - 32px);
+    closable: !OptimizeAllLogic.busy;
+    close => { OptimizeAllLogic.open = false; }
+
+    Text {
+        text: OptimizeAllLogic.loading ? t("games_optimize_loading")
+            : OptimizeAllLogic.rows.length == 0 ? t("games_optimize_nothing") : t("games_optimize_info");
+        color: !OptimizeAllLogic.loading && OptimizeAllLogic.rows.length == 0 ? #a3be8c : Theme.text;
+        wrap: word-wrap;
+    }
+
+    if OptimizeAllLogic.rows.length > 0 : ScrollBox {
+        limit: root.height - 300px;
+
+        for row[index] in OptimizeAllLogic.rows : Rectangle {
+            HorizontalLayout {
+                padding: 9px;
+                padding-left: 12px;
+                padding-right: 14px;
+                spacing: 8px;
+
+                VerticalLayout {
+                    alignment: center;
+                    width: 24px;
+
+                    CheckBox {
+                        checked: row.selected;
+                        enabled: !OptimizeAllLogic.busy;
+                        toggled => { OptimizeAllLogic.select(index, self.checked); }
+                    }
+                }
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+
+                    Text {
+                        text: row.name;
+                        color: Theme.text-bright;
+                        overflow: elide;
+                    }
+
+                    Hint {
+                        text: row.detail;
+                    }
+
+                    if row.cache : CacheSlider {
+                        max: OptimizeAllLogic.cache-max;
+                        value <=> OptimizeAllLogic.cache-size;
+                        enabled: !OptimizeAllLogic.busy;
+                    }
+                }
+            }
+
+            if index > 0 : Line { }
+        }
+    }
+
+    if OptimizeAllLogic.rows.length > 0 : CheckBox {
+        text: t("games_optimize_backup");
+        checked <=> OptimizeAllLogic.backup;
+        enabled: !OptimizeAllLogic.busy;
+    }
+
+    if OptimizeAllLogic.rows.length > 0 && OptimizeAllLogic.status == "" && !ProtonLogic.busy : Hint {
+        text: t("games_optimize_once");
+    }
+
+    if ProtonLogic.busy : ProtonProgress { }
+
+    if OptimizeAllLogic.status != "" : Text {
+        text: OptimizeAllLogic.status;
+        color: OptimizeAllLogic.status-ok ? Theme.accent : #ebcb8b;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+
+        Button {
+            text: t("tools_cancel");
+            enabled: !OptimizeAllLogic.busy || ProtonLogic.busy;
+            clicked => {
+                if ProtonLogic.busy {
+                    ProtonLogic.cancel();
+                } else {
+                    OptimizeAllLogic.open = false;
+                }
+            }
+        }
+
+        Button {
+            text: t("games_optimize_apply") + " (" + OptimizeAllLogic.selected + ")";
+            primary: true;
+            enabled: OptimizeAllLogic.selected > 0 && !OptimizeAllLogic.busy;
+            clicked => { OptimizeAllLogic.apply(); }
+        }
+    }
+}
+
+export component OptimizeSteamPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("games_steam_ask_title");
+    accent: #ebcb8b;
+    box-width: 480px;
+    closable: true;
+    close => { OptimizeAllLogic.steam-answer(false); }
+
+    Text {
+        text: t("games_steam_ask_text");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+
+        Button {
+            text: t("tools_cancel");
+            clicked => { OptimizeAllLogic.steam-answer(false); }
+        }
+
+        Button {
+            text: t("games_steam_ask_btn");
+            primary: true;
+            clicked => { OptimizeAllLogic.steam-answer(true); }
+        }
+    }
+}

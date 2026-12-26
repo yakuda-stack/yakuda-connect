@@ -1,0 +1,113 @@
+import { Button, ComboBox, LineEdit, TextEdit } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+
+export global SubmitLogic {
+    in-out property <int> contact-type: 0;
+    in-out property <string> contact;
+    in-out property <string> note;
+    in-out property <bool> finished: false;
+    in-out property <bool> sending: false;
+    in-out property <bool> failed: false;
+    in-out property <string> result;
+    callback again();
+}
+
+export component Label inherits Text {
+    color: Theme.secondary;
+    font-size: 12px;
+}
+
+export component ContactFields inherits VerticalLayout {
+    in property <bool> with-note: true;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    spacing: 6px;
+
+    Label { text: t("submit_contact"); }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        ComboBox {
+            width: 120px;
+            model: ["Discord", t("submit_mail"), "Fluxer", "VRChat", t("submit_other")];
+            current-index <=> SubmitLogic.contact-type;
+        }
+
+        LineEdit {
+            horizontal-stretch: 1;
+            placeholder-text: SubmitLogic.contact-type == 1 ? "name@example.com" : t("submit_contact_name");
+            text <=> SubmitLogic.contact;
+        }
+    }
+
+    if root.with-note : Label { text: t("submit_note"); }
+
+    if root.with-note : TextEdit {
+        height: 62px;
+        wrap: word-wrap;
+        placeholder-text: t("submit_note_hint");
+        text <=> SubmitLogic.note;
+    }
+}
+
+export component SubmitBox inherits Rectangle {
+    in property <string> text;
+
+    background: Theme.window;
+    border-radius: 6px * Theme.roundness;
+    border-width: 1px;
+    border-color: Theme.border-soft;
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 6px;
+
+        Text {
+            text: Lang.tr("own_tool_submit_title", Lang.revision);
+            color: Theme.text-strong;
+            font-weight: 700;
+        }
+
+        Label {
+            text: root.text;
+            wrap: word-wrap;
+        }
+
+        ContactFields { }
+    }
+}
+
+export component SubmitResult inherits VerticalLayout {
+    callback close();
+
+    spacing: 10px;
+
+    if SubmitLogic.result != "" : Text {
+        text: SubmitLogic.result;
+        color: SubmitLogic.failed ? #ebcb8b : SubmitLogic.sending ? Theme.accent : #a3be8c;
+        wrap: word-wrap;
+    }
+
+    if SubmitLogic.finished : HorizontalLayout {
+        spacing: 8px;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        if SubmitLogic.failed : Button {
+            text: Lang.tr("own_tool_again_btn", Lang.revision);
+            clicked => { SubmitLogic.again(); }
+        }
+
+        Button {
+            text: Lang.tr("release_notes_close", Lang.revision);
+            primary: true;
+            enabled: !SubmitLogic.sending;
+            clicked => { root.close(); }
+        }
+    }
+}

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=yakuda-connect
+GenericName=VR Launcher
+Comment=Manage WiVRn, VR games and controller bindings on Linux
+Comment[de]=WiVRn, VR-Spiele und Controller-Belegung unter Linux verwalten
+Comment[fr]=Gérer WiVRn, les jeux VR et les manettes sous Linux
+Exec=yakuda-connect
+Icon=yakuda-connect
+Terminal=false
+Categories=Game;Utility;
+Keywords=VR;WiVRn;WayVR;SlimeVR;OpenXR;
+StartupNotify=true
+StartupWMClass=yakuda-connect

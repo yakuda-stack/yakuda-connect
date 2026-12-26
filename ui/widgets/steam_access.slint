@@ -1,0 +1,70 @@
+import { Button } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+
+export global SteamAccessLogic {
+    in-out property <bool> missing: false;
+    in-out property <bool> busy: false;
+    in-out property <bool> done: false;
+    in-out property <bool> failed: false;
+    callback grant();
+}
+
+export component SteamAccess inherits Rectangle {
+    property <color> accent: SteamAccessLogic.done ? #a3be8c : #ebcb8b;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    background: Theme.card;
+    border-radius: 6px * Theme.roundness;
+    border-width: 1px;
+    border-color: root.accent;
+
+    Rectangle {
+        x: 0px;
+        width: 3px;
+        background: root.accent;
+    }
+
+    VerticalLayout {
+        padding: 12px;
+        padding-left: 15px;
+        spacing: 8px;
+
+        Text {
+            text: SteamAccessLogic.done ? "✔ " + t("steam_access_done") : t("steam_access_title");
+            color: root.accent;
+            font-size: 14px;
+            font-weight: 700;
+            wrap: word-wrap;
+        }
+
+        if !SteamAccessLogic.done : Text {
+            text: t("steam_access_text");
+            color: Theme.text-dim;
+            wrap: word-wrap;
+        }
+
+        if !SteamAccessLogic.done : HorizontalLayout {
+            spacing: 10px;
+
+            Button {
+                text: t("steam_access_btn");
+                primary: true;
+                enabled: !SteamAccessLogic.busy;
+                clicked => { SteamAccessLogic.grant(); }
+            }
+
+            Text {
+                text: SteamAccessLogic.failed ? t("steam_access_failed") : t("steam_access_hint");
+                color: SteamAccessLogic.failed ? Theme.danger : Theme.secondary;
+                font-size: 12px;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+}

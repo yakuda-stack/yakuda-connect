@@ -1,0 +1,221 @@
+import { Button, Slider, Switch } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export global TurningLogic {
+    in-out property <bool> open: false;
+    in-out property <string> game;
+    in-out property <string> problem;
+    in-out property <bool> on: false;
+    in-out property <bool> snap: false;
+    in-out property <float> speed: 90;
+    in-out property <int> angle;
+    in-out property <[string]> angles;
+    callback cancel();
+    callback apply();
+}
+
+component Choice inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked();
+
+    height: 32px;
+    border-radius: 5px * Theme.roundness;
+    border-width: 1px;
+    border-color: root.active ? Theme.accent-bright : Theme.border-strong;
+    background: root.active ? Theme.accent-strong : touch.has-hover ? Theme.inner-hover : Theme.inner;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+
+        Text {
+            text: root.text;
+            color: root.active ? Theme.text-strong : Theme.text;
+            font-weight: root.active ? 700 : 400;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Label inherits Text {
+    width: 80px;
+    color: Theme.text-dim;
+    vertical-alignment: center;
+}
+
+export component TurningPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("controls_turn_title") + " · " + TurningLogic.game;
+    box-width: min(660px, root.width - 40px);
+
+    Text {
+        text: t("controls_turn_about");
+        color: Theme.secondary;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    if TurningLogic.problem != "" : Text {
+        text: TurningLogic.problem;
+        color: Theme.danger;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    Rectangle {
+        background: Theme.row;
+        border-radius: 6px * Theme.roundness;
+        border-width: 1px;
+        border-color: Theme.border;
+
+        VerticalLayout {
+            padding: 12px;
+            spacing: 10px;
+
+            HorizontalLayout {
+                Text {
+                    text: t("controls_turn_on");
+                    color: Theme.text-bright;
+                    font-weight: 700;
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                }
+
+                Switch {
+                    checked <=> TurningLogic.on;
+                }
+            }
+
+            if TurningLogic.on : HorizontalLayout {
+                spacing: 8px;
+
+                Label { text: t("controls_turn_mode"); }
+
+                Choice {
+                    text: t("controls_turn_smooth");
+                    active: !TurningLogic.snap;
+                    clicked => { TurningLogic.snap = false; }
+                }
+
+                Choice {
+                    text: t("controls_turn_snap");
+                    active: TurningLogic.snap;
+                    clicked => { TurningLogic.snap = true; }
+                }
+
+                Text {
+                    text: TurningLogic.snap ? t("controls_turn_snap_hint") : t("controls_turn_smooth_hint");
+                    color: Theme.secondary;
+                    font-size: 12px;
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+
+            if TurningLogic.on && !TurningLogic.snap : HorizontalLayout {
+                spacing: 8px;
+
+                Label { text: t("controls_turn_speed"); }
+
+                Slider {
+                    horizontal-stretch: 1;
+                    minimum: 30;
+                    maximum: 360;
+                    step: 5;
+                    value <=> TurningLogic.speed;
+                }
+
+                Text {
+                    width: 110px;
+                    text: round(TurningLogic.speed) + t("controls_turn_per_second");
+                    color: Theme.text;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                }
+
+                Button {
+                    text: "↺";
+                    enabled: round(TurningLogic.speed) != 90;
+                    clicked => { TurningLogic.speed = 90; }
+                }
+            }
+
+            if TurningLogic.on && !TurningLogic.snap : HorizontalLayout {
+                spacing: 8px;
+
+                Label { }
+
+                Text {
+                    text: t("controls_turn_full") + " " + round(3600 / TurningLogic.speed) / 10 + " s";
+                    color: Theme.secondary;
+                    font-size: 12px;
+                    horizontal-stretch: 1;
+                }
+            }
+
+            if TurningLogic.on && TurningLogic.snap : HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+
+                Label { text: t("controls_turn_angle"); }
+
+                for angle[index] in TurningLogic.angles : Choice {
+                    text: angle;
+                    active: TurningLogic.angle == index;
+                    clicked => { TurningLogic.angle = index; }
+                }
+            }
+
+            if TurningLogic.on : Text {
+                text: t("controls_turn_double");
+                color: #ebcb8b;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+
+            if TurningLogic.on : Text {
+                text: t("controls_turn_live");
+                color: Theme.secondary;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+        padding-top: 6px;
+
+        Text {
+            text: t("controls_turn_credit");
+            color: Theme.secondary;
+            font-size: 12px;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+        }
+
+        Button {
+            text: t("controls_editor_cancel");
+            clicked => { TurningLogic.cancel(); }
+        }
+
+        Button {
+            text: t("controls_editor_apply");
+            primary: true;
+            clicked => { TurningLogic.apply(); }
+        }
+    }
+}

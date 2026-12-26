@@ -1,0 +1,40 @@
+import { Theme } from "../theme.slint";
+
+export component FoldHead inherits Rectangle {
+    in property <string> title;
+    in property <string> hint;
+    in property <bool> open;
+    callback clicked();
+
+    height: 28px;
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+
+        Text {
+            text: root.open ? "▾" : "▸";
+            color: Theme.accent;
+            vertical-alignment: center;
+        }
+
+        Text {
+            text: root.title;
+            color: touch.has-hover ? Theme.accent-hover : Theme.text-strong;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+
+        Text {
+            text: root.hint;
+            color: Theme.secondary;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}

@@ -1,0 +1,77 @@
+import { Lang } from "../lang.slint";
+import { Button } from "std-widgets.slint";
+import { Card } from "card.slint";
+import { LockLogic } from "lock.slint";
+import { Theme } from "../theme.slint";
+
+export global CommandsLogic {
+    in-out property <string> names;
+    in-out property <string> folder;
+    in-out property <int> state: 0;
+    in-out property <bool> provided: false;
+    in-out property <bool> busy: false;
+    in-out property <string> message;
+    callback refresh();
+    callback install();
+    callback remove();
+    callback open();
+}
+
+export component CommandsCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    init => { CommandsLogic.refresh(); }
+
+    title: t("commands_title");
+    tip: t("commands_tip");
+
+    Text {
+        text: t("commands_hint");
+        color: Theme.secondary;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: CommandsLogic.names;
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: CommandsLogic.state == 1 ? "✔ " + t("commands_ready") + " " + CommandsLogic.folder
+        : CommandsLogic.state == 2 ? "⚠ " + t("commands_outdated")
+        : t("commands_missing");
+        color: CommandsLogic.state == 1 ? #a3be8c : CommandsLogic.state == 2 ? #ebcb8b : Theme.secondary;
+        wrap: word-wrap;
+    }
+
+    if CommandsLogic.message != "" : Text {
+        text: CommandsLogic.message;
+        color: #ebcb8b;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+
+        if !CommandsLogic.provided : Button {
+            text: CommandsLogic.state == 0 ? t("commands_setup_btn") : t("commands_again_btn");
+            enabled: !CommandsLogic.busy && !LockLogic.on;
+            clicked => { CommandsLogic.install(); }
+        }
+
+        if CommandsLogic.state != 0 && !CommandsLogic.provided : Button {
+            text: t("terminal_remove_btn");
+            enabled: !CommandsLogic.busy && !LockLogic.on;
+            clicked => { CommandsLogic.remove(); }
+        }
+
+        Button {
+            text: "▶ " + t("commands_open_btn");
+            clicked => { CommandsLogic.open(); }
+        }
+    }
+}

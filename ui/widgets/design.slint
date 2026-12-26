@@ -1,0 +1,422 @@
+import { Button, LineEdit, Slider } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+import { Card } from "card.slint";
+import { Popup } from "popup.slint";
+
+export struct ThemeTile {
+    key: string,
+    name: string,
+    window: color,
+    card: color,
+    accent: color,
+    text: color,
+    picture: image,
+    has-picture: bool,
+}
+
+export struct ColorField {
+    key: string,
+    value: color,
+    light: bool,
+}
+
+export global DesignLogic {
+    in-out property <[ThemeTile]> classic;
+    in-out property <[ThemeTile]> worlds;
+    in-out property <string> current;
+    in-out property <[ColorField]> colors;
+    in-out property <bool> own-colors: false;
+    in-out property <string> background-text;
+    in-out property <bool> theme-picture: false;
+    in-out property <int> background-mode: 0;
+    in-out property <int> opacity: 100;
+    in-out property <string> edit-key;
+    in-out property <color> edit-old;
+    in-out property <color> edit-color;
+    in-out property <string> edit-hex;
+    in-out property <float> hue: 0;
+    in-out property <float> saturation: 0;
+    in-out property <float> value: 0;
+    callback pick-theme(string);
+    callback edit(string);
+    callback edit-moved();
+    callback edit-typed(string);
+    callback edit-done(bool);
+    callback reset-colors();
+    callback pick-picture();
+    callback use-theme-picture();
+    callback no-picture();
+    callback opacity-changed(int);
+}
+
+component Tile inherits Rectangle {
+    in property <ThemeTile> theme;
+    property <bool> active: DesignLogic.current == root.theme.key;
+
+    horizontal-stretch: 1;
+    preferred-width: 180px;
+    height: 104px;
+    border-radius: 6px;
+    clip: true;
+    background: root.theme.window;
+
+    if root.theme.has-picture : Image {
+        width: 100%;
+        height: 100%;
+        source: root.theme.picture;
+        image-fit: cover;
+    }
+
+    if !root.theme.has-picture : Rectangle {
+        x: 12px;
+        y: 12px;
+        width: parent.width - 24px;
+        height: 46px;
+        border-radius: 4px;
+        background: root.theme.card;
+
+        Rectangle {
+            x: 0px;
+            width: 3px;
+            background: root.theme.accent;
+        }
+
+        Rectangle {
+            x: 12px;
+            y: 10px;
+            width: 45%;
+            height: 5px;
+            border-radius: 2px;
+            background: root.theme.text;
+        }
+
+        Rectangle {
+            x: 12px;
+            y: 26px;
+            width: 26%;
+            height: 10px;
+            border-radius: 3px;
+            background: root.theme.accent;
+        }
+    }
+
+    Rectangle {
+        y: parent.height - self.height;
+        height: 30px;
+        background: root.theme.window.with-alpha(0.82);
+
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            spacing: 6px;
+
+            Text {
+                text: root.theme.name;
+                color: root.theme.text;
+                font-weight: 700;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+
+            if root.active : Text {
+                text: "✔";
+                color: root.theme.accent;
+                vertical-alignment: center;
+            }
+
+            for dot in [root.theme.card, root.theme.accent] : VerticalLayout {
+                alignment: center;
+
+                Rectangle {
+                    width: 12px;
+                    height: 12px;
+                    border-radius: 6px;
+                    border-width: 1px;
+                    border-color: #ffffff40;
+                    background: dot;
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        border-radius: 6px;
+        border-width: root.active ? 2px : 1px;
+        border-color: root.active ? root.theme.accent : touch.has-hover ? #ffffff80 : #ffffff20;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { DesignLogic.pick-theme(root.theme.key); }
+    }
+}
+
+component TileGrid inherits VerticalLayout {
+    in property <[ThemeTile]> themes;
+    property <int> columns: 4;
+
+    spacing: 8px;
+
+    for row in Math.ceil(root.themes.length / root.columns) : HorizontalLayout {
+        spacing: 8px;
+
+        for column in root.columns : Rectangle {
+            property <int> index: row * root.columns + column;
+
+            horizontal-stretch: 1;
+            preferred-width: 180px;
+            height: 104px;
+
+            if self.index < root.themes.length : Tile {
+                width: 100%;
+                theme: root.themes[parent.index];
+            }
+        }
+    }
+}
+
+export component ThemeCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("design_themes");
+    lockable: true;
+    tour: "design";
+    collapsible: true;
+    remember: "themes";
+
+    Text {
+        text: t("design_hint");
+        color: Theme.secondary;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: t("design_classic");
+        color: Theme.accent;
+        font-weight: 700;
+    }
+
+    TileGrid {
+        themes: DesignLogic.classic;
+    }
+
+    Text {
+        text: t("design_worlds");
+        color: Theme.accent;
+        font-weight: 700;
+    }
+
+    TileGrid {
+        themes: DesignLogic.worlds;
+    }
+}
+
+component ColorButton inherits Rectangle {
+    in property <ColorField> field;
+
+    horizontal-stretch: 1;
+    preferred-width: 200px;
+    height: 34px;
+    border-radius: 5px * Theme.roundness;
+    border-width: 1px;
+    border-color: touch.has-hover ? Theme.text-strong : Theme.border-strong;
+    background: root.field.value;
+
+    Text {
+        text: Lang.tr("design_role_" + root.field.key, Lang.revision);
+        color: root.field.light ? #14171f : #ffffff;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { DesignLogic.edit(root.field.key); }
+    }
+}
+
+export component ColorsCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("design_colors");
+    lockable: true;
+
+    for row in 3 : HorizontalLayout {
+        spacing: 8px;
+
+        for column in 3 : ColorButton {
+            field: DesignLogic.colors[row * 3 + column];
+        }
+    }
+
+    HorizontalLayout {
+        alignment: start;
+
+        Button {
+            text: "↺ " + t("design_reset_colors");
+            enabled: DesignLogic.own-colors;
+            clicked => { DesignLogic.reset-colors(); }
+        }
+    }
+}
+
+export component BackgroundCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("design_background");
+    lockable: true;
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+
+        Button {
+            text: "🖼 " + t("design_bg_add");
+            clicked => { DesignLogic.pick-picture(); }
+        }
+
+        if DesignLogic.theme-picture : Button {
+            text: t("design_bg_theme");
+            enabled: DesignLogic.background-mode != 0;
+            clicked => { DesignLogic.use-theme-picture(); }
+        }
+
+        Button {
+            text: t("design_bg_none");
+            enabled: Theme.has-background;
+            clicked => { DesignLogic.no-picture(); }
+        }
+    }
+
+    Text {
+        text: DesignLogic.background-text;
+        color: Theme.secondary;
+        overflow: elide;
+    }
+
+    HorizontalLayout {
+        spacing: 12px;
+
+        Text {
+            text: t("design_card_opacity");
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+
+        slider := Slider {
+            horizontal-stretch: 1;
+            minimum: 20;
+            maximum: 100;
+            value: DesignLogic.opacity;
+            released(value) => { DesignLogic.opacity-changed(Math.round(value)); }
+        }
+
+        Text {
+            width: 44px;
+            text: Math.round(slider.value) + " %";
+            color: Theme.text;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component Bar inherits VerticalLayout {
+    in property <string> title;
+    in property <brush> track;
+    in-out property <float> value;
+    in property <float> maximum: 1;
+    callback moved();
+
+    spacing: 4px;
+
+    Text {
+        text: root.title;
+        color: Theme.secondary;
+    }
+
+    Rectangle {
+        height: 10px;
+        border-radius: 5px;
+        background: root.track;
+    }
+
+    Slider {
+        minimum: 0;
+        maximum: root.maximum;
+        value <=> root.value;
+        changed(value) => { root.moved(); }
+    }
+}
+
+export component ColorPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("design_role_" + DesignLogic.edit-key);
+    box-width: 440px;
+    closable: true;
+    close => { DesignLogic.edit-done(false); }
+
+    HorizontalLayout {
+        height: 44px;
+
+        Rectangle {
+            background: DesignLogic.edit-old;
+        }
+
+        Rectangle {
+            background: DesignLogic.edit-color;
+        }
+    }
+
+    Bar {
+        title: t("design_hue");
+        maximum: 360;
+        value <=> DesignLogic.hue;
+        track: @linear-gradient(90deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+        moved => { DesignLogic.edit-moved(); }
+    }
+
+    Bar {
+        title: t("design_saturation");
+        value <=> DesignLogic.saturation;
+        track: @linear-gradient(90deg, hsv(0, 0, DesignLogic.value), hsv(DesignLogic.hue, 1, DesignLogic.value));
+        moved => { DesignLogic.edit-moved(); }
+    }
+
+    Bar {
+        title: t("design_value");
+        value <=> DesignLogic.value;
+        track: @linear-gradient(90deg, #000000, hsv(DesignLogic.hue, DesignLogic.saturation, 1));
+        moved => { DesignLogic.edit-moved(); }
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        LineEdit {
+            text <=> DesignLogic.edit-hex;
+            placeholder-text: "#88c0d0";
+            edited(text) => { DesignLogic.edit-typed(text); }
+        }
+
+        Button {
+            text: t("dashboard_autostart_cancel");
+            clicked => { DesignLogic.edit-done(false); }
+        }
+
+        Button {
+            text: t("design_apply");
+            primary: true;
+            clicked => { DesignLogic.edit-done(true); }
+        }
+    }
+}

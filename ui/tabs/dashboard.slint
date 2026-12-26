@@ -1,0 +1,2213 @@
+import { OldHeadsetsLogic, OldHeadsetsNote } from "../widgets/old_headsets.slint";
+import { Button, CheckBox, LineEdit, ScrollView, Slider, SpinBox } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Card } from "../widgets/card.slint";
+import { InfoTip } from "../widgets/info_tip.slint";
+import { AppUpdateButton, AppUpdateLogic } from "../widgets/app_update.slint";
+import { FeedbackLogic } from "../widgets/feedback.slint";
+import { MirrorLogic, MirrorPopup, MirrorRow } from "../widgets/mirror.slint";
+import { Popup } from "../widgets/popup.slint";
+import { FixLogic, FixPopup, FixRow } from "../widgets/server_fix.slint";
+import { LockLogic } from "../widgets/lock.slint";
+import { TabButton } from "../widgets/tab_button.slint";
+import { Theme } from "../theme.slint";
+
+export struct HeadsetRow {
+    id: string,
+    name: string,
+    detail: string,
+    usb: bool,
+    connected: bool,
+}
+
+export struct AutostartRow {
+    enabled: bool,
+    running: bool,
+    instant: bool,
+    name: string,
+    cmd: string,
+    debug: bool,
+    kill: string,
+    icon: image,
+    has-icon: bool,
+    icon-path: string,
+}
+
+export struct PickerRow {
+    name: string,
+    cmd: string,
+    icon-path: string,
+    icon: image,
+    has-icon: bool,
+    terminal: bool,
+    header: string,
+}
+
+export struct PickerGroup {
+    title: string,
+    count: int,
+    open: bool,
+    index: int,
+    rows: [PickerRow],
+}
+
+export struct TriggerRow {
+    name: string,
+    trigger: string,
+    detail: string,
+    header: string,
+    editable: bool,
+    icon: image,
+    has-icon: bool,
+}
+
+export struct TriggerGroup {
+    title: string,
+    count: int,
+    open: bool,
+    index: int,
+    rows: [TriggerRow],
+}
+
+export struct RuleRow {
+    name: string,
+    summary: string,
+    enabled: bool,
+    armed: bool,
+    running: bool,
+    icon: image,
+    has-icon: bool,
+}
+
+export global DashboardLogic {
+    in-out property <bool> server-running: false;
+    in-out property <bool> server-stopping: false;
+    in-out property <string> status;
+    in-out property <int> usb-state: 0;
+    in-out property <string> usb-key: "usb_state_checking";
+    in-out property <string> usb-name;
+    in-out property <bool> usb-pico: false;
+    in-out property <string> link-key;
+    in-out property <string> link-name;
+    in-out property <bool> usb-connecting: false;
+    in-out property <string> usb-connect-key;
+    in-out property <string> adb-note;
+    in-out property <bool> adb-fix-udev: false;
+    in-out property <bool> adb-fixing: false;
+    in-out property <bool> adb-fix-confirm-open: false;
+    in-out property <bool> adb-fix-result-open: false;
+    in-out property <bool> adb-fix-ok: false;
+    in-out property <string> adb-fix-steps;
+    in-out property <[HeadsetRow]> headsets;
+    in-out property <[HeadsetRow]> old-headsets;
+    in-out property <string> headsets-key;
+    in-out property <bool> headsets-open: true;
+    in-out property <bool> old-headsets-open: false;
+    in-out property <bool> options-open: false;
+    in-out property <bool> pairing-open: false;
+    in-out property <string> pairing-pin;
+    in-out property <string> pairing-key: "dashboard_pair_waiting";
+    in-out property <bool> auto-usb: false;
+    in-out property <bool> start-with-app: false;
+    in-out property <bool> stop-with-app: true;
+    in-out property <bool> steamvr-lh: false;
+    in-out property <bool> lh-clamp: false;
+    in-out property <int> lh-extrapolation: 50;
+    in-out property <bool> wivrn-restart-needed: false;
+    in-out property <[AutostartRow]> autostart-apps;
+    in-out property <bool> autostart-open: true;
+    in-out property <bool> autostart-running: false;
+    in-out property <bool> autostart-busy: false;
+    in-out property <string> autostart-status;
+    in-out property <bool> autostart-external: true;
+    in-out property <bool> autostart-stop-on-disconnect: true;
+    in-out property <bool> autostart-restart-poweroff: true;
+    in-out property <int> autostart-start-delay: 0;
+    in-out property <int> autostart-gap: 0;
+    in-out property <int> autostart-edit-index: -1;
+    in-out property <string> autostart-edit-name;
+    in-out property <string> autostart-edit-cmd;
+    in-out property <bool> autostart-edit-debug: false;
+    in-out property <bool> autostart-edit-instant: false;
+    in-out property <string> autostart-edit-kill;
+    in-out property <bool> autostart-edit-kill-on: false;
+    in-out property <string> autostart-edit-chmod;
+    in-out property <string> autostart-edit-chmod-error;
+    in-out property <string> autostart-edit-icon;
+    in-out property <image> autostart-edit-icon-image;
+    in-out property <bool> autostart-edit-has-icon: false;
+    in-out property <bool> autostart-edit-for-rule: false;
+    in-out property <bool> autostart-picker-open: false;
+    in-out property <int> autostart-picker-tab: 0;
+    in-out property <string> autostart-picker-search;
+    in-out property <bool> autostart-picker-loading: false;
+    in-out property <[PickerRow]> autostart-picker-rows;
+    in-out property <[PickerGroup]> autostart-picker-groups;
+    in-out property <int> autostart-picker-count: 0;
+    in-out property <bool> autostart-picker-for-rule: false;
+    in-out property <bool> autostart-rule-inline: false;
+    in-out property <int> autostart-card-tab: 0;
+    in-out property <bool> autostart-settings-open: false;
+    in-out property <[RuleRow]> autostart-rules;
+    in-out property <int> autostart-rule-edit-index: -1;
+    in-out property <string> autostart-rule-edit-name;
+    in-out property <bool> autostart-rule-edit-stop-with: true;
+    in-out property <[TriggerRow]> autostart-rule-edit-triggers;
+    in-out property <[AutostartRow]> autostart-rule-edit-apps;
+    in-out property <bool> autostart-trigger-picker-open: false;
+    in-out property <string> autostart-trigger-picker-search;
+    in-out property <bool> autostart-trigger-picker-loading: false;
+    in-out property <[TriggerRow]> autostart-trigger-picker-rows;
+    in-out property <[TriggerGroup]> autostart-trigger-groups;
+    in-out property <string> autostart-rule-edit-auto-name;
+    in-out property <bool> autostart-custom-trigger-open: false;
+    in-out property <string> autostart-custom-trigger-text;
+    callback refresh();
+    callback toggle-server();
+    callback restart-server();
+    callback connect-usb();
+    callback adb-repair();
+    callback reload-headsets();
+    callback unpair(string);
+    callback disconnect();
+    callback start-pairing();
+    callback stop-pairing();
+    callback headsets-open-changed(bool);
+    callback old-headsets-open-changed(bool);
+    callback options-open-changed(bool);
+    callback auto-usb-toggled(bool);
+    callback start-with-app-toggled(bool);
+    callback stop-with-app-toggled(bool);
+    callback steamvr-lh-toggled(bool);
+    callback lh-clamp-toggled(bool);
+    callback lh-extrapolation-changed(int);
+    callback lh-extrapolation-reset();
+    callback autostart-open-changed(bool);
+    callback autostart-add();
+    callback autostart-remove(int);
+    callback autostart-app-toggled(int, bool);
+    callback autostart-app-run(int);
+    callback autostart-edited(int, string);
+    callback autostart-toggle();
+    callback autostart-external-toggled(bool);
+    callback autostart-stop-on-disconnect-toggled(bool);
+    callback autostart-restart-poweroff-toggled(bool);
+    callback autostart-start-delay-changed(int);
+    callback autostart-gap-changed(int);
+    callback autostart-timing-reset();
+    callback autostart-save(int, string, string, bool, string, string);
+    callback autostart-add-picked(string, string, bool, string);
+    callback autostart-kill-suggestion(string) -> string;
+    callback autostart-picker-opened();
+    callback autostart-picker-search-changed(string);
+    callback autostart-picker-group-toggled(int);
+    callback autostart-pick-file();
+    callback autostart-make-executable(string);
+    callback autostart-pick-icon();
+    callback autostart-auto-icon(string);
+    callback autostart-rule-new();
+    callback autostart-rule-edit(int);
+    callback autostart-rule-remove(int);
+    callback autostart-rule-run(int);
+    callback autostart-rule-toggled(int, bool);
+    callback autostart-rule-trigger-add();
+    callback autostart-rule-trigger-picked(string);
+    callback autostart-rule-trigger-edited(int, string);
+    callback autostart-rule-trigger-remove(int);
+    callback autostart-rule-app-picked(string, string, bool, string);
+    callback autostart-rule-app-remove(int);
+    callback autostart-rule-app-save(int, string, string, bool, string, string);
+    callback autostart-rule-save(string, bool);
+    callback autostart-trigger-picker-opened();
+    callback autostart-trigger-picker-search-changed(string);
+    callback autostart-trigger-pick-file();
+    callback autostart-trigger-group-toggled(int);
+    callback autostart-custom-trigger-add(string);
+    callback autostart-custom-trigger-browse();
+}
+component PairedRow inherits Rectangle {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    in property <HeadsetRow> headset;
+    in property <color> usb-color;
+    in-out property <string> confirm-id;
+
+    property <bool> usb-problem: root.headset.usb && !root.headset.connected && DashboardLogic.usb-state == 2;
+    property <color> state-color: root.headset.connected ? #a3be8c
+    : root.usb-problem ? #ebcb8b
+    : Theme.border-strong;
+    property <string> state-text: root.headset.connected ? t("dashboard_headset_connected")
+    : root.headset.usb ? t("dashboard_headset_on_cable")
+    : t("dashboard_headset_offline");
+
+    min-height: layout.preferred-height;
+    border-radius: 8px * Theme.roundness;
+    border-width: 1px;
+    border-color: root.headset.connected || root.usb-problem ? root.state-color : Theme.border;
+    background: Theme.row;
+
+    layout := VerticalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        spacing: 6px;
+
+        HorizontalLayout {
+            spacing: 10px;
+            min-height: 32px;
+
+            Text {
+                text: "●";
+                color: root.state-color;
+                width: 20px;
+                vertical-alignment: center;
+            }
+
+            Text {
+                text: root.headset.name;
+                color: Theme.text-strong;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+
+            if root.headset.connected || root.headset.usb : VerticalLayout {
+                alignment: center;
+
+                Rectangle {
+                    height: 20px;
+                    width: badge.preferred-width + 12px;
+                    border-radius: 4px * Theme.roundness;
+                    border-width: 1px;
+                    border-color: badge.color;
+
+                    badge := Text {
+                        text: root.headset.connected && DashboardLogic.link-key != "dashboard_link_usb" ? t("dashboard_badge_wifi") : "USB";
+                        color: root.headset.connected ? #a3be8c : root.usb-color;
+                        font-size: 11px;
+                        font-weight: 700;
+                    }
+                }
+            }
+
+            Text {
+                text: root.headset.detail != "" && !root.headset.connected ? root.state-text + " · " + root.headset.detail : root.state-text;
+                color: Theme.secondary;
+                horizontal-stretch: 1;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+
+            if root.headset.usb && !root.headset.connected && root.confirm-id != root.headset.id : Button {
+                text: t("dashboard_usb_connect");
+                primary: true;
+                enabled: DashboardLogic.server-running && DashboardLogic.usb-state == 1 && !DashboardLogic.usb-connecting;
+                clicked => { DashboardLogic.connect-usb(); }
+            }
+
+            if root.headset.connected && root.confirm-id != root.headset.id : Button {
+                text: t("dashboard_disconnect_short");
+                clicked => { DashboardLogic.disconnect(); }
+            }
+
+            if root.confirm-id != root.headset.id : Button {
+                text: t("dashboard_unpair_btn");
+                enabled: !LockLogic.on;
+                clicked => { root.confirm-id = root.headset.id; }
+            }
+
+            if root.confirm-id == root.headset.id : Text {
+                text: t("dashboard_unpair_confirm");
+                color: #ebcb8b;
+                vertical-alignment: center;
+            }
+
+            if root.confirm-id == root.headset.id : Button {
+                text: t("yes_btn");
+                clicked => {
+                    root.confirm-id = "";
+                    DashboardLogic.unpair(root.headset.id);
+                }
+            }
+
+            if root.confirm-id == root.headset.id : Button {
+                text: t("no_btn");
+                clicked => { root.confirm-id = ""; }
+            }
+        }
+
+        if root.usb-problem : HorizontalLayout {
+            padding-left: 30px;
+            spacing: 10px;
+
+            Text {
+                text: "⚠ " + t(DashboardLogic.usb-key) + (DashboardLogic.adb-note != "" ? " " + DashboardLogic.adb-note : "");
+                color: #ebcb8b;
+                horizontal-stretch: 1;
+                wrap: word-wrap;
+                vertical-alignment: center;
+            }
+
+            if DashboardLogic.usb-key != "usb_state_no_adb" : VerticalLayout {
+                alignment: center;
+
+                Button {
+                    text: DashboardLogic.adb-fixing ? t("adb_fix_running") : "🔧 " + t("adb_fix_btn");
+                    enabled: !DashboardLogic.adb-fixing;
+                    clicked => { DashboardLogic.adb-fix-confirm-open = true; }
+                }
+            }
+        }
+    }
+}
+
+component InstantBadge inherits Rectangle {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    height: 20px;
+    border-radius: 4px * Theme.roundness;
+    border-width: 1px;
+    border-color: #ebcb8b;
+
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+
+        Text {
+            text: "⚡ " + t("dashboard_autostart_instant_badge");
+            color: #ebcb8b;
+            font-size: 11px;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component RuleForm inherits VerticalLayout {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    callback done();
+    spacing: 12px;
+
+    Text {
+        text: t("dashboard_autostart_rules_hint");
+        color: Theme.secondary;
+        wrap: word-wrap;
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+
+        Text {
+            text: t("dashboard_autostart_rule_name_label");
+            color: Theme.text;
+        }
+
+        LineEdit {
+            text <=> DashboardLogic.autostart-rule-edit-name;
+            placeholder-text: DashboardLogic.autostart-rule-edit-auto-name != "" ? DashboardLogic.autostart-rule-edit-auto-name : t("dashboard_autostart_rule_name_placeholder");
+        }
+    }
+
+    Rectangle {
+        background: Theme.hover;
+        border-radius: 6px * Theme.roundness;
+
+        VerticalLayout {
+            padding: 10px;
+            spacing: 6px;
+
+            Text {
+                text: t("dashboard_autostart_rule_triggers");
+                color: Theme.accent;
+                font-weight: 700;
+            }
+
+            if DashboardLogic.autostart-rule-edit-triggers.length == 0 : Text {
+                text: t("dashboard_autostart_rule_triggers_empty");
+                color: Theme.secondary;
+                font-italic: true;
+            }
+
+            for trigger[index] in DashboardLogic.autostart-rule-edit-triggers : HorizontalLayout {
+                spacing: 10px;
+                min-height: 36px;
+
+                if trigger.editable : LineEdit {
+                    horizontal-stretch: 1;
+                    text: trigger.trigger;
+                    placeholder-text: t("dashboard_autostart_rule_trigger_placeholder");
+                    edited(text) => { DashboardLogic.autostart-rule-trigger-edited(index, text); }
+                }
+
+                if !trigger.editable : VerticalLayout {
+                    alignment: center;
+
+                    Image {
+                        width: 28px;
+                        height: 28px;
+                        source: trigger.icon;
+                        visible: trigger.has-icon;
+                    }
+                }
+
+                if !trigger.editable : VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+
+                    Text {
+                        text: trigger.name;
+                        color: Theme.text-strong;
+                        font-weight: 700;
+                        overflow: elide;
+                    }
+
+                    if trigger.detail != "" : Text {
+                        text: trigger.detail;
+                        color: Theme.secondary;
+                        font-size: 12px;
+                        overflow: elide;
+                    }
+                }
+
+                Button {
+                    text: "✕";
+                    clicked => { DashboardLogic.autostart-rule-trigger-remove(index); }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: start;
+
+                Button {
+                    text: t("dashboard_autostart_rule_trigger_add");
+                    clicked => {
+                        DashboardLogic.autostart-trigger-picker-search = "";
+                        DashboardLogic.autostart-trigger-picker-open = true;
+                        DashboardLogic.autostart-trigger-picker-opened();
+                    }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        background: Theme.hover;
+        border-radius: 6px * Theme.roundness;
+
+        VerticalLayout {
+            padding: 10px;
+            spacing: 6px;
+
+            Text {
+                text: t("dashboard_autostart_rule_apps");
+                color: Theme.accent;
+                font-weight: 700;
+            }
+
+            if DashboardLogic.autostart-rule-edit-apps.length == 0 : Text {
+                text: t("dashboard_autostart_rule_apps_empty");
+                color: Theme.secondary;
+                font-italic: true;
+            }
+
+            for app[index] in DashboardLogic.autostart-rule-edit-apps : HorizontalLayout {
+                spacing: 10px;
+                min-height: 36px;
+
+                VerticalLayout {
+                    alignment: center;
+
+                    Image {
+                        width: 28px;
+                        height: 28px;
+                        source: app.icon;
+                        visible: app.has-icon;
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+
+                    HorizontalLayout {
+                        spacing: 8px;
+
+                        Text {
+                            text: app.name != "" ? app.name : t("dashboard_autostart_unnamed");
+                            color: Theme.text-strong;
+                            font-weight: 700;
+                            overflow: elide;
+                        }
+
+                        if app.instant : InstantBadge { }
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                        }
+                    }
+
+                    Text {
+                        text: app.cmd;
+                        color: Theme.secondary;
+                        font-size: 12px;
+                        overflow: elide;
+                    }
+                }
+
+                Button {
+                    text: "⚙";
+                    clicked => {
+                        DashboardLogic.autostart-edit-name = app.name;
+                        DashboardLogic.autostart-edit-cmd = app.cmd;
+                        DashboardLogic.autostart-edit-debug = app.debug;
+                        DashboardLogic.autostart-edit-instant = app.instant;
+                        DashboardLogic.autostart-edit-kill = app.kill;
+                        DashboardLogic.autostart-edit-kill-on = app.kill != "";
+                        DashboardLogic.autostart-edit-chmod = "";
+                        DashboardLogic.autostart-edit-chmod-error = "";
+                        DashboardLogic.autostart-edit-icon = app.icon-path;
+                        DashboardLogic.autostart-edit-icon-image = app.icon;
+                        DashboardLogic.autostart-edit-has-icon = app.has-icon;
+                        DashboardLogic.autostart-edit-for-rule = true;
+                        DashboardLogic.autostart-edit-index = index;
+                    }
+                }
+
+                Button {
+                    text: "✕";
+                    clicked => { DashboardLogic.autostart-rule-app-remove(index); }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: start;
+
+                Button {
+                    text: t("dashboard_autostart_add");
+                    clicked => {
+                        DashboardLogic.autostart-picker-search = "";
+                        DashboardLogic.autostart-picker-for-rule = true;
+                        DashboardLogic.autostart-picker-open = true;
+                        DashboardLogic.autostart-picker-opened();
+                    }
+                }
+            }
+        }
+    }
+
+    CheckBox {
+        text: t("dashboard_autostart_rule_stop_with");
+        checked <=> DashboardLogic.autostart-rule-edit-stop-with;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+
+        Button {
+            text: t("dashboard_autostart_cancel");
+            clicked => {
+                DashboardLogic.autostart-rule-edit-index = -1;
+                root.done();
+            }
+        }
+
+        Button {
+            text: t("dashboard_autostart_save");
+            primary: true;
+            clicked => {
+                DashboardLogic.autostart-rule-save(DashboardLogic.autostart-rule-edit-name, DashboardLogic.autostart-rule-edit-stop-with);
+                root.done();
+            }
+        }
+    }
+}
+
+export component DashboardTab {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    property <color> state-color: DashboardLogic.server-stopping ? #ebcb8b
+    : DashboardLogic.server-running ? #a3be8c
+    : Theme.danger;
+
+    property <color> usb-color: DashboardLogic.usb-state == 1 ? #a3be8c
+    : DashboardLogic.usb-state == 2 ? #ebcb8b
+    : Theme.border-strong;
+
+    property <color> headset-color: DashboardLogic.link-key != "" ? #a3be8c : root.usb-color;
+
+    property <string> headset-name: DashboardLogic.link-key == "dashboard_link_usb" && DashboardLogic.usb-name != "" ? DashboardLogic.usb-name//usb wirless in headset box OwO speed Show
+    : DashboardLogic.link-key != "" && DashboardLogic.link-name != "" ? DashboardLogic.link-name
+    : DashboardLogic.link-key != "" && DashboardLogic.headsets.length > 0 ? DashboardLogic.headsets[0].name
+    : DashboardLogic.link-key != "" ? t("dashboard_headset_title")
+    : DashboardLogic.usb-name;
+
+    property <string> confirm-id;
+
+    Timer {
+        interval: 4s;
+        running: !DashboardLogic.server-stopping;
+        triggered => { DashboardLogic.refresh(); }
+    }
+
+    ScrollView {
+        content-width: self.visible-width;
+        content-height: content.preferred-height;
+
+        content := VerticalLayout {
+            width: parent.width;
+            padding: 20px;
+            spacing: 12px;
+            alignment: start;
+
+            HorizontalLayout {
+                spacing: 10px;
+
+                Text {
+                    text: Theme.heading(t("dashboard_title"));
+                    color: Theme.title;
+                    font-size: 20px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+
+                Rectangle { horizontal-stretch: 1; }
+
+                if AppUpdateLogic.version != "" : AppUpdateButton { }
+
+                Button {
+                    text: "💬 Feedback";
+                    clicked => { FeedbackLogic.show(-1); }
+                }
+
+                Text {
+                    text: "v" + AppUpdateLogic.current;
+                    color: Theme.secondary;
+                    vertical-alignment: center;
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+
+                Card {
+                    horizontal-stretch: 1;
+                    title: t("dashboard_server_title");
+                    tour: "server";
+                    accent: root.state-color;
+
+                    HorizontalLayout {
+                        spacing: 12px;
+
+                        Text {
+                            text: "●";
+                            color: root.state-color;
+                            font-size: 28px;
+                            vertical-alignment: center;
+                            animate color { duration: 200ms; }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+
+                            Text {
+                                text: DashboardLogic.server-stopping ? t("dashboard_stopping")
+                                : DashboardLogic.server-running ? t("dashboard_active")
+                                : t("dashboard_inactive");
+                                color: root.state-color;
+                                font-size: 15px;
+                                font-weight: 700;
+                            }
+
+                            Text {
+                                text: t("dashboard_server_sub");
+                                color: Theme.secondary;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 8px;
+
+                        Button {
+                            min-width: 170px;
+                            text: DashboardLogic.server-running ? "■  " + t("dashboard_stop_server")
+                            : "▶  " + t("dashboard_start_server");
+                            primary: !DashboardLogic.server-running && !(FixLogic.shown && FixLogic.fixable);
+                            enabled: !DashboardLogic.server-stopping;
+                            clicked => { DashboardLogic.toggle-server(); }
+                        }
+
+                        Button {
+                            text: "⟳";
+                            enabled: !DashboardLogic.server-stopping;
+                            clicked => { DashboardLogic.refresh(); }
+                        }
+                    }
+
+                    if DashboardLogic.status != "" : Text {
+                        text: DashboardLogic.status;
+                        color: #d08770;
+                        wrap: word-wrap;
+                    }
+
+                    if FixLogic.shown : FixRow { }
+
+                    if FixLogic.done != "" && DashboardLogic.status == "" : Text {
+                        text: "✔  " + FixLogic.done;
+                        color: #a3be8c;
+                        wrap: word-wrap;
+                    }
+                }
+
+                Card {
+                    horizontal-stretch: 1;
+                    title: t("dashboard_headset_title");
+                    tour: "headset";
+                    accent: root.headset-color;
+
+                    HorizontalLayout {
+                        spacing: 12px;
+
+                        Text {
+                            text: "●";
+                            color: root.headset-color;
+                            font-size: 28px;
+                            vertical-alignment: center;
+                            animate color { duration: 200ms; }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+
+                            Text {
+                                text: root.headset-name != "" ? root.headset-name
+                                : t("dashboard_headset_none");
+                                color: root.headset-name != "" ? Theme.text-strong : Theme.secondary;
+                                font-size: 15px;
+                                font-weight: 700;
+                            }
+
+                            if DashboardLogic.link-key != "" : Text {
+                                text: t(DashboardLogic.link-key);
+                                color: #a3be8c;
+                                font-weight: 700;
+                            }
+
+                            if DashboardLogic.link-key == "" || DashboardLogic.usb-state != 0 : Text {
+                                text: t(DashboardLogic.usb-key);
+                                color: Theme.secondary;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                            }
+
+                            if DashboardLogic.usb-pico : HorizontalLayout {
+                                alignment: start;
+                                spacing: 6px;
+
+                                Text {
+                                    text: t("usb_pico_tip");
+                                    color: Theme.accent;
+                                    font-size: 12px;
+                                    vertical-alignment: center;
+                                }
+
+                                InfoTip { text: t("usb_pico_hint"); }
+                            }
+                        }
+                    }
+
+                    if MirrorLogic.shown || DashboardLogic.usb-state == 1 : MirrorRow {
+                        connected: DashboardLogic.link-key != "";
+                        narrow: root.width < 780px;
+                        usb-shown: DashboardLogic.usb-state == 1;
+                        usb-enabled: DashboardLogic.server-running && !DashboardLogic.usb-connecting;
+                        usb-clicked => { DashboardLogic.connect-usb(); }
+                    }
+
+                    if DashboardLogic.usb-state == 1 && !DashboardLogic.server-running : Text {
+                        text: t("dashboard_usb_server_first");
+                        color: Theme.secondary;
+                        wrap: word-wrap;
+                    }
+
+                    if DashboardLogic.usb-connect-key != "" : Text {
+                        text: t(DashboardLogic.usb-connect-key);
+                        color: Theme.secondary;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            Card {
+                title: DashboardLogic.headsets.length + DashboardLogic.old-headsets.length > 0
+                ? t("dashboard_headsets") + " (" + (DashboardLogic.headsets.length + DashboardLogic.old-headsets.length) + ")"
+                : t("dashboard_headsets");
+                tour: "headsets";
+                collapsible: true;
+                open <=> DashboardLogic.headsets-open;
+                changed open => { DashboardLogic.headsets-open-changed(self.open); }
+
+                if DashboardLogic.headsets-key != "" : Text {
+                    text: t(DashboardLogic.headsets-key);
+                    color: Theme.secondary;
+                    font-italic: true;
+                    wrap: word-wrap;
+                }
+
+                for headset in DashboardLogic.headsets : PairedRow {
+                    headset: headset;
+                    usb-color: root.usb-color;
+                    confirm-id <=> root.confirm-id;
+                }
+
+                if OldHeadsetsLogic.note != "" : OldHeadsetsNote { }
+
+                if DashboardLogic.old-headsets.length > 0 : Rectangle {
+                    HorizontalLayout {
+                        spacing: 6px;
+
+                        Text {
+                            text: DashboardLogic.old-headsets-open ? "▾" : "▸";
+                            color: Theme.secondary;
+                        }
+
+                        Text {
+                            text: t("dashboard_old_headsets") + " (" + DashboardLogic.old-headsets.length + ")";
+                            color: Theme.secondary;
+                            horizontal-stretch: 1;
+                        }
+                    }
+
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            DashboardLogic.old-headsets-open = !DashboardLogic.old-headsets-open;
+                            DashboardLogic.old-headsets-open-changed(DashboardLogic.old-headsets-open);
+                        }
+                    }
+                }
+
+                if DashboardLogic.old-headsets-open : VerticalLayout {
+                    spacing: 8px;
+
+                    for headset in DashboardLogic.old-headsets : PairedRow {
+                        headset: headset;
+                        usb-color: root.usb-color;
+                        confirm-id <=> root.confirm-id;
+                    }
+                }
+
+                if DashboardLogic.server-running : HorizontalLayout {
+                    alignment: start;
+                    spacing: 8px;
+
+                    Button {
+                        text: "+  " + t("dashboard_pair_btn");
+                        primary: true;
+                        clicked => { DashboardLogic.start-pairing(); }
+                    }
+
+                    Button {
+                        text: "⟳";
+                        clicked => { DashboardLogic.reload-headsets(); }
+                    }
+                }
+            }
+
+            Card {
+                title: t("dashboard_autostart_title");
+                tour: "autostart";
+                accent: DashboardLogic.autostart-running ? #a3be8c : Theme.accent;
+                collapsible: true;
+                settings: true;
+                open <=> DashboardLogic.autostart-open;
+                changed open => { DashboardLogic.autostart-open-changed(self.open); }
+                settings-clicked => { DashboardLogic.autostart-settings-open = true; }
+
+                HorizontalLayout {
+                    spacing: 8px;
+
+                    TabButton {
+                        horizontal-stretch: 1;
+                        text: t("dashboard_autostart_tab_vr") + " (" + DashboardLogic.autostart-apps.length + ")";
+                        active: DashboardLogic.autostart-card-tab == 0;
+                        clicked => { DashboardLogic.autostart-card-tab = 0; }
+                    }
+
+                    TabButton {
+                        horizontal-stretch: 1;
+                        text: t("dashboard_autostart_tab_programs") + " (" + DashboardLogic.autostart-rules.length + ")";
+                        active: DashboardLogic.autostart-card-tab == 1;
+                        clicked => { DashboardLogic.autostart-card-tab = 1; }
+                    }
+                }
+
+                if DashboardLogic.autostart-card-tab == 0 : VerticalLayout {
+                    spacing: 8px;
+
+                    Text {
+                        text: t("dashboard_autostart_hint");
+                        color: Theme.secondary;
+                        wrap: word-wrap;
+                    }
+
+                    if DashboardLogic.autostart-apps.length == 0 : Text {
+                        text: t("dashboard_autostart_empty");
+                        color: Theme.secondary;
+                        font-italic: true;
+                    }
+
+                    for app[index] in DashboardLogic.autostart-apps : Rectangle {
+                        background: Theme.hover;
+                        border-radius: 6px * Theme.roundness;
+                        border-width: 1px;
+                        border-color: app.running ? #a3be8c : Theme.border;
+
+                        HorizontalLayout {
+                            padding: 8px;
+                            spacing: 8px;
+
+                            CheckBox {
+                                checked: app.enabled;
+                                enabled: !LockLogic.on;
+                                toggled => { DashboardLogic.autostart-app-toggled(index, self.checked); }
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+
+                                Image {
+                                    width: 24px;
+                                    height: 24px;
+                                    source: app.icon;
+                                    visible: app.has-icon;
+                                }
+                            }
+
+                            Text {
+                                vertical-alignment: center;
+                                text: app.name != "" ? app.name : t("dashboard_autostart_unnamed");
+                                color: app.enabled ? Theme.text-strong : Theme.secondary;
+                                font-weight: 700;
+                                overflow: elide;
+                            }
+
+                            if app.instant : VerticalLayout {
+                                alignment: center;
+
+                                InstantBadge { }
+                            }
+
+                            Rectangle {
+                                horizontal-stretch: 1;
+                            }
+
+                            Button {
+                                text: app.running ? "■" : "▶";
+                                enabled: app.cmd != "";
+                                clicked => { DashboardLogic.autostart-app-run(index); }
+                            }
+
+                            Button {
+                                text: "⚙";
+                                enabled: !LockLogic.on;
+                                clicked => {
+                                    DashboardLogic.autostart-edit-name = app.name;
+                                    DashboardLogic.autostart-edit-cmd = app.cmd;
+                                    DashboardLogic.autostart-edit-debug = app.debug;
+                                    DashboardLogic.autostart-edit-instant = app.instant;
+                        DashboardLogic.autostart-edit-instant = app.instant;
+                                    DashboardLogic.autostart-edit-kill = app.kill;
+                                    DashboardLogic.autostart-edit-kill-on = app.kill != "";
+                                    DashboardLogic.autostart-edit-chmod = "";
+                                    DashboardLogic.autostart-edit-chmod-error = "";
+                                    DashboardLogic.autostart-edit-icon = app.icon-path;
+                                    DashboardLogic.autostart-edit-icon-image = app.icon;
+                                    DashboardLogic.autostart-edit-has-icon = app.has-icon;
+                                    DashboardLogic.autostart-edit-for-rule = false;
+                                    DashboardLogic.autostart-edit-index = index;
+                                }
+                            }
+
+                            Button {
+                                text: "✕";
+                                enabled: !LockLogic.on;
+                                clicked => { DashboardLogic.autostart-remove(index); }
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 8px;
+
+                        Button {
+                            text: t("dashboard_autostart_add");
+                            enabled: !LockLogic.on;
+                            clicked => {
+                                DashboardLogic.autostart-picker-search = "";
+                                DashboardLogic.autostart-picker-for-rule = false;
+                                DashboardLogic.autostart-rule-inline = false;
+                                DashboardLogic.autostart-picker-tab = 0;
+                                DashboardLogic.autostart-picker-open = true;
+                                DashboardLogic.autostart-picker-opened();
+                            }
+                        }
+                    }
+                }
+
+                if DashboardLogic.autostart-card-tab == 1 : VerticalLayout {
+                    spacing: 8px;
+
+                    Text {
+                        text: t("dashboard_autostart_rules_hint");
+                        color: Theme.secondary;
+                        wrap: word-wrap;
+                    }
+
+                    if DashboardLogic.autostart-rules.length == 0 : Text {
+                        text: t("dashboard_autostart_rules_empty");
+                        color: Theme.secondary;
+                        font-italic: true;
+                    }
+
+                    for rule[index] in DashboardLogic.autostart-rules : Rectangle {
+                        background: Theme.hover;
+                        border-radius: 6px * Theme.roundness;
+                        border-width: 1px;
+                        border-color: rule.running ? #a3be8c : Theme.border;
+
+                        HorizontalLayout {
+                            padding: 8px;
+                            spacing: 8px;
+
+                            CheckBox {
+                                checked: rule.enabled;
+                                enabled: !LockLogic.on;
+                                toggled => { DashboardLogic.autostart-rule-toggled(index, self.checked); }
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+
+                                Image {
+                                    width: 24px;
+                                    height: 24px;
+                                    source: rule.icon;
+                                    visible: rule.has-icon;
+                                }
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+                                horizontal-stretch: 1;
+
+                                Text {
+                                    text: rule.name != "" ? rule.name : t("dashboard_autostart_unnamed");
+                                    color: rule.enabled ? Theme.text-strong : Theme.secondary;
+                                    font-weight: 700;
+                                    overflow: elide;
+                                }
+
+                                Text {
+                                    text: rule.armed ? rule.summary : rule.summary + " · " + t("dashboard_autostart_rule_incomplete");
+                                    color: rule.armed ? Theme.secondary : #ebcb8b;
+                                    font-size: 12px;
+                                    overflow: elide;
+                                }
+                            }
+
+                            Button {
+                                text: rule.running ? "■" : "▶";
+                                enabled: rule.armed || rule.running;
+                                clicked => { DashboardLogic.autostart-rule-run(index); }
+                            }
+
+                            Button {
+                                text: "⚙";
+                                enabled: !LockLogic.on;
+                                clicked => {
+                                    DashboardLogic.autostart-rule-inline = false;
+                                    DashboardLogic.autostart-rule-edit(index);
+                                }
+                            }
+
+                            Button {
+                                text: "✕";
+                                enabled: !LockLogic.on;
+                                clicked => { DashboardLogic.autostart-rule-remove(index); }
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        alignment: start;
+
+                        Button {
+                            text: t("dashboard_autostart_rule_new");
+                            enabled: !LockLogic.on;
+                            clicked => {
+                                DashboardLogic.autostart-rule-inline = false;
+                                DashboardLogic.autostart-rule-new();
+                            }
+                        }
+                    }
+                }
+
+                if DashboardLogic.autostart-status != "" : Text {
+                    text: DashboardLogic.autostart-status;
+                    color: #ebcb8b;
+                    wrap: word-wrap;
+                }
+            }
+
+            Card {
+                title: t("dashboard_options");
+                lockable: true;
+                collapsible: true;
+                open <=> DashboardLogic.options-open;
+                changed open => { DashboardLogic.options-open-changed(self.open); }
+
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 6px;
+
+                    CheckBox {
+                        text: t("dashboard_auto_usb");
+                        checked <=> DashboardLogic.auto-usb;
+                        toggled => { DashboardLogic.auto-usb-toggled(self.checked); }
+                    }
+
+                    InfoTip {
+                        y: (parent.height - self.height) / 2;
+                        text: t("dashboard_auto_usb_hint");
+                    }
+                }
+
+                HorizontalLayout { //autokillstart
+                    alignment: start;
+                    spacing: 6px;
+
+                    CheckBox {
+                        text: t("dashboard_start_with_app");
+                        checked <=> DashboardLogic.start-with-app;
+                        toggled => { DashboardLogic.start-with-app-toggled(self.checked); }
+                    }
+
+                    InfoTip {
+                        y: (parent.height - self.height) / 2;
+                        text: t("dashboard_start_with_app_hint");
+                    }
+                }
+
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 6px;
+
+                    CheckBox {
+                        text: t("dashboard_stop_with_app");
+                        checked <=> DashboardLogic.stop-with-app;
+                        toggled => { DashboardLogic.stop-with-app-toggled(self.checked); }
+                    }
+
+                    InfoTip {
+                        y: (parent.height - self.height) / 2;
+                        text: t("dashboard_stop_with_app_hint");
+                    }
+                }
+
+                HorizontalLayout {  //lighthouse meow
+                    alignment: start;
+                    spacing: 6px;
+
+                    CheckBox {
+                        text: t("dashboard_steamvr_lh");
+                        checked <=> DashboardLogic.steamvr-lh;
+                        toggled => { DashboardLogic.steamvr-lh-toggled(self.checked); }
+                    }
+
+                    InfoTip {
+                        y: (parent.height - self.height) / 2;
+                        text: t("dashboard_steamvr_lh_hint");
+                    }
+                }
+
+                if DashboardLogic.steamvr-lh : HorizontalLayout {
+                    alignment: start;
+                    spacing: 6px;
+                    padding-left: 24px;
+
+                    CheckBox {
+                        text: t("dashboard_lh_clamp");
+                        checked <=> DashboardLogic.lh-clamp;
+                        toggled => { DashboardLogic.lh-clamp-toggled(self.checked); }
+                    }
+
+                    InfoTip {
+                        y: (parent.height - self.height) / 2;
+                        text: t("dashboard_lh_clamp_hint");
+                    }
+                }
+
+                if DashboardLogic.steamvr-lh && DashboardLogic.lh-clamp : HorizontalLayout {
+                    alignment: start;
+                    spacing: 8px;
+                    padding-left: 48px;
+
+                    Text {
+                        text: t("dashboard_lh_extrapolation");
+                        color: Theme.text;
+                        vertical-alignment: center;
+                    }
+
+                    Slider {
+                        width: 220px;
+                        minimum: 0;
+                        maximum: 100;
+                        step: 1;
+                        value: DashboardLogic.lh-extrapolation;
+                        changed(value) => { DashboardLogic.lh-extrapolation = round(value); }
+                        released(value) => { DashboardLogic.lh-extrapolation-changed(round(value)); }
+                    }
+
+                    Text {
+                        text: DashboardLogic.lh-extrapolation + " ms";
+                        color: Theme.text;
+                        min-width: 50px;
+                        vertical-alignment: center;
+                    }
+
+                    Button {
+                        text: "↺";
+                        clicked => { DashboardLogic.lh-extrapolation-reset(); }
+                    }
+
+                    InfoTip {
+                        y: (parent.height - self.height) / 2;
+                        text: t("dashboard_lh_extrapolation_hint");
+                    }
+                }
+
+                if DashboardLogic.wivrn-restart-needed && DashboardLogic.server-running : HorizontalLayout {
+                    alignment: start;
+                    spacing: 8px;
+
+                    Text {
+                        text: "⚠ " + t("dashboard_wivrn_restart_hint");
+                        color: #ebcb8b;
+                        vertical-alignment: center;
+                    }
+
+                    Button {
+                        text: t("dashboard_wivrn_restart");
+                        enabled: !DashboardLogic.server-stopping;
+                        clicked => { DashboardLogic.restart-server(); }
+                    }
+                }
+            }
+        }
+    }
+
+    if DashboardLogic.pairing-open : Popup {
+        title: t("dashboard_pair_title");
+        box-width: 380px;
+
+        Text {
+            text: DashboardLogic.pairing-pin != "" ? DashboardLogic.pairing-pin : t(DashboardLogic.pairing-key);
+            color: DashboardLogic.pairing-pin != "" ? #a3be8c
+            : DashboardLogic.pairing-key == "dashboard_pair_failed" ? Theme.danger
+            : Theme.secondary;
+            font-size: DashboardLogic.pairing-pin != "" ? 36px : 15px;
+            font-weight: 700;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+
+        Text {
+            text: t("dashboard_pair_hint");
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+
+            Button {
+                text: t("dashboard_pair_done");
+                clicked => { DashboardLogic.stop-pairing(); }
+            }
+        }
+    }
+
+    if DashboardLogic.adb-fix-confirm-open : Popup {
+        title: t("adb_fix_btn");
+        box-width: 440px;
+        accent: #ebcb8b;
+        closable: true;
+        close => { DashboardLogic.adb-fix-confirm-open = false; }
+
+        Text {
+            text: DashboardLogic.adb-fix-udev ? t("adb_fix_confirm_udev") : t("adb_fix_confirm");
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            Button {
+                text: t("no_btn");
+                clicked => { DashboardLogic.adb-fix-confirm-open = false; }
+            }
+
+            Button {
+                text: t("yes_btn");
+                primary: true;
+                clicked => {
+                    DashboardLogic.adb-fix-confirm-open = false;
+                    DashboardLogic.adb-repair();
+                }
+            }
+        }
+    }
+
+    if DashboardLogic.adb-fix-result-open : Popup {
+        title: t("adb_fix_btn");
+        box-width: 440px;
+        accent: DashboardLogic.adb-fix-ok ? #a3be8c : #ebcb8b;
+        closable: true;
+        close => { DashboardLogic.adb-fix-result-open = false; }
+
+        Text {
+            text: DashboardLogic.adb-fix-ok ? t("adb_fix_ok") : t("adb_fix_failed");
+            color: DashboardLogic.adb-fix-ok ? #a3be8c : #ebcb8b;
+            font-weight: 700;
+            wrap: word-wrap;
+        }
+
+        Text {
+            text: DashboardLogic.adb-fix-steps;
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+
+            Button {
+                text: t("dashboard_pair_done");
+                clicked => { DashboardLogic.adb-fix-result-open = false; }
+            }
+        }
+    }
+
+    if DashboardLogic.autostart-settings-open : Popup {
+        title: t("dashboard_autostart_settings_title");
+        box-width: 480px;
+        closable: true;
+        close => { DashboardLogic.autostart-settings-open = false; }
+
+        VerticalLayout {
+            spacing: 2px;
+
+            CheckBox {
+                text: t("dashboard_autostart_external");
+                checked <=> DashboardLogic.autostart-external;
+                toggled => { DashboardLogic.autostart-external-toggled(self.checked); }
+            }
+
+            Text {
+                text: t("dashboard_autostart_external_hint");
+                color: Theme.secondary;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+
+        VerticalLayout {
+            spacing: 2px;
+
+            CheckBox {
+                text: t("dashboard_autostart_stop_disconnect");
+                checked <=> DashboardLogic.autostart-stop-on-disconnect;
+                toggled => { DashboardLogic.autostart-stop-on-disconnect-toggled(self.checked); }
+            }
+
+            Text {
+                text: t("dashboard_autostart_stop_disconnect_hint");
+                color: Theme.secondary;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+
+        VerticalLayout {
+            spacing: 2px;
+
+            CheckBox {
+                text: t("dashboard_autostart_restart_poweroff");
+                checked <=> DashboardLogic.autostart-restart-poweroff;
+                toggled => { DashboardLogic.autostart-restart-poweroff-toggled(self.checked); }
+            }
+
+            Text {
+                text: t("dashboard_autostart_restart_poweroff_hint");
+                color: Theme.secondary;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+
+        Rectangle {
+            height: 1px;
+            background: Theme.inner-hover;
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+
+            Text {
+                vertical-alignment: center;
+                text: t("dashboard_autostart_timing_title");
+                color: Theme.accent;
+                font-weight: 700;
+            }
+
+            Button {
+                text: t("dashboard_autostart_timing_reset");
+                clicked => { DashboardLogic.autostart-timing-reset(); }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+
+            Text {
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+                text: t("dashboard_autostart_start_delay");
+                color: Theme.text;
+            }
+
+            SpinBox {
+                width: 120px;
+                minimum: 0;
+                maximum: 300;
+                value <=> DashboardLogic.autostart-start-delay;
+                edited(value) => { DashboardLogic.autostart-start-delay-changed(value); }
+            }
+
+            Text {
+                vertical-alignment: center;
+                text: "s";
+                color: Theme.secondary;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+
+            Text {
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+                text: t("dashboard_autostart_gap");
+                color: Theme.text;
+            }
+
+            SpinBox {
+                width: 120px;
+                minimum: 0;
+                maximum: 60;
+                value <=> DashboardLogic.autostart-gap;
+                edited(value) => { DashboardLogic.autostart-gap-changed(value); }
+            }
+
+            Text {
+                vertical-alignment: center;
+                text: "s";
+                color: Theme.secondary;
+            }
+        }
+
+        Text {
+            text: t("dashboard_autostart_timing_hint");
+            color: Theme.secondary;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+
+            Button {
+                text: t("dashboard_autostart_settings_done");
+                primary: true;
+                clicked => { DashboardLogic.autostart-settings-open = false; }
+            }
+        }
+    }
+
+    if DashboardLogic.autostart-rule-edit-index >= 0 && !DashboardLogic.autostart-rule-inline : Popup {
+        title: DashboardLogic.autostart-rule-edit-index < DashboardLogic.autostart-rules.length ? t("dashboard_autostart_rule_edit_title") : t("dashboard_autostart_rule_new_title");
+        box-width: 480px;
+        closable: true;
+        close => { DashboardLogic.autostart-rule-edit-index = -1; }
+
+        RuleForm { }
+    }
+
+    if DashboardLogic.autostart-picker-open : Popup {
+        title: DashboardLogic.autostart-picker-for-rule ? t("dashboard_autostart_rule_apps") : t("dashboard_autostart_picker_title");
+        box-width: 520px;
+        closable: true;
+        close => {
+            if DashboardLogic.autostart-picker-for-rule && DashboardLogic.autostart-rule-inline {
+                DashboardLogic.autostart-picker-for-rule = false;
+            } else {
+                DashboardLogic.autostart-picker-open = false;
+                if DashboardLogic.autostart-rule-inline {
+                    DashboardLogic.autostart-rule-edit-index = -1;
+                    DashboardLogic.autostart-rule-inline = false;
+                }
+            }
+        }
+
+        if !DashboardLogic.autostart-picker-for-rule : HorizontalLayout {
+            spacing: 8px;
+
+            TabButton {
+                text: t("dashboard_autostart_tab_vr");
+                active: DashboardLogic.autostart-picker-tab == 0;
+                clicked => {
+                    DashboardLogic.autostart-picker-tab = 0;
+                    if DashboardLogic.autostart-rule-inline {
+                        DashboardLogic.autostart-rule-edit-index = -1;
+                        DashboardLogic.autostart-rule-inline = false;
+                    }
+                }
+            }
+
+            TabButton {
+                text: t("dashboard_autostart_tab_programs");
+                active: DashboardLogic.autostart-picker-tab == 1;
+                clicked => {
+                    DashboardLogic.autostart-picker-tab = 1;
+                    if !DashboardLogic.autostart-rule-inline {
+                        DashboardLogic.autostart-rule-inline = true;
+                        DashboardLogic.autostart-rule-new();
+                    }
+                }
+            }
+        }
+
+        if !DashboardLogic.autostart-picker-for-rule && DashboardLogic.autostart-picker-tab == 1 : RuleForm {
+            done => {
+                DashboardLogic.autostart-picker-open = false;
+                DashboardLogic.autostart-rule-inline = false;
+            }
+        }
+
+        if DashboardLogic.autostart-picker-for-rule || DashboardLogic.autostart-picker-tab == 0 : VerticalLayout {
+            spacing: 8px;
+
+            Text {
+                text: DashboardLogic.autostart-picker-for-rule ? t("dashboard_autostart_rule_picker_hint") : t("dashboard_autostart_picker_hint");
+                color: Theme.secondary;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+
+                LineEdit {
+                    horizontal-stretch: 1;
+                    text <=> DashboardLogic.autostart-picker-search;
+                    placeholder-text: t("dashboard_autostart_picker_search");
+                    edited(text) => { DashboardLogic.autostart-picker-search-changed(text); }
+                }
+
+                Button {
+                    text: t("dashboard_autostart_custom");
+                    clicked => {
+                        DashboardLogic.autostart-edit-name = "";
+                        DashboardLogic.autostart-edit-cmd = "";
+                        DashboardLogic.autostart-edit-debug = false;
+                        DashboardLogic.autostart-edit-instant = false;
+                        DashboardLogic.autostart-edit-kill = "";
+                        DashboardLogic.autostart-edit-kill = "";
+                        DashboardLogic.autostart-edit-kill-on = false;
+                        DashboardLogic.autostart-edit-chmod = "";
+                        DashboardLogic.autostart-edit-chmod-error = "";
+                        DashboardLogic.autostart-edit-icon = "";
+                        DashboardLogic.autostart-edit-has-icon = false;
+                        DashboardLogic.autostart-edit-for-rule = DashboardLogic.autostart-picker-for-rule;
+                        DashboardLogic.autostart-edit-index = DashboardLogic.autostart-picker-for-rule ? DashboardLogic.autostart-rule-edit-apps.length : DashboardLogic.autostart-apps.length;
+                        if DashboardLogic.autostart-picker-for-rule && DashboardLogic.autostart-rule-inline {
+                            DashboardLogic.autostart-picker-for-rule = false;
+                        } else {
+                            DashboardLogic.autostart-picker-open = false;
+                        }
+                    }
+                }
+            }
+
+            if DashboardLogic.autostart-picker-loading : Text {
+                text: t("dashboard_autostart_picker_loading");
+                color: #ebcb8b;
+            }
+
+            if !DashboardLogic.autostart-picker-loading && DashboardLogic.autostart-picker-count == 0 : Text {
+                text: t("dashboard_autostart_picker_empty");
+                color: Theme.secondary;
+                font-italic: true;
+            }
+
+            ScrollView {
+                height: 340px;
+
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 4px;
+
+                    for group in DashboardLogic.autostart-picker-groups : VerticalLayout {
+                        spacing: 4px;
+
+                        Rectangle {
+                            height: 38px;
+                            border-radius: 6px * Theme.roundness;
+                            background: picker-group-ta.has-hover ? Theme.inner : Theme.hover;
+
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 12px;
+                                spacing: 8px;
+
+                                Text {
+                                    vertical-alignment: center;
+                                    text: group.open ? "▾" : "▸";
+                                    color: Theme.accent;
+                                }
+
+                                Text {
+                                    horizontal-stretch: 1;
+                                    vertical-alignment: center;
+                                    text: group.title;
+                                    color: Theme.accent;
+                                    font-weight: 700;
+                                }
+
+                                Text {
+                                    vertical-alignment: center;
+                                    text: group.count;
+                                    color: Theme.secondary;
+                                    font-size: 12px;
+                                }
+                            }
+
+                            picker-group-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { DashboardLogic.autostart-picker-group-toggled(group.index); }
+                            }
+                        }
+
+                        if group.open : VerticalLayout {
+                            spacing: 2px;
+                            padding-left: 6px;
+
+                            for row in group.rows : Rectangle {
+                                height: 44px;
+                                border-radius: 6px * Theme.roundness;
+                                background: row-ta.has-hover ? Theme.inner : transparent;
+
+                                HorizontalLayout {
+                                    padding-left: 8px;
+                                    padding-right: 8px;
+                                    spacing: 10px;
+
+                                    VerticalLayout {
+                                        alignment: center;
+
+                                        Image {
+                                            width: 28px;
+                                            height: 28px;
+                                            source: row.icon;
+                                            visible: row.has-icon;
+                                        }
+                                    }
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        horizontal-stretch: 1;
+
+                                        Text {
+                                            text: row.name;
+                                            color: Theme.text-strong;
+                                            font-weight: 700;
+                                            overflow: elide;
+                                        }
+
+                                        Text {
+                                            text: row.cmd;
+                                            color: Theme.secondary;
+                                            font-size: 12px;
+                                            overflow: elide;
+                                        }
+                                    }
+                                }
+
+                                row-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        if DashboardLogic.autostart-picker-for-rule {
+                                            DashboardLogic.autostart-rule-app-picked(row.name, row.cmd, row.terminal, row.icon-path);
+                                        } else {
+                                            DashboardLogic.autostart-add-picked(row.name, row.cmd, row.terminal, row.icon-path);
+                                        }
+                                        if DashboardLogic.autostart-picker-for-rule && DashboardLogic.autostart-rule-inline {
+                                            DashboardLogic.autostart-picker-for-rule = false;
+                                        } else {
+                                            DashboardLogic.autostart-picker-open = false;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if DashboardLogic.autostart-trigger-picker-open : Popup {
+        title: t("dashboard_autostart_trigger_picker_title");
+        box-width: 520px;
+        closable: true;
+        close => { DashboardLogic.autostart-trigger-picker-open = false; }
+
+        Text {
+            text: t("dashboard_autostart_trigger_picker_hint");
+            color: Theme.secondary;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            LineEdit {
+                horizontal-stretch: 1;
+                text <=> DashboardLogic.autostart-trigger-picker-search;
+                placeholder-text: t("dashboard_autostart_picker_search");
+                edited(text) => { DashboardLogic.autostart-trigger-picker-search-changed(text); }
+            }
+
+            Button {
+                text: t("dashboard_autostart_trigger_custom");
+                clicked => {
+                    DashboardLogic.autostart-custom-trigger-text = DashboardLogic.autostart-trigger-picker-search;
+                    DashboardLogic.autostart-custom-trigger-open = true;
+                }
+            }
+
+            Button {
+                text: "⟳";
+                enabled: !DashboardLogic.autostart-trigger-picker-loading;
+                clicked => { DashboardLogic.autostart-trigger-picker-opened(); }
+            }
+        }
+
+        if DashboardLogic.autostart-trigger-picker-loading : Text {
+            text: t("dashboard_autostart_trigger_loading");
+            color: #ebcb8b;
+        }
+
+        ScrollView {
+            height: 360px;
+
+            VerticalLayout {
+                alignment: start;
+                spacing: 6px;
+
+                for group in DashboardLogic.autostart-trigger-groups : VerticalLayout {
+                    spacing: 4px;
+
+                    Rectangle {
+                        height: 38px;
+                        border-radius: 6px * Theme.roundness;
+                        background: group-ta.has-hover ? Theme.inner : Theme.hover;
+
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 12px;
+                            spacing: 8px;
+
+                            Text {
+                                vertical-alignment: center;
+                                text: group.open ? "▾" : "▸";
+                                color: Theme.accent;
+                            }
+
+                            Text {
+                                horizontal-stretch: 1;
+                                vertical-alignment: center;
+                                text: group.title;
+                                color: Theme.accent;
+                                font-weight: 700;
+                            }
+
+                            Text {
+                                vertical-alignment: center;
+                                text: group.count;
+                                color: Theme.secondary;
+                                font-size: 12px;
+                            }
+                        }
+
+                        group-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { DashboardLogic.autostart-trigger-group-toggled(group.index); }
+                        }
+                    }
+
+                    if group.open : VerticalLayout {
+                        spacing: 2px;
+                        padding-left: 6px;
+
+                        for row in group.rows : Rectangle {
+                            height: 44px;
+                            border-radius: 6px * Theme.roundness;
+                            background: trigger-ta.has-hover ? Theme.inner : transparent;
+
+                            HorizontalLayout {
+                                padding-left: 8px;
+                                padding-right: 8px;
+                                spacing: 10px;
+
+                                VerticalLayout {
+                                    alignment: center;
+
+                                    Image {
+                                        width: 28px;
+                                        height: 28px;
+                                        source: row.icon;
+                                        visible: row.has-icon;
+                                    }
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    horizontal-stretch: 1;
+
+                                    Text {
+                                        text: row.name;
+                                        color: Theme.text-strong;
+                                        font-weight: 700;
+                                        overflow: elide;
+                                    }
+
+                                    if row.detail != "" : Text {
+                                        text: row.detail;
+                                        color: Theme.secondary;
+                                        font-size: 12px;
+                                        overflow: elide;
+                                    }
+                                }
+                            }
+
+                            trigger-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    DashboardLogic.autostart-rule-trigger-picked(row.trigger);
+                                    DashboardLogic.autostart-trigger-picker-open = false;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if DashboardLogic.autostart-custom-trigger-open : Popup {
+        title: t("dashboard_autostart_custom_trigger_title");
+        box-width: 460px;
+        closable: true;
+        close => { DashboardLogic.autostart-custom-trigger-open = false; }
+
+        Text {
+            text: t("dashboard_autostart_custom_trigger_label");
+            color: Theme.text;
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            LineEdit {
+                horizontal-stretch: 1;
+                text <=> DashboardLogic.autostart-custom-trigger-text;
+                placeholder-text: "vrcx";
+            }
+
+            Button {
+                text: t("dashboard_autostart_pick_file");
+                clicked => { DashboardLogic.autostart-custom-trigger-browse(); }
+            }
+        }
+
+        Text {
+            text: t("dashboard_autostart_custom_trigger_hint");
+            color: Theme.secondary;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            Button {
+                text: t("dashboard_autostart_cancel");
+                clicked => { DashboardLogic.autostart-custom-trigger-open = false; }
+            }
+
+            Button {
+                text: t("dashboard_autostart_custom_trigger_add");
+                primary: true;
+                enabled: DashboardLogic.autostart-custom-trigger-text != "";
+                clicked => {
+                    DashboardLogic.autostart-custom-trigger-add(DashboardLogic.autostart-custom-trigger-text);
+                    DashboardLogic.autostart-custom-trigger-open = false;
+                    DashboardLogic.autostart-trigger-picker-open = false;
+                }
+            }
+        }
+    }
+
+    if DashboardLogic.autostart-edit-index >= 0 : Popup {
+        title: DashboardLogic.autostart-edit-index < (DashboardLogic.autostart-edit-for-rule ? DashboardLogic.autostart-rule-edit-apps.length : DashboardLogic.autostart-apps.length) ? t("dashboard_autostart_edit_title") : t("dashboard_autostart_new_title");
+        box-width: 460px;
+        closable: true;
+        close => { DashboardLogic.autostart-edit-index = -1; }
+
+        HorizontalLayout {
+            spacing: 10px;
+
+            Rectangle {
+                width: 40px;
+                height: 40px;
+                border-radius: 6px * Theme.roundness;
+                border-width: 1px;
+                border-color: Theme.border;
+
+                if DashboardLogic.autostart-edit-has-icon : Image {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    width: 28px;
+                    height: 28px;
+                    source: DashboardLogic.autostart-edit-icon-image;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 8px;
+
+                    Button {
+                        text: t("dashboard_autostart_icon_pick");
+                        clicked => { DashboardLogic.autostart-pick-icon(); }
+                    }
+
+                    Button {
+                        text: t("dashboard_autostart_icon_auto");
+                        clicked => { DashboardLogic.autostart-auto-icon(DashboardLogic.autostart-edit-cmd); }
+                    }
+                }
+            }
+        }
+
+        Text {
+            text: t("dashboard_autostart_name");
+            color: Theme.text;
+        }
+
+        LineEdit {
+            text <=> DashboardLogic.autostart-edit-name;
+            placeholder-text: t("dashboard_autostart_name_placeholder");
+        }
+
+        Text {
+            text: t("dashboard_autostart_cmd");
+            color: Theme.text;
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            LineEdit {
+                horizontal-stretch: 1;
+                text <=> DashboardLogic.autostart-edit-cmd;
+                placeholder-text: t("dashboard_autostart_placeholder");
+            }
+
+            Button {
+                text: t("dashboard_autostart_pick_file");
+                clicked => { DashboardLogic.autostart-pick-file(); }
+            }
+        }
+
+        if DashboardLogic.autostart-edit-chmod != "" : VerticalLayout {
+            spacing: 6px;
+
+            Text {
+                text: t("dashboard_autostart_not_executable");
+                color: #ebcb8b;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                Button {
+                    text: t("dashboard_autostart_chmod_yes");
+                    primary: true;
+                    clicked => { DashboardLogic.autostart-make-executable(DashboardLogic.autostart-edit-chmod); }
+                }
+
+                Button {
+                    text: t("dashboard_autostart_chmod_no");
+                    clicked => { DashboardLogic.autostart-edit-chmod = ""; }
+                }
+            }
+        }
+
+        if DashboardLogic.autostart-edit-chmod-error != "" : Text {
+            text: DashboardLogic.autostart-edit-chmod-error;
+            color: Theme.danger;
+            wrap: word-wrap;
+        }
+
+        CheckBox {
+            text: t("dashboard_autostart_instant");
+            checked <=> DashboardLogic.autostart-edit-instant;
+        }
+
+        Text {
+            text: t("dashboard_autostart_instant_hint");
+            color: Theme.secondary;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+
+        CheckBox {
+            text: t("dashboard_autostart_debug");
+            checked <=> DashboardLogic.autostart-edit-debug;
+        }
+
+        Text {
+            text: t("dashboard_autostart_debug_hint");
+            color: Theme.secondary;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+
+        CheckBox {
+            text: t("dashboard_autostart_kill");
+            checked <=> DashboardLogic.autostart-edit-kill-on;
+            toggled => {
+                if self.checked && DashboardLogic.autostart-edit-kill == "" {
+                    DashboardLogic.autostart-edit-kill = DashboardLogic.autostart-kill-suggestion(DashboardLogic.autostart-edit-cmd);
+                }
+            }
+        }
+
+        if DashboardLogic.autostart-edit-kill-on : HorizontalLayout {
+            spacing: 8px;
+
+            LineEdit {
+                horizontal-stretch: 1;
+                text <=> DashboardLogic.autostart-edit-kill;
+                placeholder-text: t("dashboard_autostart_kill_placeholder");
+            }
+
+            Button {
+                text: t("dashboard_autostart_kill_suggest");
+                enabled: DashboardLogic.autostart-edit-cmd != "";
+                clicked => {
+                    DashboardLogic.autostart-edit-kill = DashboardLogic.autostart-kill-suggestion(DashboardLogic.autostart-edit-cmd);
+                }
+            }
+        }
+
+        if DashboardLogic.autostart-edit-kill-on : Text {
+            text: t("dashboard_autostart_kill_hint");
+            color: Theme.secondary;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            Button {
+                text: t("dashboard_autostart_cancel");
+                clicked => { DashboardLogic.autostart-edit-index = -1; }
+            }
+
+            Button {
+                text: t("dashboard_autostart_save");
+                primary: true;
+                enabled: DashboardLogic.autostart-edit-cmd != "";
+                clicked => {
+                    if DashboardLogic.autostart-edit-for-rule {
+                        DashboardLogic.autostart-rule-app-save(
+                            DashboardLogic.autostart-edit-index,
+                            DashboardLogic.autostart-edit-name,
+                            DashboardLogic.autostart-edit-cmd,
+                            DashboardLogic.autostart-edit-debug,
+                            DashboardLogic.autostart-edit-kill-on ? DashboardLogic.autostart-edit-kill : "",
+                            DashboardLogic.autostart-edit-icon
+                        );
+                    } else {
+                        DashboardLogic.autostart-save(
+                            DashboardLogic.autostart-edit-index,
+                            DashboardLogic.autostart-edit-name,
+                            DashboardLogic.autostart-edit-cmd,
+                            DashboardLogic.autostart-edit-debug,
+                            DashboardLogic.autostart-edit-kill-on ? DashboardLogic.autostart-edit-kill : "",
+                            DashboardLogic.autostart-edit-icon
+                        );
+                    }
+                    DashboardLogic.autostart-edit-index = -1;
+                }
+            }
+        }
+    }
+
+    if FixLogic.open : FixPopup { }
+
+    if MirrorLogic.help : MirrorPopup {
+        connected: DashboardLogic.link-key != "";
+    }
+}

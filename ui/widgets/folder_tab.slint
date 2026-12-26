@@ -1,0 +1,57 @@
+import { Theme } from "../theme.slint";
+
+export component FolderTab inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked();
+
+    height: 40px;
+    border-top-left-radius: 6px * Theme.roundness;
+    border-top-right-radius: 6px * Theme.roundness;
+    border-width: root.active ? 1px : 0px;
+    border-color: Theme.border;
+    background: root.active ? Theme.popup : (touch.has-hover ? Theme.row : Theme.has-background ? Theme.window.with-alpha(0.7) : transparent);
+    animate background { duration: 120ms; }
+
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+
+        Text {
+            text: root.text;
+            color: root.active ? Theme.accent : (touch.has-hover ? Theme.text : Theme.secondary);
+            font-size: 14px;
+            font-weight: root.active ? 700 : 400;
+            vertical-alignment: center;
+        }
+    }
+
+    Rectangle {
+        x: 1px;
+        y: parent.height - 1px;
+        width: parent.width - 2px;
+        height: 1px;
+        background: root.active ? Theme.popup : transparent;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component FolderTabBar inherits Rectangle {
+    height: 40px;
+
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.inner-hover;
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 4px;
+        @children
+    }
+}

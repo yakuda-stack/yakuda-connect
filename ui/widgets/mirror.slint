@@ -1,0 +1,371 @@
+import { Button, ProgressIndicator } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { InfoTip } from "info_tip.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export struct InstallWay {
+    index: int,
+    name: string,
+    detail: string,
+    aur: bool,
+    best: bool,
+}
+
+export global MirrorLogic {
+    in-out property <bool> shown: false;
+    in-out property <int> program: 0;
+    in-out property <int> layer: 0;
+    in-out property <bool> open: false;
+    in-out property <bool> busy: false;
+    in-out property <bool> help: false;
+    in-out property <string> error;
+    out property <bool> ready: self.program == 2 && self.layer == 2;
+    callback toggle();
+    in-out property <int> page: 0;
+    in-out property <[InstallWay]> ways;
+    in-out property <int> way: 0;
+    in-out property <string> install-text;
+    in-out property <float> install-share: -1;
+    callback install();
+    callback install-now();
+    callback open-viewshot();
+    callback hide();
+}
+
+component MutedButton inherits Rectangle {
+    in property <string> text;
+    callback clicked();
+
+    width: label.preferred-width + 24px;
+    height: 32px;
+    border-radius: 4px * Theme.roundness;
+    border-width: 1px;
+    border-color: area.has-hover ? Theme.border-strong : Theme.border-soft;
+    background: area.has-hover ? Theme.hover-strong : Theme.hover;
+
+    label := Text {
+        text: root.text;
+        color: Theme.faint;
+    }
+
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component NeedRow inherits HorizontalLayout {
+    in property <bool> done;
+    in property <string> title;
+    in property <string> detail;
+
+    spacing: 10px;
+
+    Text {
+        width: 16px;
+        text: root.done ? "✔" : "✘";
+        color: root.done ? #a3be8c : Theme.danger;
+        font-size: 15px;
+        vertical-alignment: center;
+    }
+
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+
+        Text {
+            text: root.title;
+            color: Theme.text-strong;
+            font-weight: 700;
+        }
+
+        Text {
+            text: root.detail;
+            color: Theme.secondary;
+            wrap: word-wrap;
+        }
+    }
+}
+
+component WayRow inherits Rectangle {
+    in property <InstallWay> way;
+    in property <bool> chosen;
+    callback clicked();
+
+    height: layout.preferred-height;
+    border-radius: 6px * Theme.roundness;
+    border-width: root.chosen ? 2px : 1px;
+    border-color: root.chosen || area.has-hover ? Theme.accent : Theme.border;
+    background: root.chosen ? Theme.selected : Theme.hover;
+
+    layout := HorizontalLayout {
+        padding: 12px;
+        spacing: 12px;
+
+        VerticalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: 16px;
+                height: 16px;
+                border-radius: 8px;
+                border-width: 2px;
+                border-color: root.chosen ? Theme.accent : Theme.border-strong;
+
+                if root.chosen : Rectangle {
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 4px;
+                    background: Theme.accent;
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                Text {
+                    text: root.way.name;
+                    color: Theme.text-strong;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+
+                if root.way.best : Rectangle {
+                    width: badge.preferred-width + 12px;
+                    height: 18px;
+                    border-radius: 9px * Theme.roundness;
+                    background: Theme.accent-tint;
+
+                    badge := Text {
+                        text: Lang.tr("mirror_way_best", Lang.revision);
+                        color: Theme.accent;
+                        font-size: 11px;
+                    }
+                }
+            }
+
+            Text {
+                text: root.way.detail;
+                color: Theme.secondary;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component MirrorRow inherits VerticalLayout {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    in property <bool> connected;
+    in property <bool> usb-shown;
+    in property <bool> usb-enabled;
+    in property <bool> narrow;
+    callback usb-clicked();
+    property <bool> usable: MirrorLogic.open || (root.connected && MirrorLogic.ready);
+
+    spacing: 6px;
+
+    if root.usb-shown && (root.narrow || !MirrorLogic.shown) : HorizontalLayout {
+        alignment: start;
+
+        Button {
+            text: t("dashboard_usb_connect");
+            enabled: root.usb-enabled;
+            clicked => { root.usb-clicked(); }
+        }
+    }
+
+    if MirrorLogic.shown : HorizontalLayout {
+        alignment: start;
+        spacing: 6px;
+
+        if root.usb-shown && !root.narrow : Button {
+            text: t("dashboard_usb_connect");
+            enabled: root.usb-enabled;
+            clicked => { root.usb-clicked(); }
+        }
+
+        if root.usable : Button {
+            text: MirrorLogic.open ? "■  " + t("mirror_close") : "📺  VR Mirror";
+            enabled: !MirrorLogic.busy;
+            clicked => { MirrorLogic.toggle(); }
+        }
+
+        if !root.usable : MutedButton {
+            text: "📺  VR Mirror";
+            clicked => {
+                MirrorLogic.error = "";
+                MirrorLogic.help = true;
+            }
+        }
+
+        InfoTip {
+            y: (parent.height - self.height) / 2;
+            text: t("mirror_tip");
+        }
+    }
+
+    if MirrorLogic.shown && MirrorLogic.error != "" && !MirrorLogic.help : Text {
+        text: MirrorLogic.error;
+        color: #ebcb8b;
+        wrap: word-wrap;
+    }
+}
+
+export component MirrorPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    in property <bool> connected;
+
+    title: MirrorLogic.page == 0 ? "📺  VR Mirror" : t("mirror_install_title");
+    box-width: 500px;
+    closable: true;
+    close => {
+        MirrorLogic.help = false;
+        if MirrorLogic.page == 1 {
+            MirrorLogic.page = 0;
+        }
+    }
+
+    if MirrorLogic.page == 1 : Text {
+        text: MirrorLogic.ways.length > 1 ? t("mirror_install_how") : t("mirror_install_only");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    for way[index] in MirrorLogic.page == 1 ? MirrorLogic.ways : [] : WayRow {
+        way: way;
+        chosen: MirrorLogic.way == index;
+        clicked => { MirrorLogic.way = index; }
+    }
+
+    if MirrorLogic.page == 2 : Text {
+        text: MirrorLogic.install-text;
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    if MirrorLogic.page == 2 : ProgressIndicator {
+        height: 6px;
+        indeterminate: MirrorLogic.install-share < 0;
+        progress: max(0, MirrorLogic.install-share);
+    }
+
+    if MirrorLogic.page == 2 : Text {
+        text: t("mirror_install_close");
+        color: Theme.secondary;
+        wrap: word-wrap;
+    }
+
+    if MirrorLogic.page == 0 : Text {
+        text: root.connected && MirrorLogic.ready ? t("mirror_all_ready") : t("mirror_missing");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    if MirrorLogic.page == 0 : NeedRow {
+        done: MirrorLogic.program == 2;
+        title: "LinuxVR-ViewShot";
+        detail: MirrorLogic.program == 2 ? t("mirror_program_ready")
+        : MirrorLogic.program == 1 ? t("mirror_too_old")
+        : t("mirror_program_missing");
+    }
+
+    if MirrorLogic.page == 0 : NeedRow {
+        done: MirrorLogic.layer == 2;
+        title: t("mirror_layer");
+        detail: MirrorLogic.layer == 2 ? t("mirror_layer_ready")
+        : MirrorLogic.program == 0 ? t("mirror_layer_later")
+        : MirrorLogic.layer == 1 ? t("mirror_layer_old")
+        : t("mirror_layer_missing");
+    }
+
+    if MirrorLogic.page == 0 : NeedRow {
+        done: root.connected;
+        title: t("mirror_headset");
+        detail: root.connected ? t("mirror_headset_ready") : t("mirror_headset_missing");
+    }
+
+    if MirrorLogic.error != "" : Text {
+        text: MirrorLogic.error;
+        color: #ebcb8b;
+        wrap: word-wrap;
+    }
+
+    if MirrorLogic.page == 1 : HorizontalLayout {
+        spacing: 8px;
+
+        Button {
+            text: t("mirror_back_btn");
+            clicked => {
+                MirrorLogic.error = "";
+                MirrorLogic.page = 0;
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+
+        Button {
+            text: t("mirror_install_now_btn");
+            primary: true;
+            clicked => { MirrorLogic.install-now(); }
+        }
+    }
+
+    if MirrorLogic.page == 0 : HorizontalLayout {
+        spacing: 8px;
+
+        if MirrorLogic.program == 0 : Button {
+            text: t("mirror_hide_btn");
+            clicked => { MirrorLogic.hide(); }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+
+        if MirrorLogic.program < 2 : Button {
+            text: MirrorLogic.program == 0 ? t("mirror_install_btn") : t("mirror_update_btn");
+            primary: true;
+            clicked => { MirrorLogic.install(); }
+        }
+
+        if MirrorLogic.program == 2 && MirrorLogic.layer < 2 : Button {
+            text: t("mirror_open_viewshot_btn");
+            primary: true;
+            clicked => { MirrorLogic.open-viewshot(); }
+        }
+
+        if MirrorLogic.ready && !root.connected : Button {
+            text: "OK";
+            primary: true;
+            clicked => { MirrorLogic.help = false; }
+        }
+
+        if MirrorLogic.ready && root.connected : Button {
+            text: t("mirror_open_btn");
+            primary: true;
+            enabled: !MirrorLogic.busy;
+            clicked => { MirrorLogic.toggle(); }
+        }
+    }
+}

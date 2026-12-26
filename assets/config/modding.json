@@ -1,0 +1,213 @@
+{
+  "info": { "version": "1.0.0", "last_updated": "2026-12-23" },
+  "mods": [
+    {
+      "appid": "620980",
+      "name": "Beat Saber",
+      "info": "mods_info_beat_saber",
+      "flat": false,
+      "author": "Zagrios",
+      "site": "https://www.bsmanager.io",
+      "guide": "https://bsmg.wiki/linux-modding.html",
+      "tool": "bs-manager"
+    },
+    {
+      "appid": "17470",
+      "name": "Dead Space",
+      "mod_name": "DSVR",
+      "info": "mods_info_dead_space",
+      "flat": true,
+      "author": "talemann-vr.com / Patola",
+      "site": "https://talemann-vr.com/DeadSpace/instructions.html",
+      "guide": "https://github.com/Patola/Proton/blob/proton-renegade/renegade/games/DeadSpaceVR.md",
+      "proton": [
+        { "build": "renegade", "tag": "games_pick_renegade", "desc": "games_pick_renegade_desc" },
+        { "build": "valve", "tag": "games_pick_valve_flat", "desc": "games_pick_valve_flat_desc" }
+      ],
+      "launch_options": [
+        {
+          "text": "games_toggle_dead_space",
+          "arg": "PROTON_USE_WOW64=1 WINEDLLOVERRIDES=\"dinput8=n,b;openxr_loader=n,b;d3d9_dxvk=n,b;dsvr_tex=n,b;dsvr_core=n,b\"",
+          "group": "game",
+          "recommended": true
+        }
+      ]
+    },
+    {
+      "appid": "6020",
+      "name": "Jedi Academy",
+      "info": "mods_info_jedi",
+      "flat": true,
+      "author": "Patola / Team Beef",
+      "site": "https://github.com/Patola/JKXRL",
+      "guide": "https://github.com/Patola/JKXRL/blob/main/BUILDING_LINUX.md"
+    },
+    {
+      "appid": "6030",
+      "name": "Jedi Outcast",
+      "info": "mods_info_jedi",
+      "flat": true,
+      "author": "Patola / Team Beef",
+      "site": "https://github.com/Patola/JKXRL",
+      "guide": "https://github.com/Patola/JKXRL/blob/main/BUILDING_LINUX.md"
+    },
+    {
+      "appid": "1091500",
+      "name": "Cyberpunk 2077",
+      "mod_name": "Cyberpunk VR Port",
+      "info": "mods_info_cyberpunk",
+      "flat": true,
+      "author": "dariulone",
+      "site": "https://github.com/dariulone/cyberpunk-vr-port",
+      "guide": "https://github.com/dariulone/cyberpunk-vr-port#installation",
+      "launch_options": [
+        { "text": "games_toggle_vr_mod", "arg": "WINEDLLOVERRIDES=\"xinput9_1_0=n,b;powrprof=n,b\"", "group": "game", "recommended": true }
+      ],
+      "zip": {
+        "github_repo": "dariulone/cyberpunk-vr-port",
+        "asset_start": "CyberpunkVRPort-",
+        "asset_without": "symbol",
+        "exe": "bin/x64/Cyberpunk2077.exe",
+        "linux_build": false,
+        "cpp_runtime": true,
+        "files": [["cyberpunkvrport/cyberpunkvrport.dll"], ["bin/x64/xinput9_1_0.dll", "bin/x64/powrprof.dll"]],
+        "own_dirs": ["cyberpunkvrport"],
+        "settings_file": "cyberpunkvrport/config/vrport.ini",
+        "blocker": "bin/x64/dxgi.dll"
+      }
+    },
+    {
+      "appid": "400",
+      "name": "Portal",
+      "mod_name": "Portal VR",
+      "info": "mods_info_portal",
+      "flat": true,
+      "author": "LorenDB / BowmanFox",
+      "site": "https://github.com/LorenDB/portal1vr",
+      "guide": "https://github.com/LorenDB/portal1vr#controls",
+      "paused": true,
+      "launch_options": [
+        { "text": "games_toggle_wow64", "arg": "PROTON_USE_WOW64=1", "group": "game", "recommended": true },
+        { "text": "games_toggle_vr_mod", "arg": "WINEDLLOVERRIDES=\"d3d9=n,b\"", "group": "game", "recommended": true },
+        {
+          "text": "games_toggle_vr_mod_values",
+          "arg": "-insecure -fullscreen -novid +mat_queue_mode 0 +mat_vsync 0 +mat_antialias 0",
+          "group": "game",
+          "recommended": true
+        }
+      ],
+      "zip": {
+        "github_repo": "LorenDB/portal1vr",
+        "asset_start": "Portal1VR-Windows-x86",
+        "asset_without": "symbol",
+        "exe": "hl2.exe",
+        "windows_file": "bin/engine.dll",
+        "linux_build": true,
+        "files": [["bin/d3d9.dll"], ["bin/openvr_api.dll"]],
+        "own_dirs": ["bin/VR", "portal/custom/portal1vr"],
+        "settings_file": "bin/VR/config.txt",
+        "conflicts": ["-vulkan", "-window", "-windowed", "-sw", "-startwindowed"],
+        "root_marker": "Release/d3d9.dll",
+        "move": {
+          "Release/d3d9.dll": "bin/d3d9.dll",
+          "Launch Portal VR.cmd": "Launch Portal VR.cmd",
+          "thirdparty/openvr/bin/win32/openvr_api.dll": "bin/openvr_api.dll",
+          "L4D2VR/manifest.vrmanifest": "bin/VR/manifest.vrmanifest",
+          "L4D2VR/portal1vr_capsule_main.png": "bin/VR/portal1vr_capsule_main.png",
+          "L4D2VR/portal1vr_portrait_main.png": "bin/VR/portal1vr_portrait_main.png",
+          "L4D2VR/config.txt": "bin/VR/config.txt",
+          "L4D2VR/SteamVRActionManifest/": "bin/VR/SteamVRActionManifest/",
+          "L4D2VR/resource/": "portal/custom/portal1vr/resource/",
+          "L4D2VR/materials/": "portal/custom/portal1vr/materials/"
+        }
+      }
+    },
+    {
+      "appid": "620",
+      "name": "Portal 2",
+      "mod_name": "Portal 2 VR",
+      "info": "mods_info_portal2",
+      "flat": true,
+      "author": "Gistix",
+      "site": "https://github.com/Gistix/portal2vr",
+      "guide": "https://github.com/Gistix/portal2vr#how-to-use",
+      "launch_options": [
+        { "text": "games_toggle_wow64", "arg": "PROTON_USE_WOW64=1", "group": "game", "recommended": true },
+        { "text": "games_toggle_vr_mod", "arg": "WINEDLLOVERRIDES=\"d3d9=n,b\"", "group": "game", "recommended": true },
+        {
+          "text": "games_toggle_vr_mod_values",
+          "arg": "-insecure -window -novid +mat_motion_blur_percent_of_screen_max 0 +mat_queue_mode 0 +mat_vsync 0 +mat_antialias 0 +mat_grain_scale_override 0 -width 1280 -height 720",
+          "group": "game",
+          "recommended": true
+        }
+      ],
+      "zip": {
+        "github_repo": "Gistix/portal2vr",
+        "asset_start": "Portal2VR",
+        "asset_without": "debug",
+        "exe": "portal2.exe",
+        "windows_file": "bin/engine.dll",
+        "linux_build": true,
+        "files": [["bin/d3d9.dll"], ["bin/openvr_api.dll"]],
+        "own_dirs": ["VR"],
+        "settings_file": "VR/config.txt",
+        "conflicts": ["-vulkan", "-fullscreen", "-full"]
+      }
+    },
+    {
+      "appid": "550",
+      "name": "Left 4 Dead 2",
+      "mod_name": "L4D2 VR",
+      "info": "mods_info_l4d2",
+      "flat": true,
+      "author": "sd805",
+      "site": "https://github.com/sd805/l4d2vr",
+      "guide": "https://github.com/sd805/l4d2vr#how-to-use",
+      "launch_options": [
+        { "text": "games_toggle_wow64", "arg": "PROTON_USE_WOW64=1", "group": "game", "recommended": true },
+        { "text": "games_toggle_vr_mod", "arg": "WINEDLLOVERRIDES=\"d3d9=n,b\"", "group": "game", "recommended": true },
+        {
+          "text": "games_toggle_vr_mod_values",
+          "arg": "-insecure -window -novid +mat_motion_blur_percent_of_screen_max 0 +crosshair 0 -w 1280 -h 720 +mat_queue_mode 0 +mat_vsync 0 +mat_antialias 0 +mat_grain_scale_override 0",
+          "group": "game",
+          "recommended": true
+        }
+      ],
+      "zip": {
+        "github_repo": "sd805/l4d2vr",
+        "asset_start": "L4D2VR.zip",
+        "asset_without": "server",
+        "exe": "left4dead2.exe",
+        "windows_file": "bin/engine.dll",
+        "linux_build": true,
+        "install_step": "mods_step_zip_l4d2",
+        "files": [["d3d9.dll"], ["openvr_api.dll"]],
+        "own_dirs": ["VR"],
+        "settings_file": "VR/config.txt",
+        "conflicts": ["-vulkan", "-fullscreen", "-full"]
+      }
+    },
+    {
+      "appid": "392160",
+      "name": "X4: Foundations",
+      "info": "mods_info_x4",
+      "flat": true,
+      "author": "Patola",
+      "site": "https://github.com/Patola/X4VRMOD",
+      "guide": "https://github.com/Patola/X4VRMOD",
+      "tool": "x4vrmod"
+    }
+  ],
+  "launchers": [
+    {
+      "appid": "kaon",
+      "name": "Kaon",
+      "info": "mods_info_kaon",
+      "flat": false,
+      "author": "LorenDB",
+      "site": "https://github.com/LorenDB/kaon",
+      "guide": "https://github.com/LorenDB/kaon",
+      "tool": "kaon"
+    }
+  ]
+}

@@ -1,0 +1,654 @@
+// tools.slint or toys xd
+import { Button, CheckBox, ComboBox, LineEdit, ScrollView, Spinner } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { AddToolLogic } from "../widgets/add_tool.slint";
+import { Card } from "../widgets/card.slint";
+import { LockLogic } from "../widgets/lock.slint";
+import { FolderTab, FolderTabBar } from "../widgets/folder_tab.slint";
+import { Popup } from "../widgets/popup.slint";
+import { Theme } from "../theme.slint";
+
+export struct ToolRow {
+    key: string,
+    name: string,
+    desc: string,
+    note: string,
+    category: string,
+    section: string,
+    icon: image,
+    has-link: bool,
+    installed: bool,
+    checked: bool,
+    state: string,
+    methods: [string],
+    removable: bool,
+    update: string,
+    replace: string,
+    can-update: bool,
+    auto-update: bool,
+    external-off: bool,
+    own: bool,
+}
+
+export struct UpdateRow {
+    key: string,
+    name: string,
+    current: string,
+    version: string,
+    selected: bool,
+}
+
+export global ToolsLogic {
+    in-out property <[ToolRow]> apps;
+    in-out property <[ToolRow]> system;
+    in-out property <[ToolRow]> osc;
+    in-out property <[ToolRow]> results;
+    in-out property <string> search;
+    in-out property <bool> searching: false;
+    in-out property <[string]> categories;
+    in-out property <int> category-index: 0;
+    in-out property <int> status-index: 0;
+    in-out property <string> status;
+    in-out property <int> section: 0;
+    in-out property <bool> busy: false;
+    in-out property <string> confirm-key;
+    in-out property <bool> checking-updates: false;
+    in-out property <bool> scanning: false;
+    in-out property <bool> notice-open: false;
+    in-out property <string> notice-title;
+    in-out property <string> notice-text;
+    in-out property <string> notice-button;
+    in-out property <bool> notice-steam-beta: false;
+    in-out property <bool> notice-steam-compat: false;
+    in-out property <[UpdateRow]> update-list;
+    in-out property <int> update-count: 0;
+    in-out property <bool> updates-open: false;
+    in-out property <bool> obsolete-open: false;
+    in-out property <string> obsolete-text;
+    in-out property <bool> obsolete-busy: false;
+    in-out property <bool> obsolete-result: false;
+    in-out property <bool> obsolete-ok: false;
+    in-out property <string> updates-status;
+    in-out property <bool> updates-finished: false;
+    callback show-tools();
+    callback refresh-tools();
+    callback filter-changed();
+    callback start-tool(string);
+    callback open-link(string);
+    callback obsolete-answer(int);
+    callback install-tool(string, int);
+    callback update-tool(string);
+    callback remove-tool(string);
+    callback replace-tool(string, int);
+    callback notice-accepted();
+    callback update-all();
+    callback update-selected();
+    callback auto-update-changed(string, bool);
+    callback external-updates-on();
+}
+
+component ToolCard inherits Card {
+    in property <ToolRow> tool;
+    in-out property <int> method-index: 0;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: tool.name;
+    icon: tool.icon;
+    accent: tool.update != "" ? #ebcb8b : (tool.installed ? #a3be8c : Theme.border-strong);
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+
+        Text {
+            text: tool.category;
+            color: Theme.accent;
+            font-size: 11px;
+            vertical-alignment: center;
+        }
+
+        if ToolsLogic.searching : Rectangle {
+            background: Theme.inner;
+            border-radius: 4px * Theme.roundness;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+
+            HorizontalLayout {
+                padding-left: 6px;
+                padding-right: 6px;
+                padding-top: 1px;
+                padding-bottom: 1px;
+
+                Text {
+                    text: tool.section;
+                    color: Theme.text;
+                    font-size: 10px;
+                }
+            }
+        }
+    }
+
+    Text {
+        text: tool.desc;
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    if tool.note != "" : Text {
+        text: tool.note;
+        color: #ebcb8b;
+        font-size: 11px;
+        font-italic: true;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 10px;
+
+        Text {
+            text: tool.state;
+            color: tool.installed ? #a3be8c : Theme.secondary;
+            vertical-alignment: center;
+        }
+
+        if tool.update != "" : Text {
+            text: "⬆ " + tool.update;
+            color: #ebcb8b;
+            vertical-alignment: center;
+        }
+
+        if tool.update != "" : Button {
+            text: t("tools_update_btn");
+            primary: true;
+            enabled: !ToolsLogic.busy && !LockLogic.on;
+            clicked => { ToolsLogic.update-tool(tool.key); }
+        }
+
+        if tool.installed : Button {
+            text: t("tools_start_btn");
+            clicked => { ToolsLogic.start-tool(tool.key); }
+        }
+
+        if tool.removable && ToolsLogic.confirm-key != tool.key : Button {
+            text: t("tools_remove_btn");
+            enabled: !ToolsLogic.busy && !LockLogic.on;
+            clicked => { ToolsLogic.confirm-key = tool.key; }
+        }
+
+        if ToolsLogic.confirm-key == tool.key : Text {
+            text: t("tools_remove_confirm");
+            color: #ebcb8b;
+            vertical-alignment: center;
+        }
+
+        if ToolsLogic.confirm-key == tool.key : Button {
+            text: t("yes_btn");
+            enabled: !ToolsLogic.busy && !LockLogic.on;
+            clicked => {
+                ToolsLogic.confirm-key = "";
+                ToolsLogic.remove-tool(tool.key);
+            }
+        }
+
+        if ToolsLogic.confirm-key == tool.key : Button {
+            text: t("no_btn");
+            clicked => { ToolsLogic.confirm-key = ""; }
+        }
+
+        if tool.checked && !tool.installed && tool.methods.length > 1 : ComboBox {
+            model: tool.methods;
+            enabled: !LockLogic.on;
+            current-index <=> root.method-index;
+        }
+
+        if tool.checked && !tool.installed && tool.methods.length > 0 : Button {
+            text: t("tools_install_btn");
+            primary: true;
+            enabled: !ToolsLogic.busy && !LockLogic.on;
+            clicked => { ToolsLogic.install-tool(tool.key, root.method-index); }
+        }
+
+        if tool.replace != "" : Button {
+            text: tool.replace;
+            enabled: !ToolsLogic.busy && !LockLogic.on;
+            clicked => { ToolsLogic.replace-tool(tool.key, root.method-index); }
+        }
+
+        if tool.has-link : Button {
+            text: t("tools_website_btn");
+            clicked => { ToolsLogic.open-link(tool.key); }
+        }
+
+        if tool.own && tool.checked && !tool.removable : Button {
+            text: t("own_tool_remove_btn");
+            enabled: !ToolsLogic.busy && !LockLogic.on;
+            clicked => { AddToolLogic.remove(tool.key); }
+        }
+    }
+
+    if tool.can-update : HorizontalLayout {
+        alignment: start;
+
+        CheckBox {
+            text: t("tools_auto_update");
+            checked: tool.auto-update;
+            enabled: !LockLogic.on;
+            toggled => { ToolsLogic.auto-update-changed(tool.key, self.checked); }
+        }
+    }
+
+    if tool.external-off : HorizontalLayout {
+        spacing: 8px;
+
+        Text {
+            text: t("tools_external_off");
+            color: Theme.secondary;
+            font-size: 12px;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+
+        Button {
+            text: t("tools_external_on_btn");
+            enabled: !ToolsLogic.busy && !LockLogic.on;
+            clicked => { ToolsLogic.external-updates-on(); }
+        }
+    }
+}
+
+export component ObsoletePopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: (ToolsLogic.obsolete-result && ToolsLogic.obsolete-ok ? "✔ " : "⚠ ") + t("obsolete_pkg_title");
+    accent: ToolsLogic.obsolete-result && ToolsLogic.obsolete-ok ? #a3be8c : #ebcb8b;
+    box-width: 500px;
+    closable: !ToolsLogic.obsolete-busy;
+    close => { ToolsLogic.obsolete-answer(0); }
+
+    Text {
+        text: ToolsLogic.obsolete-text;
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+
+        if !ToolsLogic.obsolete-result : Button {
+            text: t("obsolete_pkg_cancel_btn");
+            enabled: !ToolsLogic.obsolete-busy;
+            clicked => { ToolsLogic.obsolete-answer(0); }
+        }
+
+        if !ToolsLogic.obsolete-result : Button {
+            text: t("obsolete_pkg_remove_btn");
+            enabled: !ToolsLogic.obsolete-busy;
+            clicked => { ToolsLogic.obsolete-answer(1); }
+        }
+
+        if !ToolsLogic.obsolete-result : Button {
+            text: t("obsolete_pkg_replace_btn");
+            primary: true;
+            enabled: !ToolsLogic.obsolete-busy;
+            clicked => { ToolsLogic.obsolete-answer(2); }
+        }
+
+        if ToolsLogic.obsolete-result : Button {
+            text: t("obsolete_pkg_ok_btn");
+            clicked => { ToolsLogic.obsolete-answer(3); }
+        }
+    }
+}
+
+export component UpdatesPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("tools_updates_title");
+    accent: #ebcb8b;
+    box-width: 600px;
+    closable: true;
+    close => { ToolsLogic.updates-open = false; }
+
+    if ToolsLogic.update-list.length == 0 : Text {
+        text: t("tools_updates_none");
+        color: Theme.secondary;
+        wrap: word-wrap;
+    }
+
+    if ToolsLogic.update-list.length > 0 : HorizontalLayout {
+        spacing: 8px;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        Text {
+            text: t("tools_updates_now");
+            color: Theme.secondary;
+            font-size: 12px;
+            width: 130px;
+            horizontal-alignment: right;
+        }
+
+        Rectangle { width: 16px; }
+
+        Text {
+            text: t("tools_updates_new");
+            color: Theme.secondary;
+            font-size: 12px;
+            width: 130px;
+        }
+    }
+
+    for row in ToolsLogic.update-list : HorizontalLayout {
+        spacing: 8px;
+
+        CheckBox {
+            text: row.name;
+            checked: row.selected;
+            enabled: !ToolsLogic.busy;
+            horizontal-stretch: 1;
+            toggled => { row.selected = self.checked; }
+        }
+
+        Text {
+            text: row.current;
+            color: Theme.secondary;
+            width: 130px;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        Text {
+            text: "→";
+            color: #ebcb8b;
+            width: 16px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        Text {
+            text: row.version;
+            color: #a3be8c;
+            font-weight: 600;
+            width: 130px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    if ToolsLogic.updates-status != "" : Text {
+        text: ToolsLogic.updates-status;
+        color: ToolsLogic.updates-finished ? #a3be8c : Theme.text;
+        wrap: word-wrap;
+    }
+
+    if ToolsLogic.updates-finished : HorizontalLayout {
+        alignment: end;
+
+        Button {
+            text: t("tools_updates_finish");
+            primary: true;
+            clicked => { ToolsLogic.updates-open = false; }
+        }
+    }
+
+    if !ToolsLogic.updates-finished : HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+
+        Button {
+            text: t("tools_updates_selected");
+            enabled: !ToolsLogic.busy && ToolsLogic.update-list.length > 0;
+            clicked => { ToolsLogic.update-selected(); }
+        }
+
+        Button {
+            text: t("tools_updates_all");
+            primary: true;
+            enabled: !ToolsLogic.busy && ToolsLogic.update-list.length > 0;
+            clicked => { ToolsLogic.update-all(); }
+        }
+    }
+}
+
+export component ToolsTab {
+    in property <string> title;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    property <int> shown: ToolsLogic.searching ? ToolsLogic.results.length
+    : ToolsLogic.section == 0 ? ToolsLogic.apps.length
+    : ToolsLogic.section == 2 ? ToolsLogic.system.length
+    : ToolsLogic.osc.length;
+
+    init => { ToolsLogic.show-tools(); }
+
+    VerticalLayout {
+        padding: 20px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            spacing: 10px;
+
+            Text {
+                text: Theme.heading(t("nav_tools"));
+                color: Theme.title;
+                font-size: 20px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+
+            if ToolsLogic.scanning || ToolsLogic.checking-updates : Spinner {
+                width: 22px;
+                height: 22px;
+                indeterminate: true;
+            }
+
+            if !ToolsLogic.scanning && !ToolsLogic.checking-updates : Rectangle {
+                width: 28px;
+                height: 28px;
+                border-radius: 4px * Theme.roundness;
+                background: refresh-ta.has-hover ? Theme.inner : transparent;
+
+                Text {
+                    width: parent.width;
+                    height: parent.height;
+                    text: "⟳";
+                    font-size: 18px;
+                    color: Theme.text;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+
+                refresh-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { ToolsLogic.refresh-tools(); }
+                }
+            }
+
+            Rectangle { horizontal-stretch: 1; }
+
+            Button {
+                text: "+  " + t("own_tool_title");
+                primary: true;
+                enabled: !LockLogic.on;
+                clicked => { AddToolLogic.show(); }
+            }
+        }
+
+        Rectangle {
+            height: 40px;
+
+            FolderTabBar {
+                if ToolsLogic.searching : Text {
+                    text: t("tools_results") + " (" + ToolsLogic.results.length + ")";
+                    color: Theme.text-strong;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+
+                if !ToolsLogic.searching : FolderTab {
+                    text: t("tools_apps") + " (" + ToolsLogic.apps.length + ")";
+                    active: ToolsLogic.section == 0;
+                    clicked => { ToolsLogic.section = 0; }
+                }
+
+                if !ToolsLogic.searching : FolderTab {
+                    text: t("tools_system") + " (" + ToolsLogic.system.length + ")";
+                    active: ToolsLogic.section == 2;
+                    clicked => { ToolsLogic.section = 2; }
+                }
+
+                if !ToolsLogic.searching : FolderTab {
+                    text: t("tools_osc") + " (" + ToolsLogic.osc.length + ")";
+                    active: ToolsLogic.section == 1;
+                    clicked => { ToolsLogic.section = 1; }
+                }
+            }
+
+            if ToolsLogic.checking-updates : Text {
+                x: parent.width - self.width;
+                text: t("tools_checking_updates");
+                color: Theme.secondary;
+                vertical-alignment: center;
+            }
+        }
+
+        if ToolsLogic.status != "" : Text {
+            text: ToolsLogic.status;
+            color: #ebcb8b;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            LineEdit {
+                horizontal-stretch: 1;
+                placeholder-text: t("tools_search_placeholder");
+                text <=> ToolsLogic.search;
+                edited => { ToolsLogic.filter-changed(); }
+            }
+
+            ComboBox {
+                width: 220px;
+                model: ToolsLogic.categories;
+                current-index <=> ToolsLogic.category-index;
+                selected => { ToolsLogic.filter-changed(); }
+            }
+
+            ComboBox {
+                width: 190px;
+                model: [t("tools_status_all"), t("tools_status_installed"), t("tools_status_missing"), t("tools_status_update")];
+                current-index <=> ToolsLogic.status-index;
+                selected => { ToolsLogic.filter-changed(); }
+            }
+        }
+
+        ScrollView {
+            content-width: self.visible-width;
+            content-height: list.preferred-height;
+
+            list := VerticalLayout {
+                width: parent.width;
+                padding-right: 12px;
+                spacing: 12px;
+                alignment: start;
+
+                if root.shown == 0 : Text {
+                    text: t("tools_filter_empty");
+                    color: Theme.secondary;
+                    wrap: word-wrap;
+                }
+
+                if ToolsLogic.searching : VerticalLayout {
+                    spacing: 12px;
+
+                    for tool in ToolsLogic.results : ToolCard {
+                        tool: tool;
+                    }
+                }
+
+                if !ToolsLogic.searching && ToolsLogic.section == 0 : VerticalLayout {
+                    spacing: 12px;
+
+                    for tool in ToolsLogic.apps : ToolCard {
+                        tool: tool;
+                    }
+                }
+
+                if !ToolsLogic.searching && ToolsLogic.section == 2 : VerticalLayout {
+                    spacing: 12px;
+
+                    for tool in ToolsLogic.system : ToolCard {
+                        tool: tool;
+                    }
+                }
+
+                if !ToolsLogic.searching && ToolsLogic.section == 1 : VerticalLayout {
+                    spacing: 12px;
+                    for tool in ToolsLogic.osc : ToolCard {
+                        tool: tool;
+                    }
+                }
+            }
+        }
+    }
+
+    if ToolsLogic.notice-open : Popup {
+        title: ToolsLogic.notice-title;
+        accent: #ebcb8b;
+        box-width: 560px;
+        closable: true;
+        close => { ToolsLogic.notice-open = false; }
+
+        Text {
+            text: ToolsLogic.notice-text;
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        if ToolsLogic.notice-steam-beta : Image {
+            source: @image-url("../../assets/steam_vrcft_beta.png");
+            width: 528px;
+            height: 145px;
+        }
+
+        if ToolsLogic.notice-steam-compat : Image {
+            source: @image-url("../../assets/steam_compat.png");
+            width: 528px;
+            height: 149px;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            Button {
+                text: t("tools_cancel");
+                clicked => { ToolsLogic.notice-open = false; }
+            }
+
+            Button {
+                text: ToolsLogic.notice-button;
+                primary: true;
+                clicked => {
+                    ToolsLogic.notice-open = false;
+                    ToolsLogic.notice-accepted();
+                }
+            }
+        }
+    }
+}

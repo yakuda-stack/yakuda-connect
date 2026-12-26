@@ -1,0 +1,396 @@
+import { Button, LineEdit, ListView } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { FolderTab, FolderTabBar } from "folder_tab.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export struct AddRow {
+    appid: string,
+    name: string,
+    shortcut: bool,
+    added: bool,
+}
+
+export global AddGameLogic {
+    in-out property <bool> open: false;
+    in-out property <int> tab: 0;
+    in-out property <bool> loading: false;
+    in-out property <bool> busy: false;
+    in-out property <string> search;
+    in-out property <[AddRow]> rows;
+    in-out property <string> name;
+    in-out property <string> exe;
+    in-out property <string> options;
+    in-out property <string> cover;
+    in-out property <string> status;
+    in-out property <bool> status-ok: true;
+    in-out property <bool> ask-steam: false;
+    in-out property <[AddRow]> hidden;
+    in-out property <bool> hidden-open: false;
+    in-out property <string> own-id;
+    in-out property <string> own-name;
+    in-out property <string> own-path;
+    in-out property <string> own-options;
+    callback show();
+    callback filter-changed();
+    callback add-from-steam(int);
+    callback pick-exe();
+    callback pick-cover();
+    callback add-own();
+    callback register();
+    callback steam-answer(bool);
+    callback show-own(string);
+    callback remove(string);
+    callback hide(string, bool);
+}
+
+component Hint inherits Text {
+    color: Theme.secondary;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+export component AddGamePopup inherits Popup {
+    property <bool> tight: root.height < 640px;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("games_add_title");
+    box-width: min(620px, root.width - 32px);
+    closable: !AddGameLogic.busy;
+    close => { AddGameLogic.open = false; }
+
+    FolderTabBar {
+        FolderTab {
+            text: t("games_add_tab_steam");
+            active: AddGameLogic.tab == 0;
+            clicked => {
+                AddGameLogic.tab = 0;
+                AddGameLogic.status = "";
+            }
+        }
+
+        FolderTab {
+            text: t("games_add_tab_own");
+            active: AddGameLogic.tab == 1;
+            clicked => {
+                AddGameLogic.tab = 1;
+                AddGameLogic.status = "";
+            }
+        }
+    }
+
+    if AddGameLogic.tab == 0 : VerticalLayout {
+        spacing: 10px;
+
+        Hint {
+            text: AddGameLogic.loading ? t("games_add_loading") : t("games_add_steam_info");
+        }
+
+        LineEdit {
+            placeholder-text: t("games_search_placeholder");
+            text <=> AddGameLogic.search;
+            edited => { AddGameLogic.filter-changed(); }
+        }
+
+        if !AddGameLogic.loading && AddGameLogic.rows.length == 0 : Hint {
+            text: AddGameLogic.search == "" ? t("games_add_steam_none") : t("games_search_empty");
+        }
+
+        if AddGameLogic.rows.length > 0 : Rectangle {
+            height: min(AddGameLogic.rows.length * 46px + 2px, root.height - 260px);
+            border-radius: 6px * Theme.roundness;
+            border-width: 1px;
+            border-color: Theme.border-soft;
+            background: Theme.window;
+
+            ListView {
+                x: 1px;
+                y: 1px;
+                width: parent.width - 2px;
+                height: parent.height - 2px;
+
+                for row[index] in AddGameLogic.rows : Rectangle {
+                    height: 46px;
+
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 14px;
+                        spacing: 10px;
+
+                        Text {
+                            horizontal-stretch: 1;
+                            text: row.name;
+                            color: Theme.text-bright;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+
+                        if row.shortcut : Text {
+                            text: t("games_add_shortcut");
+                            color: Theme.secondary;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                        }
+
+                        if row.added : Text {
+                            text: "✔ " + t("games_add_added");
+                            color: #a3be8c;
+                            vertical-alignment: center;
+                        }
+
+                        if !row.added : VerticalLayout {
+                            alignment: center;
+
+                            Button {
+                                text: t("games_add_btn");
+                                clicked => { AddGameLogic.add-from-steam(index); }
+                            }
+                        }
+                    }
+
+                    if index > 0 : Rectangle {
+                        y: 0px;
+                        height: 1px;
+                        background: Theme.inner;
+                    }
+                }
+            }
+        }
+    }
+
+    if AddGameLogic.tab == 1 : VerticalLayout {
+        spacing: root.tight ? 8px : 6px;
+
+        if !root.tight : Hint {
+            text: t("games_add_name");
+        }
+
+        LineEdit {
+            placeholder-text: root.tight ? t("games_add_name") : t("games_add_name_example");
+            text <=> AddGameLogic.name;
+            enabled: !AddGameLogic.busy;
+        }
+
+        if !root.tight : Hint {
+            text: t("games_add_exe");
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            LineEdit {
+                horizontal-stretch: 1;
+                placeholder-text: root.tight ? t("games_add_exe") : t("games_add_exe_example");
+                text <=> AddGameLogic.exe;
+                enabled: !AddGameLogic.busy;
+            }
+
+            Button {
+                text: t("games_add_browse");
+                enabled: !AddGameLogic.busy;
+                clicked => { AddGameLogic.pick-exe(); }
+            }
+        }
+
+        if !root.tight : Hint {
+            text: t("games_add_options");
+        }
+
+        LineEdit {
+            placeholder-text: root.tight ? t("games_add_options") : t("games_add_options_example");
+            text <=> AddGameLogic.options;
+            enabled: !AddGameLogic.busy;
+        }
+
+        if !root.tight : Hint {
+            text: t("games_add_cover");
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            LineEdit {
+                horizontal-stretch: 1;
+                placeholder-text: root.tight ? t("games_add_cover") : t("games_add_cover_types");
+                text <=> AddGameLogic.cover;
+                enabled: !AddGameLogic.busy;
+            }
+
+            Button {
+                text: t("games_add_browse");
+                enabled: !AddGameLogic.busy;
+                clicked => { AddGameLogic.pick-cover(); }
+            }
+        }
+
+        Hint {
+            text: t("games_add_own_linux");
+        }
+
+        Hint {
+            text: t("games_add_own_windows");
+        }
+    }
+
+    if AddGameLogic.status != "" : Text {
+        text: AddGameLogic.status;
+        color: AddGameLogic.status-ok ? Theme.accent : #ebcb8b;
+        wrap: word-wrap;
+    }
+
+    if AddGameLogic.tab == 1 : HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+
+        Button {
+            text: t("games_add_to_steam");
+            enabled: !AddGameLogic.busy;
+            clicked => { AddGameLogic.register(); }
+        }
+
+        Button {
+            text: t("games_add_btn");
+            primary: true;
+            enabled: !AddGameLogic.busy;
+            clicked => { AddGameLogic.add-own(); }
+        }
+    }
+}
+
+export component AddGameSteamPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("games_steam_ask_title");
+    accent: #ebcb8b;
+    box-width: 480px;
+    closable: true;
+    close => { AddGameLogic.steam-answer(false); }
+
+    Text {
+        text: t("games_steam_ask_text");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+
+        Button {
+            text: t("tools_cancel");
+            clicked => { AddGameLogic.steam-answer(false); }
+        }
+
+        Button {
+            text: t("games_steam_ask_btn");
+            primary: true;
+            clicked => { AddGameLogic.steam-answer(true); }
+        }
+    }
+}
+
+export component AddedByYou inherits HorizontalLayout {
+    in property <string> id;
+    in property <bool> enabled: true;
+    in property <bool> by-hand: true;
+
+    spacing: 10px;
+
+    Hint {
+        horizontal-stretch: 1;
+        text: Lang.tr(root.by-hand ? "games_added_by_you" : "games_hide_info", Lang.revision);
+        vertical-alignment: center;
+    }
+
+    Button {
+        text: Lang.tr(root.by-hand ? "games_remove_btn" : "games_hide_btn", Lang.revision);
+        enabled: root.enabled;
+        clicked => {
+            if root.by-hand {
+                AddGameLogic.remove(root.id);
+            } else {
+                AddGameLogic.hide(root.id, true);
+            }
+        }
+    }
+}
+
+export component HiddenGamesPopup inherits Popup {
+    title: Lang.tr("games_hidden_title", Lang.revision);
+    box-width: min(480px, root.width - 32px);
+    closable: true;
+    close => { AddGameLogic.hidden-open = false; }
+
+    Rectangle {
+        height: min(AddGameLogic.hidden.length * 46px + 2px, root.height - 140px);
+        border-radius: 6px * Theme.roundness;
+        border-width: 1px;
+        border-color: Theme.border-soft;
+        background: Theme.window;
+
+        ListView {
+            x: 1px;
+            y: 1px;
+            width: parent.width - 2px;
+            height: parent.height - 2px;
+
+            for row[index] in AddGameLogic.hidden : HorizontalLayout {
+                height: 46px;
+                padding-left: 12px;
+                padding-right: 14px;
+                spacing: 10px;
+
+                Text {
+                    horizontal-stretch: 1;
+                    text: row.name;
+                    color: Theme.text-bright;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                VerticalLayout {
+                    alignment: center;
+
+                    Button {
+                        text: Lang.tr("games_unhide_btn", Lang.revision);
+                        clicked => { AddGameLogic.hide(row.appid, false); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component OwnGamePopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: AddGameLogic.own-name;
+    box-width: min(520px, root.width - 32px);
+    closable: true;
+    close => { AddGameLogic.own-id = ""; }
+
+    Text {
+        text: AddGameLogic.own-path;
+        color: Theme.text;
+        overflow: elide;
+    }
+
+    if AddGameLogic.own-options != "" : Text {
+        text: AddGameLogic.own-options;
+        color: #a3be8c;
+        font-family: "monospace";
+        font-size: 12px;
+        overflow: elide;
+    }
+
+    AddedByYou {
+        id: AddGameLogic.own-id;
+    }
+}

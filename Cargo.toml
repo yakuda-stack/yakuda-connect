@@ -1,0 +1,25 @@
+[package]
+name = "yakuda-connect"
+version = "2.0.0"
+edition = "2024"
+
+[dependencies]
+# femtovg = GPU. software als Fallback behalten, falls GPU-Treiber zickt
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "renderer-femtovg", "accessibility", "image-default-formats"] }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+rfd = "0.15"
+base64 = "0.23"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+signal-hook = "0.4"
+zip = { version = "9.5.0", default-features = false, features = ["deflate"] }
+sevenz-rust2 = { version = "0.30", default-features = false }
+ksni = { version = "0.3", features = ["blocking"] }
+openxr = "0.22"
+libmonado = "1.6"
+mint = "0.5"
+
+[build-dependencies]
+slint-build = "1.19.1"
+serde_json = "1"

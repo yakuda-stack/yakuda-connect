@@ -1,0 +1,102 @@
+import { Button, ProgressIndicator } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { CommandBox } from "command_box.slint";
+import { LockLogic } from "lock.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export global FixLogic {
+    in-out property <bool> shown: false;
+    in-out property <bool> from-running: false;
+    in-out property <bool> fixable: false;
+    in-out property <bool> open: false;
+    in-out property <bool> busy: false;
+    in-out property <string> title;
+    in-out property <string> text;
+    in-out property <string> button;
+    in-out property <string> command;
+    in-out property <string> failed;
+    in-out property <string> done;
+    callback ask();
+    callback repair();
+    callback open-log();
+}
+
+export component FixRow inherits HorizontalLayout {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    alignment: start;
+    spacing: 8px;
+
+    if FixLogic.fixable : Button {
+        text: "🔧  " + (FixLogic.busy ? t("fix_running") : t("fix_btn"));
+        primary: true;
+        enabled: !LockLogic.on;
+        clicked => { FixLogic.ask(); }
+    }
+
+    Button {
+        text: t("fix_log_btn");
+        clicked => { FixLogic.open-log(); }
+    }
+}
+
+export component FixPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: FixLogic.title;
+    box-width: 520px;
+    closable: true;
+    close => { FixLogic.open = false; }
+
+    Text {
+        text: FixLogic.busy && FixLogic.command != "" ? t("fix_terminal") : FixLogic.text;
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    if !FixLogic.busy && FixLogic.command != "" : CommandBox {
+        command: FixLogic.command;
+        copy-label: t("copy_btn");
+    }
+
+    if FixLogic.busy : ProgressIndicator {
+        height: 6px;
+        indeterminate: true;
+    }
+
+    if FixLogic.busy && FixLogic.command != "" : Text {
+        text: t("fix_close");
+        color: Theme.secondary;
+        wrap: word-wrap;
+    }
+
+    if FixLogic.failed != "" : Text {
+        text: FixLogic.failed;
+        color: #ebcb8b;
+        wrap: word-wrap;
+    }
+
+    if !FixLogic.busy : HorizontalLayout {
+        spacing: 8px;
+
+        Button {
+            text: t("fix_cancel");
+            clicked => { FixLogic.open = false; }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+
+        Button {
+            text: FixLogic.button;
+            primary: true;
+            clicked => { FixLogic.repair(); }
+        }
+    }
+}

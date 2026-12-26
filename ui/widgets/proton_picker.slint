@@ -1,0 +1,150 @@
+import { ScrollView } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+
+export struct ProtonRow {
+    name: string,
+    tag: string,
+    desc: string,
+    star: bool,
+    installed: bool,
+}
+
+component Entry inherits HorizontalLayout {
+    in property <ProtonRow> proton;
+    in property <bool> indent: true;
+
+    padding-left: 12px;
+    padding-right: 12px;
+    spacing: 8px;
+
+    if root.indent || proton.star : Text {
+        width: 14px;
+        text: proton.star ? "★" : "";
+        color: #ebcb8b;
+        vertical-alignment: center;
+    }
+
+    Text {
+        text: proton.name;
+        color: Theme.text-bright;
+        vertical-alignment: center;
+    }
+
+    Text {
+        horizontal-stretch: 1;
+        text: proton.tag;
+        color: Theme.accent;
+        font-size: 12px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+export component ProtonPicker inherits Rectangle {
+    in property <[ProtonRow]> rows;
+    in property <int> others: 0;
+    in property <bool> enabled: true;
+    in-out property <int> current: 0;
+    callback picked();
+    property <length> line: 32px;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    height: 32px;
+    border-radius: 4px * Theme.roundness;
+    border-width: 1px;
+    border-color: touch.has-hover && root.enabled ? Theme.accent : Theme.border-strong;
+    background: touch.has-hover && root.enabled ? Theme.inner-hover : Theme.inner;
+    opacity: root.enabled ? 1 : 0.5;
+
+    HorizontalLayout {
+        padding-right: 12px;
+
+        Entry {
+            horizontal-stretch: 1;
+            proton: root.rows[root.current];
+            indent: false;
+        }
+
+        Text {
+            text: "▾";
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        enabled: root.enabled;
+        clicked => { list.show(); }
+    }
+
+    list := PopupWindow {
+        x: 0px;
+        y: root.height + 2px;
+        width: root.width;
+        height: min(root.rows.length * root.line + 28px, 8 * root.line);
+
+        Rectangle {
+            border-radius: 6px * Theme.roundness;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+            background: Theme.hover;
+            clip: true;
+
+            ScrollView {
+                x: 1px;
+                y: 1px;
+                width: parent.width - 2px;
+                height: parent.height - 2px;
+                content-width: self.visible-width;
+                content-height: root.rows.length * root.line + 26px;
+
+                Text {
+                    x: 12px;
+                    y: root.others * root.line;
+                    height: 26px;
+                    text: t("games_proton_others");
+                    color: Theme.secondary;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+
+                for row[index] in root.rows : Rectangle {
+                    x: 0px;
+                    y: index * root.line + (index >= root.others ? 26px : 0px);
+                    width: parent.width;
+                    height: root.line;
+                    background: row-touch.has-hover ? Theme.accent-wash : index == root.current ? Theme.accent-wash : transparent;
+
+                    HorizontalLayout {
+                        padding-right: 12px;
+
+                        Entry {
+                            horizontal-stretch: 1;
+                            proton: row;
+                        }
+
+                        Text {
+                            text: row.installed ? t("games_proton_installed_tag") : t("games_proton_missing_tag");
+                            color: row.installed ? #a3be8c : Theme.secondary;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    row-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.current = index;
+                            root.picked();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

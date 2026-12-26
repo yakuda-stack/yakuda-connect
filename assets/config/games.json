@@ -1,0 +1,48 @@
+{
+  "info": { "version": "1.0.0", "last_updated": "2026-12-23" },
+  "proton_builds": [
+    { "key": "rtsp", "name": "Proton-RTSP Latest", "github_repo": "SpookySkeletons/proton-rtsp", "words": ["rtsp"], "without": ["wayland"] },
+    { "key": "cachyos", "name": "Proton-CachyOS Latest", "github_repo": "CachyOS/proton-cachyos", "words": ["cachyos"], "without": [] },
+    { "key": "ge", "name": "Proton-GE Latest", "github_repo": "GloriousEggroll/proton-ge-custom", "words": ["ge-proton", "proton-ge"], "without": ["rtsp"] },
+    { "key": "renegade", "name": "Proton-Renegade Latest", "github_repo": "Patola/Proton", "words": ["renegade"], "without": [] },
+    { "key": "valve", "name": "Proton 11", "github_repo": "", "words": [], "without": [] }
+  ],
+  "proton_default": [
+    { "build": "cachyos", "tag": "games_pick_cachyos", "desc": "games_pick_cachyos_desc" },
+    { "build": "ge", "tag": "games_pick_ge", "desc": "games_pick_ge_desc" },
+    { "build": "valve", "tag": "games_pick_valve", "desc": "games_pick_valve_desc" }
+  ],
+  "launch_options": [
+    { "text": "games_toggle_optiscaler", "arg": "PROTON_USE_OPTISCALER=1", "group": "game", "recommended": false },
+    { "text": "games_toggle_import_openxr", "arg": "PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1", "group": "general", "recommended": true },
+    { "text": "games_toggle_gamemoderun", "arg": "gamemoderun", "group": "general", "recommended": false },
+    { "text": "games_toggle_force_openxr", "arg": "--force-openxr", "group": "general", "recommended": false },
+    { "text": "games_toggle_mullvad_exclude", "arg": "mullvad-exclude", "group": "general", "recommended": false }
+  ],
+  "games": {
+    "438100": {
+      "name": "VRChat",
+      "proton": [
+        { "build": "rtsp", "tag": "games_pick_rtsp", "desc": "games_pick_rtsp_desc" },
+        { "build": "cachyos", "tag": "games_pick_cachyos_vrchat", "desc": "games_pick_cachyos_vrchat_desc" },
+        { "build": "valve", "tag": "games_pick_valve", "desc": "games_pick_valve_vrchat_desc" }
+      ],
+      "also_recommended": ["--force-openxr"],
+      "launch_options": [
+        { "text": "games_toggle_amd_stutter", "arg": "--disable-amd-stutter-workaround", "group": "game", "vendor": "amd", "recommended": true },
+        { "text": "games_toggle_avpro", "arg": "--enable-avpro-in-proton", "group": "video", "recommended": true },
+        { "text": "games_toggle_hw_video", "arg": "--enable-hw-video-decoding", "group": "video", "recommended": true },
+        { "text": "games_toggle_nvidia_vaapi", "arg": "LIBVA_DRIVER_NAME=nvidia NVD_BACKEND=direct", "group": "video", "vendor": "nvidia", "recommended": false },
+        { "text": "games_toggle_proton_log", "arg": "PROTON_LOG=1", "group": "video", "recommended": false }
+      ]
+    },
+    "620980": { "name": "Beat Saber", "launch_options": [{"text": "games_toggle_oxr_alpha", "arg": "OXR_NO_TEXTURE_SOURCE_ALPHA=1", "group": "game", "recommended": true}] },
+    "2472940": { "name": "Wanderer: The Fragments of Fate", "also_recommended": ["gamemoderun"] },
+    "2482940": { "name": "Little Nightmares VR: Altered Echoes", "proton": [{"build": "renegade", "tag": "games_pick_renegade", "desc": "games_pick_renegade_desc"}] },
+    "2754090": { "name": "Aces of Thunder", "proton": [{"build": "renegade", "tag": "games_pick_renegade", "desc": "games_pick_renegade_desc"}] },
+    "1540210": { "name": "Arizona Sunshine 2" },
+    "2897700": { "name": "Arizona Sunshine Remake" },
+    "2669410": { "name": "Metro Awakening" },
+    "2800080": { "name": "Thief VR: Legacy of Shadow" }
+  }
+}

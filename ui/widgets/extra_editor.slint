@@ -1,0 +1,183 @@
+import { Button, ComboBox } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+
+export struct ExtraRow {
+    list: int,
+    index: int,
+    title: string,
+    left: string,
+    right: string,
+}
+
+export struct ExtraInput {
+    source: int,
+    kind: int,
+}
+
+export global ExtraLogic {
+    in-out property <bool> open: false;
+    in-out property <string> title;
+    in-out property <string> subtitle;
+    in-out property <bool> chord: false;
+    in-out property <bool> can-delete: false;
+    in-out property <bool> can-add: false;
+    in-out property <[string]> sources;
+    in-out property <int> source: -1;
+    in-out property <[string]> actions;
+    in-out property <int> action: -1;
+    in-out property <[string]> kinds;
+    in-out property <[ExtraInput]> inputs;
+    callback source-picked(int);
+    callback action-picked(int);
+    callback input-picked(int, int);
+    callback kind-picked(int, int);
+    callback input-added();
+    callback input-removed(int);
+    callback cancel();
+    callback finish(bool);
+}
+
+component Label inherits Text {
+    width: 110px;
+    color: Theme.text-dim;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+export component ExtraEditorPopup inherits Rectangle {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    x: 0px;
+    y: 0px;
+    width: 100%;
+    height: 100%;
+    background: #000000aa;
+
+    TouchArea { }
+
+    Rectangle {
+        width: min(parent.width - 40px, 600px);
+        height: box.preferred-height;
+        background: Theme.popup;
+        border-radius: 8px * Theme.roundness;
+        border-width: 1px;
+        border-color: Theme.accent;
+
+        box := VerticalLayout {
+            padding: 18px;
+            spacing: 8px;
+
+            Text {
+                text: ExtraLogic.title;
+                color: Theme.accent;
+                font-size: 16px;
+                font-weight: 700;
+            }
+
+            Text {
+                text: ExtraLogic.chord ? t("controls_chord_hint") : ExtraLogic.subtitle;
+                color: Theme.secondary;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+
+            if !ExtraLogic.chord : HorizontalLayout {
+                spacing: 10px;
+                height: 32px;
+
+                Label { text: t("controls_extra_source"); }
+
+                ComboBox {
+                    horizontal-stretch: 1;
+                    model: ExtraLogic.sources;
+                    current-index <=> ExtraLogic.source;
+                    selected => { ExtraLogic.source-picked(self.current-index); }
+                }
+            }
+
+            for input[row] in ExtraLogic.chord ? ExtraLogic.inputs : [] : HorizontalLayout {
+                spacing: 8px;
+                height: 32px;
+
+                Label { text: row == 0 ? t("controls_chord_keys") : "+"; }
+
+                ComboBox {
+                    horizontal-stretch: 3;
+                    min-width: 80px;
+                    model: ExtraLogic.sources;
+                    current-index: input.source;
+                    selected => { ExtraLogic.input-picked(row, self.current-index); }
+                }
+
+                ComboBox {
+                    horizontal-stretch: 2;
+                    min-width: 80px;
+                    model: ExtraLogic.kinds;
+                    current-index: input.kind;
+                    selected => { ExtraLogic.kind-picked(row, self.current-index); }
+                }
+
+                Button {
+                    text: "✕";
+                    enabled: ExtraLogic.inputs.length > 1;
+                    clicked => { ExtraLogic.input-removed(row); }
+                }
+            }
+
+            if ExtraLogic.chord : HorizontalLayout {
+                alignment: start;
+                padding-left: 118px;
+
+                Button {
+                    text: t("controls_chord_add");
+                    enabled: ExtraLogic.can-add;
+                    clicked => { ExtraLogic.input-added(); }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+                height: 32px;
+
+                Label { text: t("controls_extra_action"); }
+
+                ComboBox {
+                    horizontal-stretch: 1;
+                    model: ExtraLogic.actions;
+                    current-index <=> ExtraLogic.action;
+                    selected => { ExtraLogic.action-picked(self.current-index); }
+                }
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Theme.inner-hover;
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+
+                if ExtraLogic.can-delete : Button {
+                    text: t("controls_extra_delete");
+                    clicked => { ExtraLogic.finish(true); }
+                }
+
+                Rectangle { horizontal-stretch: 1; }
+
+                Button {
+                    text: t("controls_editor_cancel");
+                    clicked => { ExtraLogic.cancel(); }
+                }
+
+                Button {
+                    text: t("controls_editor_apply");
+                    primary: true;
+                    clicked => { ExtraLogic.finish(false); }
+                }
+            }
+        }
+    }
+}

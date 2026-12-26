@@ -1,0 +1,74 @@
+import { Button } from "std-widgets.slint";
+import { Card } from "card.slint";
+import { Lang } from "../lang.slint";
+import { LockLogic } from "lock.slint";
+import { Theme } from "../theme.slint";
+
+export struct OscProgram {
+    name: string,
+    state: int,
+    detail: string,
+}
+
+export global OscQueryLogic {
+    in-out property <[OscProgram]> programs;
+    in-out property <bool> possible: false;
+    in-out property <bool> changed: false;
+    callback refresh();
+    callback fix();
+}
+
+export component OscQueryCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    init => { OscQueryLogic.refresh(); }
+
+    title: t("osc_title");
+    tip: t("osc_tip");
+
+    Text {
+        text: t("osc_text");
+        color: Theme.secondary;
+        wrap: word-wrap;
+    }
+
+    for program in OscQueryLogic.programs : HorizontalLayout {
+        spacing: 12px;
+
+        Text {
+            width: 130px;
+            text: program.name;
+            color: Theme.text;
+            overflow: elide;
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: program.state == 1 ? "✔ " + t("osc_on")
+                : program.state == 2 ? "⚠ " + t("osc_off")
+                : program.state == 3 ? "✖ " + program.detail
+                : t("osc_missing");
+            color: program.state == 1 ? #a3be8c : program.state == 2 ? #ebcb8b : program.state == 3 ? Theme.danger : Theme.secondary;
+            wrap: word-wrap;
+        }
+    }
+
+    if OscQueryLogic.changed : Text {
+        text: "↻ " + t("osc_restart");
+        color: #ebcb8b;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: start;
+
+        Button {
+            text: t("osc_btn");
+            primary: OscQueryLogic.possible;
+            enabled: OscQueryLogic.possible && !LockLogic.on;
+            clicked => { OscQueryLogic.fix(); }
+        }
+    }
+}

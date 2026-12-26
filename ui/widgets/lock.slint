@@ -1,0 +1,54 @@
+import { Button } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+
+export global LockLogic {
+    in-out property <bool> on: false;
+    in-out property <string> text;
+    callback unlock();
+}
+
+export component LockCover inherits Rectangle {
+    background: Theme.page.with-alpha(0.55);
+
+    TouchArea {
+        mouse-cursor: not-allowed;
+    }
+}
+
+export component LockBar inherits Rectangle {
+    background: #38352e;
+    border-radius: 6px * Theme.roundness;
+    border-width: 1px;
+    border-color: #ebcb8b;
+
+    HorizontalLayout {
+        padding: 6px;
+        padding-left: 14px;
+        spacing: 10px;
+
+        VerticalLayout {
+            alignment: center;
+
+            Image {
+                width: 16px;
+                height: 16px;
+                source: @image-url("../../assets/icons/lock.svg");
+                colorize: #ebcb8b;
+            }
+        }
+
+        Text {
+            text: LockLogic.text;
+            color: #ebcb8b;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        Button {
+            text: Lang.tr("lock_open_btn", Lang.revision);
+            clicked => { LockLogic.unlock(); }
+        }
+    }
+}

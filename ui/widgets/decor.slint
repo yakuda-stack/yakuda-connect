@@ -1,0 +1,70 @@
+import { Theme } from "../theme.slint";
+
+export component NeonCorners inherits Rectangle {
+    Rectangle {
+        x: 3px;
+        y: 0px;
+        width: 34%;
+        height: 1px;
+        background: @linear-gradient(90deg, Theme.accent, transparent);
+    }
+
+    Rectangle {
+        x: parent.width - self.width;
+        y: 0px;
+        width: 26px;
+        height: 2px;
+        background: Theme.decor-color;
+    }
+
+    Rectangle {
+        x: parent.width - self.width;
+        y: 0px;
+        width: 2px;
+        height: 12px;
+        background: Theme.decor-color;
+    }
+
+    Rectangle {
+        x: parent.width - self.width;
+        y: parent.height - self.height;
+        width: 46px;
+        height: 1px;
+        background: @linear-gradient(270deg, Theme.decor-color, transparent);
+    }
+}
+
+component Bracket inherits Rectangle {
+    in property <bool> right;
+    in property <bool> bottom;
+
+    width: 12px;
+    height: 12px;
+
+    Rectangle {
+        y: root.bottom ? parent.height - 2px : 0px;
+        height: 2px;
+        background: Theme.decor-color;
+    }
+
+    Rectangle {
+        x: root.right ? parent.width - 2px : 0px;
+        width: 2px;
+        background: Theme.decor-color;
+    }
+}
+
+export component HudCorners inherits Rectangle {
+    Bracket {
+        x: parent.width - self.width;
+        y: 0px;
+        right: true;
+    }
+
+    Bracket {
+        x: parent.width - self.width;
+        y: parent.height - self.height;
+        right: true;
+        bottom: true;
+    }
+}

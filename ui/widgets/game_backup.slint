@@ -1,0 +1,561 @@
+import { Button, CheckBox, ScrollView } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export struct BackupRow {
+    id: string,
+    date: string,
+    info: string,
+    locked: bool,
+}
+
+export global GameBackupLogic {
+    in-out property <bool> open: false;
+    in-out property <[BackupRow]> backups;
+    in-out property <string> total;
+    in-out property <string> confirm;
+    in-out property <bool> confirm-restore: false;
+    in-out property <bool> settings-open: false;
+    in-out property <bool> start-first: false;
+    in-out property <bool> save-before-restore: false;
+    in-out property <bool> auto-optimize: true;
+    in-out property <bool> auto-proton: true;
+    in-out property <bool> auto-mods: true;
+    in-out property <bool> clean-old: true;
+    in-out property <bool> ask-gone: true;
+    in-out property <bool> has-prefix: false;
+    in-out property <int> ask: 0;
+    in-out property <string> files-info;
+    in-out property <string> pictures-info;
+    in-out property <bool> save-files: true;
+    in-out property <bool> save-pictures: true;
+    in-out property <bool> steam-running: false;
+    in-out property <string> older-info;
+    in-out property <bool> recreate: false;
+    in-out property <string> folder;
+    in-out property <bool> has-pictures: false;
+    callback create();
+    callback ask-restore(string);
+    callback restore(string);
+    callback remove(string);
+    callback open-folder(string);
+    callback folder-answer(bool);
+    callback ask-delete();
+    callback answer(bool);
+    callback save-before-restore-changed(bool);
+    callback auto-changed();
+    callback clean-old-changed(bool);
+    callback ask-gone-changed(bool);
+}
+
+component Hint inherits Text {
+    color: Theme.secondary;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+component Entry inherits Rectangle {
+    in property <BackupRow> backup;
+    in property <bool> busy;
+    property <bool> asking: GameBackupLogic.confirm == backup.id;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    height: 52px;
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 8px;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+
+            Text {
+                text: backup.date;
+                color: Theme.text-bright;
+                overflow: elide;
+            }
+
+            Hint {
+                text: backup.info;
+                wrap: no-wrap;
+                overflow: elide;
+            }
+        }
+
+        if root.asking : Text {
+            text: GameBackupLogic.confirm-restore ? t("games_backup_restore_ask") : t("games_backup_remove_ask");
+            color: #ebcb8b;
+            vertical-alignment: center;
+        }
+
+        if root.asking : VerticalLayout {
+            alignment: center;
+
+            Button {
+                text: t("yes_btn");
+                enabled: !root.busy;
+                clicked => {
+                    GameBackupLogic.confirm = "";
+                    if GameBackupLogic.confirm-restore {
+                        GameBackupLogic.restore(backup.id);
+                    } else {
+                        GameBackupLogic.remove(backup.id);
+                    }
+                }
+            }
+        }
+
+        if root.asking : VerticalLayout {
+            alignment: center;
+
+            Button {
+                text: t("no_btn");
+                clicked => { GameBackupLogic.confirm = ""; }
+            }
+        }
+
+        if !root.asking : VerticalLayout {
+            alignment: center;
+
+            Button {
+                text: t("games_backup_restore");
+                enabled: !root.busy;
+                clicked => { GameBackupLogic.ask-restore(backup.id); }
+            }
+        }
+
+        if !root.asking : VerticalLayout {
+            alignment: center;
+
+            Button {
+                icon: @image-url("../../assets/icons/folder.svg");
+                colorize-icon: true;
+                clicked => { GameBackupLogic.open-folder(backup.id); }
+            }
+        }
+
+        if !root.asking && !backup.locked : VerticalLayout {
+            alignment: center;
+
+            Button {
+                text: "🗑";
+                enabled: !root.busy;
+                clicked => {
+                    GameBackupLogic.confirm-restore = false;
+                    GameBackupLogic.confirm = backup.id;
+                }
+            }
+        }
+    }
+}
+
+export component BackupSection inherits VerticalLayout {
+    in property <bool> busy;
+    in property <bool> native;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    spacing: 8px;
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        Rectangle {
+            horizontal-stretch: 0;
+
+            HorizontalLayout {
+                spacing: 8px;
+
+                Text {
+                    text: GameBackupLogic.open ? "▾" : "▸";
+                    color: Theme.accent;
+                    vertical-alignment: center;
+                }
+
+                Text {
+                    text: t("games_backup_title") + " (" + GameBackupLogic.backups.length + ")";
+                    color: Theme.text-strong;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+
+                Text {
+                    text: GameBackupLogic.total;
+                    color: Theme.secondary;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { GameBackupLogic.open = !GameBackupLogic.open; }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: 28px;
+                height: 24px;
+                border-radius: 5px * Theme.roundness;
+                border-width: 1px;
+                border-color: gear.has-hover ? Theme.accent : Theme.border-strong;
+                background: gear.has-hover ? Theme.inner-hover : Theme.inner;
+
+                Text {
+                    text: "⚙";
+                    color: Theme.text;
+                }
+
+                gear := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { GameBackupLogic.settings-open = true; }
+                }
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+
+        Button {
+            text: t("games_backup_create");
+            enabled: !root.busy && (GameBackupLogic.has-prefix || root.native);
+            clicked => { GameBackupLogic.create(); }
+        }
+    }
+
+    if GameBackupLogic.open && GameBackupLogic.backups.length == 0 : Hint {
+        text: t("games_backup_empty");
+    }
+
+    if GameBackupLogic.open && GameBackupLogic.backups.length > 0 : Rectangle {
+        height: min(GameBackupLogic.backups.length, 3) * 52px + 2px;
+        border-radius: 6px * Theme.roundness;
+        border-width: 1px;
+        border-color: Theme.border-soft;
+        background: Theme.window;
+
+        ScrollView {
+            x: 1px;
+            y: 1px;
+            width: parent.width - 2px;
+            height: parent.height - 2px;
+            content-width: self.visible-width;
+            content-height: GameBackupLogic.backups.length * 52px;
+
+            for backup[index] in GameBackupLogic.backups : Entry {
+                y: index * 52px;
+                width: parent.width;
+                backup: backup;
+                busy: root.busy;
+
+                if index > 0 : Rectangle {
+                    y: 0px;
+                    height: 1px;
+                    background: Theme.inner;
+                }
+            }
+        }
+    }
+}
+
+component Choice inherits VerticalLayout {
+    in property <string> text;
+    in property <string> info;
+    in-out property <bool> checked;
+
+    spacing: 2px;
+
+    CheckBox {
+        text: root.text;
+        checked <=> root.checked;
+    }
+
+    HorizontalLayout {
+        padding-left: 30px;
+
+        Hint {
+            text: root.info;
+        }
+    }
+}
+
+export component StartFirstPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("games_start_first_title");
+    accent: #ebcb8b;
+    box-width: 460px;
+    closable: true;
+    close => { GameBackupLogic.start-first = false; }
+
+    Text {
+        text: t("games_start_first_text");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+
+        Button {
+            text: t("obsolete_pkg_ok_btn");
+            primary: true;
+            clicked => { GameBackupLogic.start-first = false; }
+        }
+    }
+}
+
+export component FolderPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("games_folder_title");
+    box-width: 440px;
+    closable: true;
+    close => { GameBackupLogic.folder = ""; }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        Button {
+            horizontal-stretch: 1;
+            icon: @image-url("../../assets/icons/picture.svg");
+            colorize-icon: true;
+            text: t("games_folder_pictures");
+            enabled: GameBackupLogic.has-pictures;
+            clicked => { GameBackupLogic.folder-answer(true); }
+        }
+
+        Button {
+            horizontal-stretch: 1;
+            icon: @image-url("../../assets/icons/file.svg");
+            colorize-icon: true;
+            text: t("games_folder_files");
+            clicked => { GameBackupLogic.folder-answer(false); }
+        }
+    }
+
+    Hint {
+        text: GameBackupLogic.has-pictures ? t("games_folder_pictures_info") : t("games_folder_pictures_none");
+    }
+
+    Hint {
+        text: t("games_folder_files_info");
+    }
+}
+
+export component BackupSettingsPopup inherits Popup {
+    property <bool> any: true;
+    property <bool> now: GameBackupLogic.auto-optimize || GameBackupLogic.auto-proton || GameBackupLogic.auto-mods;
+
+    init => { root.any = root.now; }
+
+    changed now => { root.any = root.now; }
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("games_backup_settings_title");
+    box-width: min(520px, root.width - 32px);
+    closable: true;
+    close => { GameBackupLogic.settings-open = false; }
+
+    CheckBox {
+        text: t("backup_auto_all");
+        checked <=> root.any;
+        toggled => {
+            GameBackupLogic.auto-optimize = self.checked;
+            GameBackupLogic.auto-proton = self.checked;
+            GameBackupLogic.auto-mods = self.checked;
+            GameBackupLogic.auto-changed();
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: 30px;
+
+        VerticalLayout {
+            spacing: 6px;
+
+            CheckBox {
+                text: t("backup_auto_optimize");
+                checked <=> GameBackupLogic.auto-optimize;
+                toggled => { GameBackupLogic.auto-changed(); }
+            }
+
+            CheckBox {
+                text: t("backup_auto_proton");
+                checked <=> GameBackupLogic.auto-proton;
+                toggled => { GameBackupLogic.auto-changed(); }
+            }
+
+            CheckBox {
+                text: t("backup_auto_mods");
+                checked <=> GameBackupLogic.auto-mods;
+                toggled => { GameBackupLogic.auto-changed(); }
+            }
+
+            if !GameBackupLogic.auto-mods : Hint {
+                text: t("backup_auto_mods_off");
+                color: #ebcb8b;
+            }
+        }
+    }
+
+    Rectangle {
+        height: 1px;
+        background: Theme.inner;
+    }
+
+    CheckBox {
+        text: t("games_backup_before_restore");
+        checked <=> GameBackupLogic.save-before-restore;
+        toggled => { GameBackupLogic.save-before-restore-changed(self.checked); }
+    }
+
+    HorizontalLayout {
+        padding-left: 30px;
+
+        Hint {
+            text: t("games_backup_before_restore_info");
+        }
+    }
+
+    Rectangle {
+        height: 1px;
+        background: Theme.inner;
+    }
+
+    CheckBox {
+        text: t("backup_clean_old");
+        checked <=> GameBackupLogic.clean-old;
+        toggled => { GameBackupLogic.clean-old-changed(self.checked); }
+    }
+
+    HorizontalLayout {
+        padding-left: 30px;
+
+        Hint {
+            text: t("backup_clean_old_info");
+        }
+    }
+
+    CheckBox {
+        text: t("backup_ask_gone");
+        checked <=> GameBackupLogic.ask-gone;
+        toggled => { GameBackupLogic.ask-gone-changed(self.checked); }
+    }
+
+    HorizontalLayout {
+        padding-left: 30px;
+
+        Hint {
+            text: t("backup_ask_gone_info");
+        }
+    }
+}
+
+export component BackupPopup inherits Popup {
+    property <bool> delete: GameBackupLogic.ask == 2;
+    property <bool> saves: (GameBackupLogic.files-info != "" && GameBackupLogic.save-files)
+        || (GameBackupLogic.pictures-info != "" && GameBackupLogic.save-pictures);
+    property <bool> older: !root.delete && GameBackupLogic.older-info != "";
+    property <bool> unsaved: root.older && GameBackupLogic.recreate
+        && ((GameBackupLogic.files-info != "" && !GameBackupLogic.save-files)
+        || (GameBackupLogic.pictures-info != "" && !GameBackupLogic.save-pictures));
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: root.delete ? t("games_prefix_title") : root.older ? t("games_older_title") : t("games_change_title");
+    accent: root.delete ? Theme.danger : #ebcb8b;
+    box-width: 500px;
+    closable: true;
+    close => { GameBackupLogic.answer(false); }
+
+    Text {
+        text: root.delete ? t("games_prefix_text") : root.older ? GameBackupLogic.older-info : t("games_change_text");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    if root.older : Choice {
+        text: t("games_older_recreate");
+        info: t("games_older_recreate_info");
+        checked <=> GameBackupLogic.recreate;
+    }
+
+    if GameBackupLogic.files-info != "" : Choice {
+        text: t("games_backup_files_choice");
+        info: GameBackupLogic.files-info;
+        checked <=> GameBackupLogic.save-files;
+    }
+
+    if GameBackupLogic.pictures-info != "" : Choice {
+        text: t("games_backup_pictures_choice");
+        info: GameBackupLogic.pictures-info;
+        checked <=> GameBackupLogic.save-pictures;
+    }
+
+    if root.unsaved : Text {
+        text: t("games_older_unsaved");
+        color: Theme.danger;
+        wrap: word-wrap;
+    }
+
+    if !root.delete && GameBackupLogic.steam-running : Text {
+        text: t("games_steam_ask_text");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+
+        Button {
+            text: t("tools_cancel");
+            clicked => { GameBackupLogic.answer(false); }
+        }
+
+        if !root.delete : Button {
+            text: root.saves ? t("games_change_save") : t("games_options_save");
+            primary: true;
+            clicked => { GameBackupLogic.answer(true); }
+        }
+
+        if root.delete : Rectangle {
+            width: danger.preferred-width + 28px;
+            border-radius: 4px * Theme.roundness;
+            background: danger-ta.has-hover ? Theme.danger-hover : Theme.danger;
+
+            danger := Text {
+                text: root.saves ? t("games_prefix_save_delete") : t("games_prefix_delete");
+                color: Theme.text-strong;
+            }
+
+            danger-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { GameBackupLogic.answer(true); }
+            }
+        }
+    }
+}

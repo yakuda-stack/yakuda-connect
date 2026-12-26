@@ -1,0 +1,190 @@
+import { Button, CheckBox, LineEdit, TextEdit } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Popup } from "popup.slint";
+import { ScrollBox } from "optimize.slint";
+import { ContactFields, Label, SubmitLogic, SubmitResult } from "submit.slint";
+import { Theme } from "../theme.slint";
+
+export global FeedbackLogic {
+    in-out property <bool> open: false;
+    in-out property <int> kind: -1;
+    in-out property <string> title;
+    in-out property <string> text;
+    in-out property <bool> attach: true;
+    in-out property <bool> busy: false;
+    in-out property <string> preview;
+    callback show(int);
+    callback look();
+    callback send();
+}
+
+component Kind inherits Rectangle {
+    in property <string> sign;
+    in property <string> name;
+    in property <string> hint;
+    in property <bool> active;
+    callback clicked();
+
+    height: 62px;
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    border-radius: 6px * Theme.roundness;
+    border-width: 1px;
+    border-color: root.active || touch.has-hover ? Theme.accent : Theme.border;
+    background: root.active ? Theme.accent-wash : transparent;
+
+    Text {
+        y: 13px;
+        width: parent.width - 8px;
+        text: root.sign + "  " + root.name;
+        color: Theme.text-strong;
+        font-weight: 700;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+
+    Text {
+        y: 34px;
+        width: parent.width - 8px;
+        text: root.hint;
+        color: root.active ? Theme.text : Theme.secondary;
+        font-size: 11px;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component FeedbackPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("feedback_title");
+    box-width: min(620px, root.width - 32px);
+    closable: !SubmitLogic.sending && !FeedbackLogic.busy;
+    close => { FeedbackLogic.open = false; }
+
+    if !SubmitLogic.finished : ScrollBox {
+        plain: true;
+        limit: root.height - 170px;
+
+        VerticalLayout {
+            spacing: 10px;
+
+            Label { text: t("feedback_choose"); }
+
+            HorizontalLayout {
+                spacing: 8px;
+
+                Kind {
+                    sign: "🐞";
+                    name: t("feedback_bug");
+                    hint: t("feedback_bug_hint");
+                    active: FeedbackLogic.kind == 0;
+                    clicked => { FeedbackLogic.kind = 0; }
+                }
+
+                Kind {
+                    sign: "💡";
+                    name: t("feedback_wish");
+                    hint: t("feedback_wish_hint");
+                    active: FeedbackLogic.kind == 1;
+                    clicked => { FeedbackLogic.kind = 1; }
+                }
+
+                Kind {
+                    sign: "💬";
+                    name: "Feedback";
+                    hint: t("feedback_other_hint");
+                    active: FeedbackLogic.kind == 2;
+                    clicked => { FeedbackLogic.kind = 2; }
+                }
+            }
+
+            if FeedbackLogic.kind >= 0 : VerticalLayout {
+                spacing: 4px;
+
+                Label { text: t("feedback_subject"); }
+
+                LineEdit { text <=> FeedbackLogic.title; }
+            }
+
+            if FeedbackLogic.kind >= 0 : VerticalLayout {
+                spacing: 4px;
+
+                Label { text: FeedbackLogic.kind == 0 ? t("feedback_bug_text") : FeedbackLogic.kind == 1 ? t("feedback_wish_text") : t("feedback_other_text"); }
+
+                TextEdit {
+                    height: 96px;
+                    wrap: word-wrap;
+                    text <=> FeedbackLogic.text;
+                }
+            }
+
+            if FeedbackLogic.kind == 0 : HorizontalLayout {
+                spacing: 8px;
+
+                CheckBox {
+                    horizontal-stretch: 1;
+                    text: t("feedback_attach");
+                    checked <=> FeedbackLogic.attach;
+                }
+
+                Button {
+                    text: FeedbackLogic.preview != "" ? t("feedback_hide") : t("feedback_look");
+                    enabled: !FeedbackLogic.busy;
+                    clicked => {
+                        if FeedbackLogic.preview != "" {
+                            FeedbackLogic.preview = "";
+                        } else {
+                            FeedbackLogic.look();
+                        }
+                    }
+                }
+            }
+
+            if FeedbackLogic.kind == 0 && FeedbackLogic.preview != "" : TextEdit {
+                height: 170px;
+                read-only: true;
+                wrap: no-wrap;
+                font-size: 11px;
+                text: FeedbackLogic.preview;
+            }
+
+            if FeedbackLogic.kind >= 0 : ContactFields { with-note: false; }
+
+            if FeedbackLogic.kind >= 0 : Label {
+                text: t("feedback_privacy");
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    SubmitResult {
+        close => { FeedbackLogic.open = false; }
+    }
+
+    if !SubmitLogic.finished : HorizontalLayout {
+        spacing: 8px;
+
+        Button {
+            text: t("tools_cancel");
+            enabled: !FeedbackLogic.busy;
+            clicked => { FeedbackLogic.open = false; }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        Button {
+            text: FeedbackLogic.busy ? t("diag_working") : t("feedback_send");
+            primary: true;
+            enabled: !FeedbackLogic.busy && FeedbackLogic.kind >= 0 && FeedbackLogic.title.character-count >= 3 && FeedbackLogic.text.character-count >= 10;
+            clicked => { FeedbackLogic.send(); }
+        }
+    }
+}

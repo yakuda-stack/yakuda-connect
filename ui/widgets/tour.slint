@@ -1,0 +1,160 @@
+import { Button } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+
+export global TourLogic {
+    in-out property <bool> active: false;
+    in-out property <string> target;
+    in-out property <string> title;
+    in-out property <styled-text> text;
+    in-out property <int> number: 1;
+    in-out property <int> total: 1;
+    in-out property <bool> choose-language: false;
+    callback start();
+    callback next();
+    callback back();
+    callback stop();
+    callback language(int);
+}
+
+export component TourMark inherits Rectangle {
+    in property <string> id;
+
+    if TourLogic.active && root.id != "" && TourLogic.target == root.id : Rectangle {
+        property <bool> bright: true;
+
+        border-radius: 6px * Theme.roundness;
+        border-width: 3px;
+        border-color: self.bright ? #ebcb8b : #ebcb8b60;
+        animate border-color { duration: 500ms; }
+
+        Timer {
+            interval: 650ms;
+            running: true;
+            triggered => { parent.bright = !parent.bright; }
+        }
+    }
+}
+
+component FlagButton inherits Rectangle {
+    in property <image> flag;
+    in property <string> name;
+    callback clicked();
+
+    height: 34px;
+    border-radius: 6px * Theme.roundness;
+    border-width: 1px;
+    border-color: touch.has-hover ? Theme.accent : Theme.border-strong;
+    background: touch.has-hover ? Theme.hover-strong : Theme.hover;
+
+    HorizontalLayout {
+        padding: 8px;
+        spacing: 8px;
+
+        Image {
+            width: 24px;
+            source: root.flag;
+        }
+
+        Text {
+            text: root.name;
+            color: Theme.text-strong;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component TourCard inherits Rectangle {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    width: 460px;
+    height: box.preferred-height;
+    background: Theme.popup;
+    border-radius: 8px * Theme.roundness;
+    border-width: 2px;
+    border-color: #ebcb8b;
+
+    TouchArea { }
+
+    box := VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+
+        HorizontalLayout {
+            Text {
+                text: t("tour_step_of") + " " + TourLogic.number + " / " + TourLogic.total;
+                color: #ebcb8b;
+                font-size: 11px;
+                font-weight: 700;
+                horizontal-stretch: 1;
+            }
+        }
+
+        Text {
+            text: TourLogic.title;
+            color: Theme.text-strong;
+            font-size: 16px;
+            font-weight: 700;
+            wrap: word-wrap;
+        }
+
+        StyledText {
+            text: TourLogic.text;
+            default-color: Theme.text;
+        }
+
+        if TourLogic.choose-language : HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+
+            FlagButton {
+                flag: @image-url("../flags/en.png");
+                name: "English";
+                clicked => { TourLogic.language(0); }
+            }
+
+            FlagButton {
+                flag: @image-url("../flags/de.png");
+                name: "Deutsch";
+                clicked => { TourLogic.language(1); }
+            }
+
+            FlagButton {
+                flag: @image-url("../flags/fr.png");
+                name: "Français";
+                clicked => { TourLogic.language(2); }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            Button {
+                text: t("tour_skip");
+                clicked => { TourLogic.stop(); }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+
+            if TourLogic.number > 1 : Button {
+                text: t("tour_back");
+                clicked => { TourLogic.back(); }
+            }
+
+            Button {
+                text: TourLogic.number == TourLogic.total ? t("tour_finish") : t("tour_next");
+                primary: true;
+                clicked => { TourLogic.next(); }
+            }
+        }
+    }
+}

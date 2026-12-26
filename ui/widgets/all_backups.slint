@@ -1,0 +1,379 @@
+import { Button } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { GameBackupLogic } from "game_backup.slint";
+import { ScrollBox } from "optimize.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export struct BackupItem {
+    kind: string,
+    id: string,
+    title: string,
+    info: string,
+    locked: bool,
+}
+
+export struct BackupGroup {
+    appid: string,
+    name: string,
+    info: string,
+    question: string,
+    installed: bool,
+    has-game: bool,
+    has-mod: bool,
+    removable: bool,
+    open: bool,
+    items: [BackupItem],
+}
+
+export global AllBackupsLogic {
+    in-out property <bool> open: false;
+    in-out property <bool> loaded: false;
+    in-out property <bool> busy: false;
+    in-out property <[BackupGroup]> groups;
+    in-out property <string> total;
+    in-out property <string> drive;
+    in-out property <string> status;
+    in-out property <int> mood: 0;
+    in-out property <string> confirm;
+    callback show();
+    callback toggle(int);
+    callback remove(string, string, string);
+    callback open-folder(string, string, string);
+}
+
+component Hint inherits Text {
+    color: Theme.secondary;
+    font-size: 12px;
+}
+
+component Tag inherits VerticalLayout {
+    in property <string> text;
+    in property <color> color;
+    in property <color> back;
+
+    alignment: center;
+
+    Rectangle {
+        width: label.preferred-width + 14px;
+        height: 18px;
+        border-radius: 9px;
+        background: root.back;
+
+        label := Text {
+            text: root.text;
+            color: root.color;
+            font-size: 11px;
+        }
+    }
+}
+
+component SmallButton inherits VerticalLayout {
+    in property <string> text;
+    in property <bool> danger;
+    in property <bool> enabled: true;
+    in property <image> icon;
+    callback clicked();
+
+    alignment: center;
+
+    Rectangle {
+        width: root.icon.width > 0 ? 34px : label.preferred-width + 22px;
+        height: 28px;
+        border-radius: 5px * Theme.roundness;
+        border-width: 1px;
+        border-color: root.danger ? Theme.danger : touch.has-hover ? Theme.accent : Theme.border-strong;
+        background: touch.has-hover ? Theme.inner-hover : Theme.inner;
+        opacity: root.enabled ? 1 : 0.45;
+
+        label := Text {
+            text: root.text;
+            color: root.danger ? Theme.danger-soft : Theme.text;
+            font-size: 13px;
+        }
+
+        if root.icon.width > 0 : Image {
+            width: 16px;
+            height: 16px;
+            source: root.icon;
+            colorize: Theme.text;
+        }
+
+        touch := TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: pointer;
+            clicked => { root.clicked(); }
+        }
+    }
+}
+
+component Question inherits HorizontalLayout {
+    in property <string> text;
+    callback yes();
+
+    spacing: 8px;
+
+    Text {
+        text: root.text;
+        color: #ebcb8b;
+        font-size: 13px;
+        vertical-alignment: center;
+    }
+
+    SmallButton {
+        text: Lang.tr("yes_btn", Lang.revision);
+        danger: true;
+        clicked => {
+            AllBackupsLogic.confirm = "";
+            root.yes();
+        }
+    }
+
+    SmallButton {
+        text: Lang.tr("no_btn", Lang.revision);
+        clicked => { AllBackupsLogic.confirm = ""; }
+    }
+}
+
+component ItemRow inherits Rectangle {
+    in property <string> appid;
+    in property <BackupItem> item;
+    property <string> key: root.appid + "/" + item.kind + "/" + item.id;
+    property <bool> asking: AllBackupsLogic.confirm == root.key;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    height: 46px;
+
+    HorizontalLayout {
+        padding-left: 34px;
+        padding-right: 12px;
+        spacing: 8px;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px;
+
+            Text {
+                text: item.title;
+                color: Theme.text-bright;
+                font-size: 13px;
+                overflow: elide;
+            }
+
+            Hint {
+                text: item.info;
+                overflow: elide;
+            }
+        }
+
+        if item.locked : SmallButton {
+            text: "🔒 " + t("all_backups_locked");
+            enabled: false;
+        }
+
+        if root.asking : Question {
+            text: t("games_backup_remove_ask");
+            yes => { AllBackupsLogic.remove(root.appid, item.kind, item.id); }
+        }
+
+        if !root.asking : SmallButton {
+            icon: @image-url("../../assets/icons/folder.svg");
+            clicked => { AllBackupsLogic.open-folder(root.appid, item.kind, item.id); }
+        }
+
+        if !root.asking && !item.locked : SmallButton {
+            text: t("all_backups_remove");
+            danger: true;
+            enabled: !AllBackupsLogic.busy;
+            clicked => { AllBackupsLogic.confirm = root.key; }
+        }
+    }
+}
+
+component GroupHead inherits Rectangle {
+    in property <BackupGroup> group;
+    property <bool> asking: AllBackupsLogic.confirm == group.appid;
+    callback toggle();
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    height: 54px;
+    background: touch.has-hover ? Theme.row : transparent;
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggle(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+
+        Text {
+            width: 12px;
+            text: group.open ? "▾" : "▸";
+            color: Theme.accent;
+            vertical-alignment: center;
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                Text {
+                    text: group.name;
+                    color: Theme.text-strong;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                if group.has-game : Tag {
+                    text: t("all_backups_game");
+                    color: Theme.accent;
+                    back: Theme.accent-tint;
+                }
+
+                if group.has-mod : Tag {
+                    text: t("all_backups_mod");
+                    color: #d0a8d8;
+                    back: #3d3548;
+                }
+            }
+
+            Hint {
+                text: group.info;
+                overflow: elide;
+            }
+        }
+
+        if root.asking : Question {
+            text: group.question;
+            yes => { AllBackupsLogic.remove(group.appid, "", ""); }
+        }
+
+        if !root.asking && group.removable : SmallButton {
+            text: t("all_backups_remove_all");
+            danger: true;
+            enabled: !AllBackupsLogic.busy;
+            clicked => { AllBackupsLogic.confirm = group.appid; }
+        }
+    }
+}
+
+export component BackupsButton inherits Rectangle {
+    width: label.preferred-width + 24px;
+    height: 30px;
+    border-radius: 5px * Theme.roundness;
+    border-width: 1px;
+    border-color: touch.has-hover ? Theme.accent : Theme.border-strong;
+    background: touch.has-hover ? Theme.inner-hover : Theme.inner;
+
+    label := Text {
+        text: "⚙ " + Lang.tr("games_backup_title", Lang.revision);
+        color: Theme.text;
+        font-size: 13px;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { AllBackupsLogic.show(); }
+    }
+}
+
+export component AllBackupsPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("all_backups_title");
+    box-width: min(640px, root.width - 32px);
+    closable: true;
+    close => { AllBackupsLogic.open = false; }
+
+    init => { AllBackupsLogic.confirm = ""; }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        Hint {
+            horizontal-stretch: 1;
+            text: !AllBackupsLogic.loaded ? t("all_backups_loading")
+                : AllBackupsLogic.groups.length == 0 ? t("all_backups_empty") : AllBackupsLogic.total;
+            vertical-alignment: center;
+        }
+
+        SmallButton {
+            text: "⚙ " + t("backup_auto_btn");
+            clicked => { GameBackupLogic.settings-open = true; }
+        }
+    }
+
+    if AllBackupsLogic.drive != "" : Text {
+        text: AllBackupsLogic.drive;
+        color: #ebcb8b;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    if AllBackupsLogic.groups.length > 0 : ScrollBox {
+        limit: root.height - 250px;
+
+        for group[index] in AllBackupsLogic.groups : VerticalLayout {
+            if index == 0 || AllBackupsLogic.groups[index - 1].installed != group.installed : HorizontalLayout {
+                padding-left: 12px;
+                padding-top: 10px;
+                padding-bottom: 4px;
+
+                Text {
+                    text: group.installed ? t("all_backups_here") : t("all_backups_gone");
+                    color: Theme.accent;
+                    font-size: 13px;
+                    font-weight: 700;
+                }
+            }
+
+            GroupHead {
+                group: group;
+                toggle => { AllBackupsLogic.toggle(index); }
+            }
+
+            if group.open : VerticalLayout {
+                padding-bottom: 6px;
+
+                for item in group.items : ItemRow {
+                    appid: group.appid;
+                    item: item;
+                }
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Theme.inner;
+            }
+        }
+    }
+
+    if AllBackupsLogic.status != "" : Text {
+        text: AllBackupsLogic.status;
+        color: AllBackupsLogic.mood == 1 ? #a3be8c : AllBackupsLogic.mood == 2 ? Theme.danger : Theme.accent;
+        wrap: word-wrap;
+    }
+
+    if AllBackupsLogic.groups.length > 0 : Hint {
+        text: t("all_backups_note");
+        wrap: word-wrap;
+    }
+}

@@ -1,0 +1,81 @@
+import { Button } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+import { StepRow } from "performance.slint";
+import { Popup } from "popup.slint";
+
+export global XrizerLogic {
+    in-out property <bool> open: false;
+    in-out property <bool> busy: false;
+    in-out property <bool> saved: false;
+    in-out property <string> name;
+    in-out property <string> text;
+    in-out property <string> keep-text;
+    in-out property <string> path;
+    in-out property <string> xrizer;
+    in-out property <string> error;
+    callback close();
+    callback keep();
+    callback switch();
+}
+
+component Line inherits Text {
+    color: Theme.text;
+    wrap: word-wrap;
+}
+
+export component XrizerPopup inherits Popup {
+    property <bool> nothing: XrizerLogic.name == "";
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("xrizer_ask_title");
+    box-width: min(560px, root.width - 40px);
+    closable: !XrizerLogic.busy;
+    close => { XrizerLogic.close(); }
+
+    Line { text: root.nothing ? t("xrizer_ask_text_none") : XrizerLogic.text; }
+
+    VerticalLayout {
+        spacing: 6px;
+
+        StepRow {
+            step: { name: t("xrizer_ask_now"), info: XrizerLogic.path, state: root.nothing ? t("streaming_openvr_default_none") : XrizerLogic.name, level: 1 };
+        }
+
+        StepRow {
+            step: { name: t("xrizer_ask_after"), info: XrizerLogic.xrizer, state: "xrizer", level: 2 };
+        }
+    }
+
+    Line {
+        text: t(XrizerLogic.saved ? "xrizer_ask_saved" : "xrizer_ask_backup") + " " + t("xrizer_ask_hint");
+        color: Theme.secondary;
+    }
+
+    if XrizerLogic.error != "" : Line {
+        text: XrizerLogic.error;
+        color: Theme.danger-soft;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        Button {
+            text: root.nothing ? t("xrizer_ask_leave") : XrizerLogic.keep-text;
+            enabled: !XrizerLogic.busy;
+            clicked => { XrizerLogic.keep(); }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        Button {
+            text: t("xrizer_ask_yes");
+            primary: true;
+            enabled: !XrizerLogic.busy;
+            clicked => { XrizerLogic.switch(); }
+        }
+    }
+}

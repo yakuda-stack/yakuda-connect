@@ -1,0 +1,154 @@
+import { Button } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { ScrollBox } from "optimize.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export struct GoneGame {
+    appid: string,
+    name: string,
+    info: string,
+    newest: string,
+}
+
+export global GoneGamesLogic {
+    in-out property <bool> open: false;
+    in-out property <bool> busy: false;
+    in-out property <bool> failed: false;
+    in-out property <[GoneGame]> games;
+    callback remove(string);
+    callback keep(string);
+    callback stop-asking(string);
+}
+
+component Hint inherits Text {
+    color: Theme.secondary;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+component GameLine inherits Rectangle {
+    in property <GoneGame> game;
+    in property <bool> first;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    height: 92px;
+
+    if !root.first : Rectangle {
+        y: 0px;
+        height: 1px;
+        background: Theme.inner;
+    }
+
+    VerticalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        alignment: center;
+        spacing: 8px;
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            Text {
+                text: game.name;
+                color: Theme.text-strong;
+                font-weight: 700;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            Hint {
+                horizontal-stretch: 1;
+                text: game.info;
+                vertical-alignment: center;
+                wrap: no-wrap;
+                overflow: elide;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+
+            Rectangle {
+                width: label.preferred-width + 28px;
+                height: 32px;
+                border-radius: 4px * Theme.roundness;
+                background: touch.has-hover ? Theme.danger-hover : Theme.danger;
+                opacity: GoneGamesLogic.busy ? 0.45 : 1;
+
+                label := Text {
+                    text: t("gone_remove");
+                    color: Theme.text-strong;
+                }
+
+                touch := TouchArea {
+                    enabled: !GoneGamesLogic.busy;
+                    mouse-cursor: pointer;
+                    clicked => { GoneGamesLogic.remove(game.appid); }
+                }
+            }
+
+            Button {
+                text: t("gone_keep");
+                enabled: !GoneGamesLogic.busy;
+                clicked => { GoneGamesLogic.keep(game.appid); }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+
+            Button {
+                text: t("gone_stop");
+                enabled: !GoneGamesLogic.busy;
+                clicked => { GoneGamesLogic.stop-asking(game.appid); }
+            }
+        }
+    }
+}
+
+export component GoneGamesPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("gone_title");
+    box-width: min(600px, root.width - 32px);
+    closable: true;
+    close => { GoneGamesLogic.open = false; }
+
+    Text {
+        text: t("gone_text");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    ScrollBox {
+        limit: max(100px, root.height - 260px);
+
+        for game[index] in GoneGamesLogic.games : GameLine {
+            game: game;
+            first: index == 0;
+        }
+    }
+
+    if GoneGamesLogic.failed : Text {
+        text: t("games_backup_remove_failed");
+        color: Theme.danger;
+        wrap: word-wrap;
+    }
+
+    Text {
+        text: t("gone_warning");
+        color: #ebcb8b;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    Hint {
+        text: t("gone_note");
+    }
+}

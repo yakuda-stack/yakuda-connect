@@ -1,0 +1,539 @@
+import { Lang } from "../lang.slint";
+import { Button, CheckBox, ScrollView } from "std-widgets.slint";
+import { AutoAudioCard, MicCard } from "../widgets/audio.slint";
+import { Card } from "../widgets/card.slint";
+import { CommunityCard, DiagnoseCard } from "../widgets/community.slint";
+import { BackgroundCard, ColorPopup, ColorsCard, DesignLogic, ThemeCard } from "../widgets/design.slint";
+import { InfoTip } from "../widgets/info_tip.slint";
+import { PerformanceCard, PerformancePopups, WifiCard } from "../widgets/performance.slint";
+import { ProfilesCard, ResetCard } from "../widgets/profiles.slint";
+import { Popup } from "../widgets/popup.slint";
+import { Radio } from "../widgets/radio.slint";
+import { OldHeadsetsCard } from "../widgets/old_headsets.slint";
+import { RuntimeCard } from "../widgets/vr_runtime.slint";
+import { OscQueryCard } from "../widgets/osc_query.slint";
+import { WayvrCard, WayvrPopups } from "../widgets/wayvr_design.slint";
+import { SetupCard } from "../widgets/first_run.slint";
+import { FolderTab, FolderTabBar } from "../widgets/folder_tab.slint";
+import { TerminalCard } from "../widgets/terminal.slint";
+import { CommandsCard } from "../widgets/terminal_commands.slint";
+import { Theme } from "../theme.slint";
+
+export struct LangItem {
+    code: string,
+    name: string,
+}
+
+export global SettingsLogic {
+    in-out property <[LangItem]> languages;
+    in-out property <int> section: 0;
+    in-out property <int> language-index: 0;
+    in-out property <bool> app-open: false;
+    in-out property <int> renderer-index: 0;
+    in-out property <bool> restart-needed: false;
+    callback language-changed(int);
+    callback renderer-changed(int);
+    callback app-open-changed(bool);
+    in-out property <bool> external-updates: false;
+    callback external-updates-changed(bool);
+    in-out property <bool> tool-updates: true;
+    callback tool-updates-changed(bool);
+    in-out property <bool> online-list: false;
+    callback online-list-changed(bool);
+    in-out property <bool> tray-available: true;
+    in-out property <bool> tray-minimize: false;
+    in-out property <bool> tray-close: false;
+    in-out property <bool> tray-start: false;
+    callback tray-option-changed(string, bool);
+    in-out property <string> backup-last;
+    in-out property <string> backup-previous;
+    in-out property <int> backup-choice: 0;
+    in-out property <bool> backup-busy: false;
+    in-out property <int> backup-ask: 0;
+    in-out property <string> backup-ask-text;
+    in-out property <bool> backup-result-open: false;
+    in-out property <bool> backup-result-ok: false;
+    in-out property <string> backup-result-title;
+    in-out property <string> backup-result-text;
+    callback backup-create();
+    callback backup-restore();
+    callback backup-github();
+    callback backup-confirm(bool);
+}
+
+component ChoiceButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    callback clicked;
+
+    background: active ? Theme.accent-wash : (touch.has-hover ? Theme.hover-strong : Theme.hover);
+    border-radius: 6px * Theme.roundness;
+    border-width: active ? 1px : 0px;
+    border-color: Theme.accent-strong;
+
+    HorizontalLayout {
+        padding: 8px;
+        Text { text: root.label; color: Theme.text-strong; vertical-alignment: center; }
+    }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+component SubTitle inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> tip;
+
+    alignment: start;
+    spacing: 6px;
+
+    Text {
+        text: root.text;
+        color: Theme.secondary;
+        font-size: 12px;
+        font-weight: 700;
+        vertical-alignment: center;
+    }
+
+    InfoTip {
+        text: root.tip;
+    }
+}
+
+component LangButton inherits Rectangle {
+    in property <string> code;
+    in property <string> name;
+    in property <bool> active;
+    callback clicked;
+
+    pure function flag(c: string) -> image {
+        c == "de" ? @image-url("../flags/de.png")
+        : c == "fr" ? @image-url("../flags/fr.png")
+        : @image-url("../flags/en.png")
+    }
+
+    background: active ? Theme.accent-wash : (touch.has-hover ? Theme.hover-strong : Theme.hover);
+    border-radius: 6px * Theme.roundness;
+    border-width: active ? 1px : 0px;
+    border-color: Theme.accent-strong;
+
+    HorizontalLayout {
+        padding: 8px;
+        spacing: 8px;
+        Image { source: flag(root.code); width: 24px; height: 18px; }
+        Text { text: root.name; color: Theme.text-strong; vertical-alignment: center; }
+    }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+export component SettingsTab {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    ScrollView {
+        content-width: self.visible-width;
+        content-height: content.preferred-height;
+
+        content := VerticalLayout {
+            width: parent.width;
+            padding: 20px;
+            spacing: 12px;
+            alignment: start;
+
+            Text {
+                text: Theme.heading(t("settings_title"));
+                color: Theme.title;
+                font-size: 20px;
+                font-weight: 700;
+            }
+
+            FolderTabBar {
+                FolderTab {
+                    text: t("settings_sub_general");
+                    active: SettingsLogic.section == 0;
+                    clicked => { SettingsLogic.section = 0; }
+                }
+
+                FolderTab {
+                    text: t("settings_sub_vr");
+                    active: SettingsLogic.section == 1;
+                    clicked => { SettingsLogic.section = 1; }
+                }
+
+                FolderTab {
+                    text: t("settings_sub_audio");
+                    active: SettingsLogic.section == 2;
+                    clicked => { SettingsLogic.section = 2; }
+                }
+
+                FolderTab {
+                    text: t("settings_sub_design");
+                    active: SettingsLogic.section == 3;
+                    clicked => { SettingsLogic.section = 3; }
+                }
+
+                FolderTab {
+                    text: t("settings_sub_advanced");
+                    active: SettingsLogic.section == 4;
+                    clicked => { SettingsLogic.section = 4; }
+                }
+            }
+
+            if SettingsLogic.section == 0 : VerticalLayout {
+                spacing: 12px;
+
+                CommunityCard { }
+
+                SetupCard { }
+
+                Card {
+                    title: t("settings_look_group");
+                    lockable: true;
+                    collapsible: true;
+                    remember: "look";
+
+                    HorizontalLayout {
+                        spacing: 10px;
+                        alignment: start;
+
+                        Text {
+                            width: 80px;
+                            text: t("lang_label");
+                            color: Theme.secondary;
+                            vertical-alignment: center;
+                        }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+
+                            for item[i] in SettingsLogic.languages : LangButton {
+                                code: item.code;
+                                name: item.name;
+                                active: i == SettingsLogic.language-index;
+                                clicked => {
+                                    SettingsLogic.language-index = i;
+                                    SettingsLogic.language-changed(i);
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 10px;
+                        alignment: start;
+
+                        Text {
+                            width: 80px;
+                            text: t("renderer_label");
+                            color: Theme.secondary;
+                            vertical-alignment: center;
+                        }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+
+                            ChoiceButton {
+                                label: t("renderer_software");
+                                active: SettingsLogic.renderer-index == 0;
+                                clicked => {
+                                    SettingsLogic.renderer-index = 0;
+                                    SettingsLogic.renderer-changed(0);
+                                }
+                            }
+
+                            ChoiceButton {
+                                label: t("renderer_gpu");
+                                active: SettingsLogic.renderer-index == 1;
+                                clicked => {
+                                    SettingsLogic.renderer-index = 1;
+                                    SettingsLogic.renderer-changed(1);
+                                }
+                            }
+                        }
+                    }
+
+                    if SettingsLogic.restart-needed : Text {
+                        text: t("renderer_restart");
+                        color: #ebcb8b;
+                    }
+                }
+
+                ProfilesCard { }
+
+                Card {
+                    title: t("settings_app_group");
+                    lockable: true;
+                    collapsible: true;
+                    open <=> SettingsLogic.app-open;
+                    changed open => { SettingsLogic.app-open-changed(self.open); }
+
+                    SubTitle {
+                        text: t("tray_group");
+                        tip: t("tray_hint");
+                    }
+
+                    if !SettingsLogic.tray-available : Text {
+                        text: t("tray_unavailable");
+                        color: #ebcb8b;
+                        wrap: word-wrap;
+                    }
+
+                    CheckBox {
+                        text: t("tray_minimize_label");
+                        enabled: SettingsLogic.tray-available;
+                        checked: SettingsLogic.tray-minimize;
+                        toggled => {
+                            SettingsLogic.tray-minimize = self.checked;
+                            SettingsLogic.tray-option-changed("tray_minimize", self.checked);
+                        }
+                    }
+
+                    CheckBox {
+                        text: t("tray_close_label");
+                        enabled: SettingsLogic.tray-available;
+                        checked: SettingsLogic.tray-close;
+                        toggled => {
+                            SettingsLogic.tray-close = self.checked;
+                            SettingsLogic.tray-option-changed("tray_close", self.checked);
+                        }
+                    }
+
+                    CheckBox {
+                        text: t("tray_start_label");
+                        enabled: SettingsLogic.tray-available;
+                        checked: SettingsLogic.tray-start;
+                        toggled => {
+                            SettingsLogic.tray-start = self.checked;
+                            SettingsLogic.tray-option-changed("tray_start_minimized", self.checked);
+                        }
+                    }
+
+                    SubTitle { //disbale boykissing updates [toolstab]
+                        text: t("settings_tools_group");
+                        tip: t("external_updates_hint");
+                    }
+
+                    CheckBox {
+                        text: t("tool_updates_label");
+                        checked: SettingsLogic.tool-updates;
+                        toggled => {
+                            SettingsLogic.tool-updates = self.checked;
+                            SettingsLogic.tool-updates-changed(self.checked);
+                        }
+                    }
+
+                    CheckBox {
+                        text: t("external_updates_label");
+                        enabled: SettingsLogic.tool-updates;
+                        checked: SettingsLogic.external-updates;
+                        toggled => {
+                            SettingsLogic.external-updates = self.checked;
+                            SettingsLogic.external-updates-changed(self.checked);
+                        }
+                    }
+
+                    CheckBox {
+                        text: t("online_list_label");
+                        checked: SettingsLogic.online-list;
+                        toggled => {
+                            SettingsLogic.online-list = self.checked;
+                            SettingsLogic.online-list-changed(self.checked);
+                        }
+                    }
+                }
+
+                DiagnoseCard { }
+
+                ResetCard { }
+            }
+
+            if SettingsLogic.section == 1 : VerticalLayout {
+                spacing: 12px;
+
+                PerformanceCard { }
+
+                WifiCard { }
+
+                OldHeadsetsCard { }
+
+                RuntimeCard { }
+
+                WayvrCard { }
+
+                OscQueryCard { }
+
+                Card {
+                    title: t("backup_title");
+                    lockable: true;
+
+                    HorizontalLayout {
+                        spacing: 6px;
+
+                        Text {
+                            text: t("backup_hint");
+                            color: Theme.secondary;
+                            wrap: word-wrap;
+                            horizontal-stretch: 1;
+                        }
+
+                        InfoTip {
+                            text: t("backup_tip");
+                        }
+                    }
+
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 8px;
+
+                        Button {
+                            text: "💾 " + t("backup_create_btn");
+                            enabled: !SettingsLogic.backup-busy;
+                            clicked => { SettingsLogic.backup-create(); }
+                        }
+
+                        Button {
+                            text: "↺ " + t("backup_restore_btn");
+                            enabled: !SettingsLogic.backup-busy;
+                            clicked => { SettingsLogic.backup-restore(); }
+                        }
+
+                        Button {
+                            text: "⬇ " + t("backup_sync_github_btn");
+                            enabled: !SettingsLogic.backup-busy;
+                            clicked => { SettingsLogic.backup-github(); }
+                        }
+                    }
+
+                    Text {
+                        text: SettingsLogic.backup-busy ? t("backup_running")
+                        : SettingsLogic.backup-last != "" ? "✔ " + t("backup_last") + " " + SettingsLogic.backup-last
+                        : t("backup_none");
+                        color: SettingsLogic.backup-busy ? Theme.accent : SettingsLogic.backup-last != "" ? #a3be8c : Theme.secondary;
+                        wrap: word-wrap;
+                    }
+
+                    if !SettingsLogic.backup-busy && SettingsLogic.backup-previous != "" : Text {
+                        text: "✔ " + t("backup_before") + " " + SettingsLogic.backup-previous;
+                        color: Theme.secondary;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            if SettingsLogic.section == 2 : VerticalLayout {
+                spacing: 12px;
+
+                MicCard { }
+
+                AutoAudioCard { }
+            }
+
+            if SettingsLogic.section == 3 : VerticalLayout {
+                spacing: 12px;
+
+                ThemeCard { }
+
+                BackgroundCard { }
+
+                ColorsCard { }
+            }
+
+            if SettingsLogic.section == 4 : VerticalLayout {
+                spacing: 12px;
+
+                TerminalCard { }
+
+                CommandsCard { }
+            }
+        }
+    }
+
+    if SettingsLogic.backup-ask != 0 : Popup {
+        title: SettingsLogic.backup-ask == 1 ? t("bak_restore_title") : t("bak_gh_title");
+        box-width: 480px;
+        accent: #ebcb8b;
+        closable: true;
+        close => { SettingsLogic.backup-confirm(false); }
+
+        Text {
+            text: SettingsLogic.backup-ask-text;
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        if SettingsLogic.backup-ask == 1 && SettingsLogic.backup-previous != "" : VerticalLayout {
+            spacing: 8px;
+
+            HorizontalLayout {
+                alignment: start;
+
+                Radio {
+                    text: t("backup_choice_last") + " " + SettingsLogic.backup-last;
+                    checked: SettingsLogic.backup-choice == 0;
+                    clicked => { SettingsLogic.backup-choice = 0; }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: start;
+
+                Radio {
+                    text: t("backup_choice_previous") + " " + SettingsLogic.backup-previous;
+                    checked: SettingsLogic.backup-choice == 1;
+                    clicked => { SettingsLogic.backup-choice = 1; }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            Button {
+                text: t("no_btn");
+                clicked => { SettingsLogic.backup-confirm(false); }
+            }
+
+            Button {
+                text: t("yes_btn");
+                primary: true;
+                clicked => { SettingsLogic.backup-confirm(true); }
+            }
+        }
+    }
+
+    if SettingsLogic.backup-result-open : Popup {
+        title: SettingsLogic.backup-result-title;
+        box-width: 480px;
+        accent: SettingsLogic.backup-result-ok ? #a3be8c : Theme.danger;
+        closable: true;
+        close => { SettingsLogic.backup-result-open = false; }
+
+        Text {
+            text: SettingsLogic.backup-result-text;
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+
+            Button {
+                text: t("backup_ok_btn");
+                clicked => { SettingsLogic.backup-result-open = false; }
+            }
+        }
+    }
+
+    PerformancePopups { }
+
+    WayvrPopups { }
+
+    if DesignLogic.edit-key != "" : ColorPopup { }
+}

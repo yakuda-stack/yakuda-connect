@@ -1,0 +1,277 @@
+import { Button, ScrollView } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { LockLogic } from "lock.slint";
+import { Theme } from "../theme.slint";
+
+export global ControlsToolsLogic {
+    in-out property <bool> hotas-installed: false;
+    in-out property <bool> hotas-running: false;
+    in-out property <bool> no-uinput: false;
+    in-out property <bool> steam-flatpak: false;
+    in-out property <bool> fixing-uinput: false;
+    in-out property <bool> binder-running: false;
+    in-out property <bool> has-log: false;
+    in-out property <string> log;
+    in-out property <string> foreign;
+    callback show();
+    callback tick();
+    callback hotas-clicked();
+    callback hotas-page();
+    callback fix-uinput();
+    callback rebuild();
+    callback log-open();
+    callback log-folder();
+    callback clean();
+}
+
+component Card inherits Rectangle {
+    in property <bool> warn: false;
+
+    background: Theme.card;
+    border-radius: 6px * Theme.roundness;
+    border-width: 1px;
+    border-color: root.warn ? #ebcb8b : Theme.border-soft;
+
+    Rectangle {
+        x: 0px;
+        width: 3px;
+        background: root.warn ? #ebcb8b : Theme.accent;
+    }
+
+    VerticalLayout {
+        padding: 12px;
+        padding-left: 15px;
+        spacing: 8px;
+        @children
+    }
+}
+
+component Title inherits Text {
+    color: Theme.text-bright;
+    font-size: 14px;
+    font-weight: 700;
+    vertical-alignment: center;
+}
+
+component Hint inherits Text {
+    color: Theme.secondary;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+component State inherits HorizontalLayout {
+    in property <bool> on;
+    in property <string> text;
+
+    spacing: 7px;
+
+    VerticalLayout {
+        alignment: center;
+
+        Rectangle {
+            width: 9px;
+            height: 9px;
+            border-radius: 5px * Theme.roundness;
+            background: root.on ? #a3be8c : Theme.secondary;
+        }
+    }
+
+    Text {
+        text: root.text;
+        color: Theme.secondary;
+        font-size: 12px;
+        vertical-alignment: center;
+    }
+}
+
+export component ControlsTools {
+    in property <bool> busy;
+    in property <string> status;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    min-height: 100px;
+
+    Timer {
+        interval: 2s;
+        running: true;
+        triggered => { ControlsToolsLogic.tick(); }
+    }
+
+    ScrollView {
+        content-width: self.visible-width;
+        content-height: max(self.visible-height, page.preferred-height);
+
+        page := VerticalLayout {
+            width: parent.visible-width;
+            alignment: start;
+            padding-right: 12px;
+            spacing: 12px;
+
+            if ControlsToolsLogic.foreign != "" : Card {
+                warn: true;
+
+                Title {
+                    text: t("ctools_foreign");
+                    color: #ebcb8b;
+                }
+
+                Text {
+                    text: t("ctools_foreign_text");
+                    color: Theme.text-dim;
+                    wrap: word-wrap;
+                }
+
+                Hint {
+                    text: ControlsToolsLogic.foreign;
+                    wrap: char-wrap;
+                }
+
+                HorizontalLayout {
+                    spacing: 10px;
+
+                    Button {
+                        text: t("ctools_clean");
+                        primary: true;
+                        enabled: !LockLogic.on;
+                        clicked => { ControlsToolsLogic.clean(); }
+                    }
+
+                    Hint {
+                        text: t("ctools_clean_hint");
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            Card {
+                HorizontalLayout {
+                    spacing: 8px;
+
+                    Title { text: "XR HOTAS"; }
+
+                    if ControlsToolsLogic.hotas-installed : State {
+                        on: ControlsToolsLogic.hotas-running;
+                        text: ControlsToolsLogic.hotas-running ? t("ctools_running") : t("ctools_stopped");
+                    }
+
+                    if !ControlsToolsLogic.hotas-installed : Hint {
+                        text: t("ctools_missing");
+                        vertical-alignment: center;
+                    }
+
+                    Rectangle { horizontal-stretch: 1; }
+
+                    Button {
+                        text: !ControlsToolsLogic.hotas-installed ? t("ctools_install") : ControlsToolsLogic.hotas-running ? t("ctools_stop") : t("ctools_start");
+                        primary: !ControlsToolsLogic.hotas-running;
+                        enabled: !root.busy && (ControlsToolsLogic.hotas-installed || !LockLogic.on);
+                        clicked => { ControlsToolsLogic.hotas-clicked(); }
+                    }
+
+                    if ControlsToolsLogic.hotas-installed : Button {
+                        text: t("ctools_page");
+                        clicked => { ControlsToolsLogic.hotas-page(); }
+                    }
+                }
+
+                Text {
+                    text: t("ctools_hotas_text");
+                    color: Theme.text-dim;
+                    wrap: word-wrap;
+                }
+
+                if ControlsToolsLogic.hotas-installed : Hint { text: t("ctools_hotas_hint"); }
+
+                if ControlsToolsLogic.hotas-installed && ControlsToolsLogic.no-uinput && !ControlsToolsLogic.steam-flatpak : Hint {
+                    text: t("ctools_no_uinput");
+                    color: #ebcb8b;
+                }
+
+                if ControlsToolsLogic.hotas-installed && ControlsToolsLogic.no-uinput && ControlsToolsLogic.steam-flatpak : HorizontalLayout {
+                    spacing: 8px;
+
+                    Hint {
+                        text: t("ctools_uinput_flatpak");
+                        color: #ebcb8b;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+
+                    Button {
+                        text: t("ctools_uinput_fix");
+                        enabled: !ControlsToolsLogic.fixing-uinput && !LockLogic.on;
+                        clicked => { ControlsToolsLogic.fix-uinput(); }
+                    }
+                }
+            }
+
+            Card {
+                HorizontalLayout {
+                    spacing: 8px;
+
+                    Title { text: "xrBinder"; }
+
+                    State {
+                        on: ControlsToolsLogic.binder-running;
+                        text: ControlsToolsLogic.binder-running ? t("ctools_running") : t("ctools_stopped");
+                    }
+
+                    Rectangle { horizontal-stretch: 1; }
+
+                    Button {
+                        text: t("ctools_rebuild");
+                        enabled: !root.busy && !LockLogic.on;
+                        clicked => { ControlsToolsLogic.rebuild(); }
+                    }
+                }
+
+                Text {
+                    text: t("ctools_binder_text");
+                    color: Theme.text-dim;
+                    wrap: word-wrap;
+                }
+
+                Rectangle {
+                    height: 1px;
+                    background: Theme.inner-hover;
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+
+                    Title { text: t("ctools_log"); }
+
+                    Hint {
+                        text: ControlsToolsLogic.log;
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                    }
+
+                    Button {
+                        text: t("ctools_log_open");
+                        enabled: ControlsToolsLogic.has-log;
+                        clicked => { ControlsToolsLogic.log-open(); }
+                    }
+
+                    Button {
+                        text: t("ctools_log_folder");
+                        enabled: ControlsToolsLogic.has-log;
+                        clicked => { ControlsToolsLogic.log-folder(); }
+                    }
+                }
+
+                Hint { text: t("ctools_log_text"); }
+            }
+
+            if root.status != "" : Text {
+                text: root.status;
+                color: #ebcb8b;
+                wrap: word-wrap;
+            }
+        }
+    }
+}

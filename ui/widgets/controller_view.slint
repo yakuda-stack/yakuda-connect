@@ -1,0 +1,551 @@
+import { ScrollView } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+
+export struct ControlLine {
+    head: bool,
+    left: string,
+    right: string,
+    moved: bool,
+}
+
+export struct ControlCard {
+    name: string,
+    kind: string,
+    y: length,
+    height: length,
+    point-x: float,
+    point-y: float,
+    bound: bool,
+    compact: bool,
+    outer: bool,
+    lane: length,
+    lines: [ControlLine],
+}
+
+component KeyCard inherits Rectangle {
+    in property <ControlCard> card;
+    in property <string> unbound;
+    out property <bool> hovered: touch.has-hover;
+    callback clicked();
+    callback toggled();
+    in property <bool> free;
+    callback dragging(length, length);
+    callback dropped();
+    property <bool> dragged: false;
+
+    background: root.hovered ? Theme.hover : Theme.card;
+    border-radius: 6px * Theme.roundness;
+    border-width: 1px;
+    border-color: root.hovered ? Theme.accent : Theme.border;
+    animate background, border-color { duration: 120ms; }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            if !root.dragged {
+                root.clicked();
+            }
+        }
+        moved => {
+            if abs(self.mouse-y - self.pressed-y) > 6px || (root.free && abs(self.mouse-x - self.pressed-x) > 6px) {
+                root.dragged = true;
+            }
+            if root.dragged {
+                root.dragging(root.free ? self.mouse-x - self.pressed-x : 0px, self.mouse-y - self.pressed-y);
+            }
+        }
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down {
+                root.dragged = false;
+            } else if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
+                root.toggled();
+            } else if event.kind != PointerEventKind.move && root.dragged {
+                root.dropped();
+            }
+        }
+    }
+
+    HorizontalLayout {
+        x: 9px;
+        y: 7px;
+        width: parent.width - 18px;
+        height: 18px;
+        spacing: 6px;
+
+        Text {
+            text: card.name;
+            color: Theme.text-bright;
+            font-size: 13px;
+            font-weight: 700;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        Text {
+            text: card.kind;
+            color: Theme.faint;
+            font-size: 11px;
+            vertical-alignment: center;
+        }
+    }
+
+    if !card.bound && !card.compact : Text {
+        x: 9px;
+        y: 25px;
+        height: 17px;
+        text: root.unbound;
+        color: Theme.border-strong;
+        font-size: 12px;
+        vertical-alignment: center;
+    }
+
+    for line[index] in card.compact ? [] : card.lines : Rectangle {
+        x: 9px;
+        y: 25px + index * 17px;
+        width: parent.width - 18px;
+        height: 17px;
+
+        Text {
+            x: line.head ? 0px : 6px;
+            width: line.head ? parent.width : 66px;
+            height: parent.height;
+            text: line.left;
+            color: line.head ? Theme.accent : Theme.secondary;
+            font-size: 12px;
+            font-weight: line.head ? 700 : 400;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        if !line.head : Text {
+            x: line.left == "" ? 6px : 76px;
+            width: parent.width - self.x;
+            height: parent.height;
+            text: line.right;
+            color: line.moved ? #ebcb8b : Theme.bound;
+            font-size: 12px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+component ControllerSide inherits Rectangle {
+    in property <[ControlCard]> cards;
+    in property <image> picture;
+    in property <string> title;
+    in property <string> unbound;
+    in property <bool> right;
+    in property <length> column-height;
+    in property <length> full-height;
+    in property <bool> wide;
+    in property <bool> outer-used;
+    in property <string> drop-here;
+    in property <length> card-width;
+    in property <length> picture-space;
+    in property <bool> own;
+    in property <length> shift-x;
+    in property <length> shift-y;
+    callback key-clicked(int);
+    callback card-toggled(int);
+    callback card-dropped(int, length, bool);
+    pure callback drop-line(int, length) -> length;
+    callback shifting(length, length);
+    callback shifted();
+    callback point-moved(int, float, float);
+    callback picture-choose();
+    callback picture-remove();
+    property <int> drag: -1;
+    property <length> drag-x: 0px;
+    property <length> drag-y: 0px;
+    property <length> own-x: root.drag >= 0 && root.cards[root.drag].outer ? root.outer-x : root.card-x;
+    property <bool> over-outer: root.wide && root.drag >= 0 && abs(root.own-x + root.drag-x - root.outer-x) < abs(root.own-x + root.drag-x - root.card-x);
+    property <bool> dropped-outer: false;
+    property <int> point: -1;
+    property <length> point-dx: 0px;
+    property <length> point-dy: 0px;
+    property <length> gap: 28px;
+    property <length> head: 26px;
+    property <float> scale: min(330 / root.picture.height, (root.picture-space / 1px) / root.picture.width);
+    property <length> picture-width: root.picture.width * root.scale * 1px;
+    property <length> picture-height: root.picture.height * root.scale * 1px;
+    property <length> outer-gap: 26px;
+    property <length> outer-space: root.outer-used ? root.card-width + root.outer-gap : 0px;
+    property <length> card-x: root.right ? root.picture-width + root.gap : root.outer-space;
+    property <length> outer-x: root.card-x + (root.right ? 1 : -1) * (root.card-width + root.outer-gap);
+    property <length> picture-x: (root.right ? 0px : root.card-x + root.card-width + root.gap) + root.shift-x;
+    property <length> picture-y: root.head + clamp((root.column-height - root.picture-height) / 2 + root.shift-y, 0px, max(0px, root.column-height - root.picture-height));
+    property <int> hovered: -1;
+
+    width: root.outer-space + root.card-width + root.gap + root.picture-width;
+    height: root.head + max(root.column-height, root.full-height, root.picture-height) + 8px;
+
+    title := Text {
+        x: root.right ? 4px : parent.width - self.width - 4px;
+        y: 0px;
+        text: root.title;
+        color: Theme.text-bright;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    edit := Rectangle {
+        x: root.right ? title.x + title.width + 8px : title.x - self.width - 8px;
+        y: 0px;
+        width: 22px;
+        height: 20px;
+        border-radius: 4px * Theme.roundness;
+        background: edit-touch.has-hover ? Theme.inner : transparent;
+
+        Text {
+            text: "✎";
+            color: edit-touch.has-hover ? Theme.accent : Theme.faint;
+            font-size: 13px;
+        }
+
+        edit-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { pictures.show(); }
+        }
+    }
+
+    pictures := PopupWindow {
+        x: root.right ? edit.x : edit.x + edit.width - self.width;
+        y: 24px;
+        width: 260px;
+
+        Rectangle {
+            background: Theme.hover;
+            border-radius: 6px * Theme.roundness;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+        }
+
+        VerticalLayout {
+            padding: 6px;
+
+            for text[index] in root.own ? ["controls_picture_choose", "controls_picture_remove"] : ["controls_picture_choose"] : Rectangle {
+                height: 34px;
+                border-radius: 4px * Theme.roundness;
+                background: item.has-hover ? Theme.selected : transparent;
+
+                Text {
+                    x: 10px;
+                    text: Lang.tr(text, Lang.revision);
+                    color: Theme.text-bright;
+                }
+
+                item := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        if index == 0 {
+                            root.picture-choose();
+                        } else {
+                            root.picture-remove();
+                        }
+                    }
+                }
+            }
+
+            if root.own : HorizontalLayout {
+                padding: 4px;
+                padding-left: 10px;
+
+                Text {
+                    text: Lang.tr("controls_picture_hint", Lang.revision);
+                    color: Theme.secondary;
+                    font-size: 11px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+
+    Image {
+        x: root.picture-x;
+        y: root.picture-y;
+        width: root.picture-width;
+        height: root.picture-height;
+        source: root.picture;
+        image-fit: contain;
+        image-rendering: smooth;
+
+        TouchArea {
+            mouse-cursor: self.pressed ? grabbing : grab;
+            moved => { root.shifting(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y); }
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                    root.shifted();
+                }
+            }
+        }
+    }
+
+    for card[index] in root.cards : Path {
+        property <bool> dragged: root.drag == index;
+        property <float> near-x: (root.right ? root.card-x : root.card-x + root.card-width) / 1px;
+        property <float> start-x: ((root.right ? 0px : root.card-width) + (card.outer ? root.outer-x : root.card-x) + (self.dragged ? root.drag-x : 0px)) / 1px;
+        property <float> far-x: card.outer && !self.dragged ? (root.right ? root.card-x + root.card-width : root.card-x) / 1px : self.start-x;
+        property <float> lane: card.outer && !self.dragged ? (root.head + card.lane) / 1px : self.start-y;
+        property <float> start-y: (root.head + card.y + 16px + (root.drag == index ? root.drag-y : 0px)) / 1px;
+        property <float> bend-x: self.near-x + (root.right ? -18 : 18);
+        property <float> end-x: (root.picture-x + card.point-x * root.picture-width + (root.point == index ? root.point-dx : 0px)) / 1px;
+        property <float> end-y: (root.picture-y + card.point-y * root.picture-height + (root.point == index ? root.point-dy : 0px)) / 1px;
+
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        viewbox-width: root.width / 1px;
+        viewbox-height: root.height / 1px;
+        stroke: root.hovered == index ? Theme.accent : card.bound ? Theme.accent-strong : Theme.border;
+        stroke-width: root.hovered == index ? 2px : 1.3px;
+
+        MoveTo { x: start-x; y: start-y; }
+        CubicTo {
+            control-1-x: (start-x + far-x) / 2;
+            control-1-y: start-y;
+            control-2-x: (start-x + far-x) / 2;
+            control-2-y: lane;
+            x: far-x;
+            y: lane;
+        }
+        LineTo { x: bend-x; y: lane; }
+        CubicTo {
+            control-1-x: (bend-x + end-x) / 2;
+            control-1-y: lane;
+            control-2-x: (bend-x + end-x) / 2;
+            control-2-y: end-y;
+            x: end-x;
+            y: end-y;
+        }
+    }
+
+    for card[index] in root.cards : Rectangle {
+        property <length> size: root.hovered == index ? 11px : 9px;
+
+        x: root.picture-x + card.point-x * root.picture-width - self.size / 2 + (root.point == index ? root.point-dx : 0px);
+        y: root.picture-y + card.point-y * root.picture-height - self.size / 2 + (root.point == index ? root.point-dy : 0px);
+        width: self.size;
+        height: self.size;
+        border-radius: self.size / 2;
+        border-width: 1px;
+        border-color: Theme.window;
+        background: card.bound || root.hovered == index ? Theme.accent : Theme.border-strong;
+
+        if root.own : TouchArea {
+            x: -5px;
+            y: -5px;
+            width: parent.width + 10px;
+            height: parent.height + 10px;
+            mouse-cursor: move;
+            moved => {
+                root.point = index;
+                root.point-dx += self.mouse-x - self.pressed-x;
+                root.point-dy += self.mouse-y - self.pressed-y;
+            }
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.up && root.point == index {
+                    root.point = -1;
+                    root.point-moved(index, card.point-x + root.point-dx / root.picture-width, card.point-y + root.point-dy / root.picture-height);
+                    root.point-dx = 0px;
+                    root.point-dy = 0px;
+                }
+            }
+        }
+    }
+
+    if root.wide && root.drag >= 0 : Rectangle {
+        x: root.outer-x - 6px;
+        y: root.head - 6px;
+        width: root.card-width + 12px;
+        height: root.height - self.y;
+        border-radius: 8px * Theme.roundness;
+        border-width: root.over-outer ? 2px : 1px;
+        border-color: Theme.accent;
+        background: root.over-outer ? Theme.accent.with-alpha(0.13) : Theme.accent.with-alpha(0.05);
+
+        Text {
+            y: min(parent.height - 36px, 420px);
+            text: root.drop-here;
+            color: Theme.accent;
+        }
+    }
+
+    for card[index] in root.cards : KeyCard {
+        x: card.outer ? root.outer-x : root.card-x;
+        y: root.head + card.y;
+        width: root.card-width;
+        height: card.height;
+        card: card;
+        unbound: root.unbound;
+        opacity: root.drag == index ? 0.35 : 1;
+        clicked => { root.key-clicked(index); }
+        toggled => { root.card-toggled(index); }
+        free: root.wide;
+        dragging(x, y) => {
+            root.drag = index;
+            root.drag-x = clamp(x, min(root.outer-x, root.card-x) - root.own-x - 12px, max(root.outer-x, root.card-x) - root.own-x + 12px);
+            root.drag-y = y;
+        }
+        dropped => {
+            root.dropped-outer = root.over-outer;
+            root.drag = -1;
+            root.card-dropped(index, card.y + root.drag-y, root.dropped-outer);
+        }
+        changed hovered => {
+            if self.hovered {
+                root.hovered = index;
+            } else if root.hovered == index {
+                root.hovered = -1;
+            }
+        }
+    }
+
+    if root.drag >= 0 && !root.over-outer : Rectangle {
+        x: root.card-x;
+        y: root.head + root.drop-line(root.drag, root.cards[root.drag].y + root.drag-y) - 1px;
+        width: root.card-width;
+        height: 2px;
+        background: Theme.accent;
+    }
+
+    if root.drag >= 0 : KeyCard {
+        x: root.own-x + root.drag-x;
+        y: root.head + root.cards[root.drag].y + root.drag-y;
+        width: root.card-width;
+        height: root.cards[root.drag].height;
+        card: root.cards[root.drag];
+        unbound: root.unbound;
+    }
+}
+
+export component ControllerView inherits Rectangle {
+    in property <[ControlCard]> left;
+    in property <[ControlCard]> right;
+    in property <length> left-height;
+    in property <length> right-height;
+    in property <length> left-full;
+    in property <length> right-full;
+    in property <bool> wide;
+    in property <bool> outer-used;
+    in property <string> drop-here;
+    in property <image> left-picture;
+    in property <image> right-picture;
+    in property <string> left-title;
+    in property <string> right-title;
+    in property <string> unbound;
+    in property <bool> handed: true;
+    in property <bool> left-own;
+    in property <bool> right-own;
+    in property <length> shift-x;
+    in property <length> shift-y;
+    callback key-clicked(bool, int);
+    callback card-toggled(bool, int);
+    callback card-dropped(bool, int, length, bool);
+    pure callback drop-line(bool, int, length) -> length;
+    callback shifted(length, length);
+    callback point-moved(bool, int, float, float);
+    callback picture-choose(bool);
+    callback picture-remove(bool);
+    property <length> live-x: 0px;
+    property <length> live-y: 0px;
+
+    function shift-done() {
+        if root.live-x != 0px || root.live-y != 0px {
+            root.shifted(root.shift-x + root.live-x, root.shift-y + root.live-y);
+            root.live-x = 0px;
+            root.live-y = 0px;
+        }
+    }
+
+    scroll := ScrollView {
+        width: parent.width;
+        height: parent.height;
+
+        property <length> area: self.visible-width - 12px;
+        property <length> half: (self.area - 14px) / 2;
+        property <bool> stacked: self.half < 340px;
+        property <length> space: !root.handed || self.stacked ? self.area : self.half;
+        property <length> card-width: root.outer-used ? min(250px, max(190px, (self.space - 54px - (root.handed ? 176px : 380px)) / 2)) : min(250px, max(190px, self.space - 28px - (root.handed ? 176px : 380px)));
+        property <length> picture-space: max(110px, min(380px, self.space - 28px - self.card-width - (root.outer-used ? self.card-width + 26px : 0px)));
+        property <length> column: root.handed && !self.stacked ? max(root.left-height, root.right-height) : root.left-height;
+
+        content-width: self.visible-width;
+        content-height: root.handed && self.stacked ? first.height + second.height + 12px : max(first.height, second.height);
+
+        first := ControllerSide {
+            x: !root.handed || scroll.stacked ? (scroll.area - self.width) / 2 : scroll.area / 2 - 6px - self.width;
+            y: 0px;
+            cards: root.left;
+            picture: root.left-picture;
+            title: root.left-title;
+            unbound: root.unbound;
+            column-height: scroll.column;
+            full-height: root.left-full;
+            wide: root.wide;
+            outer-used: root.outer-used;
+            drop-here: root.drop-here;
+            card-width: scroll.card-width;
+            picture-space: scroll.picture-space;
+            own: root.left-own;
+            shift-x: (root.shift-x + root.live-x);
+            shift-y: root.shift-y + root.live-y;
+            key-clicked(index) => { root.key-clicked(false, index); }
+            card-toggled(index) => { root.card-toggled(false, index); }
+            card-dropped(index, y, outer) => { root.card-dropped(false, index, y, outer); }
+            drop-line(index, y) => { root.drop-line(false, index, y) }
+            shifting(x, y) => {
+                root.live-x += x;
+                root.live-y += y;
+            }
+            shifted => { root.shift-done(); }
+            point-moved(index, x, y) => { root.point-moved(false, index, x, y); }
+            picture-choose => { root.picture-choose(false); }
+            picture-remove => { root.picture-remove(false); }
+        }
+
+        if root.handed && !scroll.stacked : Rectangle {
+            x: scroll.area / 2;
+            y: 0px;
+            width: 1px;
+            height: first.height - 8px;
+            background: Theme.inner-hover;
+        }
+
+        second := ControllerSide {
+            visible: root.handed;
+            x: scroll.stacked ? (scroll.area - self.width) / 2 : scroll.area / 2 + 7px;
+            y: scroll.stacked ? first.height + 12px : 0px;
+            right: true;
+            cards: root.right;
+            picture: root.right-picture;
+            title: root.right-title;
+            unbound: root.unbound;
+            column-height: !root.handed ? 0px : scroll.stacked ? root.right-height : scroll.column;
+            full-height: root.handed ? root.right-full : 0px;
+            wide: root.wide;
+            outer-used: root.outer-used;
+            drop-here: root.drop-here;
+            card-width: scroll.card-width;
+            picture-space: scroll.picture-space;
+            own: root.right-own;
+            shift-x: -(root.shift-x + root.live-x);
+            shift-y: root.shift-y + root.live-y;
+            key-clicked(index) => { root.key-clicked(true, index); }
+            card-toggled(index) => { root.card-toggled(true, index); }
+            card-dropped(index, y, outer) => { root.card-dropped(true, index, y, outer); }
+            drop-line(index, y) => { root.drop-line(true, index, y) }
+            shifting(x, y) => {
+                root.live-x += -x;
+                root.live-y += y;
+            }
+            shifted => { root.shift-done(); }
+            point-moved(index, x, y) => { root.point-moved(true, index, x, y); }
+            picture-choose => { root.picture-choose(true); }
+            picture-remove => { root.picture-remove(true); }
+        }
+    }
+}

@@ -1,0 +1,111 @@
+import { Theme } from "../theme.slint";
+
+export component Popup inherits Rectangle {
+    in property <string> title;
+    in property <color> accent: Theme.accent;
+    in property <length> box-width: 420px;
+    in property <bool> closable: false;
+    in property <string> action-text;
+    in property <string> extra-text;
+    callback close();
+    callback action-clicked();
+    callback extra-clicked();
+
+    x: 0;
+    y: 0;
+    width: 100%;
+    height: 100%;
+    background: #000000aa;
+
+    TouchArea { }
+
+    Rectangle {
+        width: root.box-width;
+        height: layout.preferred-height;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.popup;
+        border-radius: 8px * Theme.roundness;
+        border-width: 1px;
+        border-color: root.accent;
+
+        layout := VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+
+            HorizontalLayout {
+                spacing: 8px;
+
+                Text {
+                    text: root.title;
+                    color: root.accent;
+                    font-size: 16px;
+                    font-weight: 700;
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+
+                if root.extra-text != "" : Rectangle {
+                    width: extra.preferred-width + 28px;
+                    height: 28px;
+                    border-radius: 4px * Theme.roundness;
+                    border-width: 1px;
+                    border-color: extra-ta.has-hover ? #ffe2a8 : #ebcb8b;
+                    background: extra-ta.has-hover ? #4a4436 : #38352e;
+
+                    extra := Text {
+                        text: root.extra-text;
+                        color: #ebcb8b;
+                    }
+
+                    extra-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.extra-clicked(); }
+                    }
+                }
+
+                if root.action-text != "" : Rectangle {
+                    width: action.preferred-width + 28px;
+                    height: 28px;
+                    border-radius: 4px * Theme.roundness;
+                    background: action-ta.has-hover ? #b8d19f : #a3be8c;
+
+                    action := Text {
+                        text: root.action-text;
+                        color: Theme.on-accent;
+                        font-weight: 700;
+                    }
+
+                    action-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.action-clicked(); }
+                    }
+                }
+
+                if root.closable : Rectangle {
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 4px * Theme.roundness;
+                    background: close-ta.has-hover ? Theme.inner : transparent;
+
+                    Text {
+                        width: parent.width;
+                        height: parent.height;
+                        text: "✕";
+                        color: Theme.text;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    close-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.close(); }
+                    }
+                }
+            }
+
+            @children
+        }
+    }
+}

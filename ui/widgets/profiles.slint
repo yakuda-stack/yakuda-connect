@@ -1,0 +1,617 @@
+import { Button, CheckBox, LineEdit, ScrollView } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+import { Card } from "card.slint";
+import { LockLogic } from "lock.slint";
+import { Popup } from "popup.slint";
+
+export enum ProfileWindow { none, name, load, delete, reset }
+
+export struct ProfileRow {
+    name: string,
+    saved: string,
+    active: bool,
+    locked: bool,
+}
+
+export global ProfilesLogic {
+    in-out property <[ProfileRow]> rows;
+    in-out property <string> active;
+    in-out property <bool> open: false;
+    in-out property <bool> autosave: true;
+    in-out property <bool> with-rules: false;
+    in-out property <string> status;
+    in-out property <bool> status-bad: false;
+    in-out property <ProfileWindow> window: ProfileWindow.none;
+    in-out property <string> title;
+    in-out property <string> text;
+    in-out property <string> name;
+    in-out property <string> name-hint;
+    in-out property <string> name-button;
+    in-out property <bool> name-ok: false;
+    in-out property <string> warning;
+    in-out property <bool> save-first: true;
+    in-out property <string> error;
+    callback open-changed(bool);
+    callback save-active();
+    callback pick(string);
+    callback pick-none();
+    callback new-profile();
+    callback rename(string);
+    callback copy(string);
+    callback delete(string);
+    callback lock(string, bool);
+    callback export(string);
+    callback import();
+    callback open-folder();
+    callback autosave-changed(bool);
+    callback with-rules-changed(bool);
+    callback ask-reset();
+    callback name-edited(string);
+    callback confirm();
+    callback cancel();
+}
+
+component DangerButton inherits Rectangle {
+    in property <string> text;
+    callback clicked();
+
+    width: label.preferred-width + 26px;
+    height: 32px;
+    border-radius: 4px * Theme.roundness;
+    background: touch.has-hover ? Theme.danger-hover : Theme.danger;
+
+    label := Text {
+        text: root.text;
+        color: #ffffff;
+        font-weight: 600;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <bool> danger;
+    in property <bool> marked;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    width: 32px;
+    height: 32px;
+    border-radius: 4px * Theme.roundness;
+    border-width: 1px;
+    border-color: root.marked ? #ebcb8b : !touch.has-hover ? Theme.border : root.danger ? Theme.danger : Theme.accent;
+    background: root.marked ? #38352e : !touch.has-hover ? Theme.inner : root.danger ? Theme.danger-tint : Theme.inner-hover;
+    accessible-role: button;
+    opacity: root.enabled ? 1 : 0.4;
+
+    Image {
+        width: 16px;
+        height: 16px;
+        source: root.icon;
+        colorize: root.marked ? #ebcb8b : touch.has-hover && root.danger ? Theme.danger-soft : Theme.text;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Line inherits Rectangle {
+    in property <ProfileRow> entry;
+
+    height: 44px;
+    border-radius: 5px * Theme.roundness;
+    background: root.entry.active ? Theme.selected : Theme.row;
+
+    HorizontalLayout {
+        padding: 6px;
+        padding-left: 12px;
+        spacing: 6px;
+
+        Text {
+            text: root.entry.name;
+            color: Theme.text-bright;
+            vertical-alignment: center;
+            overflow: elide;
+            min-width: 60px;
+        }
+
+        if root.entry.active : VerticalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: mark.preferred-width + 18px;
+                height: 20px;
+                border-radius: 10px;
+                background: Theme.bound;
+
+                mark := Text {
+                    text: Lang.tr("profiles_active", Lang.revision);
+                    color: Theme.on-accent;
+                    font-size: 11px;
+                    font-weight: 700;
+                }
+            }
+        }
+
+        Text {
+            text: root.entry.saved;
+            color: Theme.secondary;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+
+        Button {
+            text: Lang.tr(root.entry.active ? "profiles_save" : "profiles_load", Lang.revision);
+            enabled: !(root.entry.active && root.entry.locked);
+            clicked => {
+                if root.entry.active {
+                    ProfilesLogic.save-active();
+                } else {
+                    ProfilesLogic.pick(root.entry.name);
+                }
+            }
+        }
+
+        IconButton {
+            icon: root.entry.locked ? @image-url("../../assets/icons/lock.svg") : @image-url("../../assets/icons/unlock.svg");
+            marked: root.entry.locked;
+            accessible-label: Lang.tr(root.entry.locked ? "lock_open_btn" : "lock_close_btn", Lang.revision);
+            clicked => { ProfilesLogic.lock(root.entry.name, !root.entry.locked); }
+        }
+
+        IconButton {
+            icon: @image-url("../../assets/icons/pencil.svg");
+            enabled: !root.entry.locked;
+            accessible-label: Lang.tr("profiles_rename", Lang.revision);
+            clicked => { ProfilesLogic.rename(root.entry.name); }
+        }
+
+        IconButton {
+            icon: @image-url("../../assets/icons/copy.svg");
+            accessible-label: Lang.tr("profiles_copy", Lang.revision);
+            clicked => { ProfilesLogic.copy(root.entry.name); }
+        }
+
+        IconButton {
+            icon: @image-url("../../assets/icons/export.svg");
+            accessible-label: Lang.tr("profiles_export", Lang.revision);
+            clicked => { ProfilesLogic.export(root.entry.name); }
+        }
+
+        IconButton {
+            icon: @image-url("../../assets/icons/trash.svg");
+            danger: true;
+            enabled: !root.entry.locked;
+            accessible-label: Lang.tr("profiles_delete", Lang.revision);
+            clicked => { ProfilesLogic.delete(root.entry.name); }
+        }
+    }
+}
+
+export component ProfilesCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("profiles_group");
+    badge: ProfilesLogic.active;
+    note: ProfilesLogic.rows.length == 0 ? "" : ProfilesLogic.rows.length + " " + t("profiles_count");
+    tip: t("profiles_hint") + "\n\n" + t("profiles_tip");
+    collapsible: true;
+    open <=> ProfilesLogic.open;
+    changed open => { ProfilesLogic.open-changed(self.open); }
+
+    if ProfilesLogic.rows.length == 0 : Text {
+        text: t("profiles_empty");
+        color: Theme.secondary;
+        wrap: word-wrap;
+    }
+
+    for row in ProfilesLogic.rows : Line {
+        entry: row;
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+
+        Button {
+            text: "+ " + t("profiles_new");
+            clicked => { ProfilesLogic.new-profile(); }
+        }
+
+        Button {
+            text: t("profiles_import");
+            icon: @image-url("../../assets/icons/import.svg");
+            colorize-icon: true;
+            clicked => { ProfilesLogic.import(); }
+        }
+
+        Button {
+            text: t("profiles_folder");
+            icon: @image-url("../../assets/icons/folder.svg");
+            colorize-icon: true;
+            clicked => { ProfilesLogic.open-folder(); }
+        }
+    }
+
+    CheckBox {
+        text: t("profiles_autosave");
+        checked: ProfilesLogic.autosave;
+        enabled: !LockLogic.on;
+        toggled => {
+            ProfilesLogic.autosave = self.checked;
+            ProfilesLogic.autosave-changed(self.checked);
+        }
+    }
+
+    CheckBox {
+        text: t("profiles_rules");
+        checked: ProfilesLogic.with-rules;
+        enabled: !LockLogic.on;
+        toggled => {
+            ProfilesLogic.with-rules = self.checked;
+            ProfilesLogic.with-rules-changed(self.checked);
+        }
+    }
+
+    if ProfilesLogic.status != "" : Text {
+        text: ProfilesLogic.status;
+        color: ProfilesLogic.status-bad ? #ebcb8b : #a3be8c;
+        wrap: word-wrap;
+    }
+}
+
+export component ResetCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("reset_group");
+    lockable: true;
+    accent: Theme.danger;
+
+    HorizontalLayout {
+        spacing: 12px;
+
+        Text {
+            text: t("reset_hint");
+            color: Theme.secondary;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            DangerButton {
+                text: t("reset_btn");
+                clicked => { ProfilesLogic.ask-reset(); }
+            }
+        }
+    }
+}
+
+component MenuLine inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    in property <bool> removable;
+    in property <bool> locked;
+    in property <color> tint: Theme.text-bright;
+    callback clicked();
+    callback remove();
+
+    height: 32px;
+    border-radius: 4px * Theme.roundness;
+    background: root.active ? Theme.selected : touch.has-hover ? Theme.hover : transparent;
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 4px;
+
+        Text {
+            text: root.text;
+            color: root.active ? Theme.accent : root.tint;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        if root.locked : Rectangle {
+            width: 26px;
+
+            Image {
+                width: 14px;
+                height: 14px;
+                source: @image-url("../../assets/icons/lock.svg");
+                colorize: #ebcb8b;
+            }
+        }
+
+        if root.removable : Rectangle {
+            width: 26px;
+            border-radius: 4px * Theme.roundness;
+            background: cross.has-hover ? Theme.danger-tint : transparent;
+
+            Text {
+                text: "✕";
+                color: cross.has-hover ? Theme.danger : Theme.secondary;
+            }
+
+            cross := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.remove(); }
+            }
+        }
+    }
+}
+
+export component ProfileSwitch inherits VerticalLayout {
+    in property <length> room: 400px;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    spacing: 4px;
+
+    Text {
+        text: t("profiles_label");
+        color: Theme.secondary;
+        font-size: 12px;
+    }
+
+    HorizontalLayout {
+        spacing: 6px;
+
+        field := Rectangle {
+            height: 32px;
+            horizontal-stretch: 1;
+            border-radius: 4px * Theme.roundness;
+            border-width: 1px;
+            border-color: touch.has-hover ? Theme.accent : Theme.border;
+            background: Theme.hover;
+
+            HorizontalLayout {
+                padding-left: 9px;
+                padding-right: 9px;
+                spacing: 6px;
+
+                Text {
+                    text: ProfilesLogic.active == "" ? t("profiles_none") : ProfilesLogic.active;
+                    color: ProfilesLogic.active == "" ? Theme.secondary : Theme.text-bright;
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                if LockLogic.on : VerticalLayout {
+                    alignment: center;
+
+                    Image {
+                        width: 14px;
+                        height: 14px;
+                        source: @image-url("../../assets/icons/lock.svg");
+                        colorize: #ebcb8b;
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+
+                    Path {
+                        width: 12px;
+                        height: 7px;
+                        viewbox-width: 12;
+                        viewbox-height: 7;
+                        stroke: Theme.text-dim;
+                        stroke-width: 1px;
+                        MoveTo { x: 0.5; y: 6; }
+                        LineTo { x: 6; y: 0.5; }
+                        LineTo { x: 11.5; y: 6; }
+                    }
+                }
+            }
+
+            touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { menu.show(); }
+            }
+
+            menu := PopupWindow {
+                x: 0px;
+                y: -self.height - 4px;
+                width: 180px;
+                height: 16px + list.height + 32px + 9px + 32px + 9px;
+                close-policy: close-on-click-outside;
+
+                Rectangle {
+                    background: Theme.popup;
+                    border-radius: 6px * Theme.roundness;
+                    border-width: 1px;
+                    border-color: Theme.border-strong;
+                }
+
+                VerticalLayout {
+                    padding: 8px;
+                    spacing: 3px;
+
+                    list := ScrollView {
+                        height: min(ProfilesLogic.rows.length * 34px, max(68px, root.room - 110px));
+                        content-width: self.visible-width;
+                        content-height: ProfilesLogic.rows.length * 34px;
+
+                        for row[index] in ProfilesLogic.rows : MenuLine {
+                            x: 0px;
+                            y: index * 34px;
+                            width: list.visible-width;
+                            text: row.name;
+                            active: row.active;
+                            removable: !row.locked;
+                            locked: row.locked;
+                            clicked => {
+                                ProfilesLogic.pick(row.name);
+                                menu.close();
+                            }
+                            remove => {
+                                ProfilesLogic.delete(row.name);
+                                menu.close();
+                            }
+                        }
+                    }
+
+                    MenuLine {
+                        text: t("profiles_none");
+                        active: ProfilesLogic.active == "";
+                        tint: Theme.text-dim;
+                        clicked => {
+                            ProfilesLogic.pick-none();
+                            menu.close();
+                        }
+                    }
+
+                    Rectangle {
+                        height: 1px;
+                        background: Theme.border;
+                    }
+
+                    MenuLine {
+                        text: "+ " + t("profiles_new");
+                        clicked => {
+                            ProfilesLogic.new-profile();
+                            menu.close();
+                        }
+                    }
+                }
+            }
+        }
+
+        IconButton {
+            icon: @image-url("../../assets/icons/save.svg");
+            accessible-label: t("profiles_save");
+            enabled: !LockLogic.on;
+            clicked => { ProfilesLogic.save-active(); }
+        }
+    }
+}
+
+export component ProfilePopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    property <bool> dangerous: ProfilesLogic.window == ProfileWindow.delete || ProfilesLogic.window == ProfileWindow.reset;
+
+    title: ProfilesLogic.title;
+    accent: root.dangerous ? Theme.danger : Theme.accent;
+    box-width: 480px;
+    closable: true;
+    close => { ProfilesLogic.cancel(); }
+
+    if ProfilesLogic.window != ProfileWindow.reset && ProfilesLogic.text != "" : Text {
+        text: ProfilesLogic.text;
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    if ProfilesLogic.window == ProfileWindow.name : VerticalLayout {
+        spacing: 8px;
+
+        LineEdit {
+            placeholder-text: t("profiles_name");
+            text: ProfilesLogic.name;
+            init => {
+                self.focus();
+                self.select-all();
+            }
+            edited(text) => { ProfilesLogic.name-edited(text); }
+            accepted => {
+                if ProfilesLogic.name-ok {
+                    ProfilesLogic.confirm();
+                }
+            }
+        }
+
+        if ProfilesLogic.name-hint != "" : Text {
+            text: ProfilesLogic.name-hint;
+            color: #ebcb8b;
+            wrap: word-wrap;
+        }
+    }
+
+    if ProfilesLogic.window == ProfileWindow.reset : VerticalLayout {
+        spacing: 10px;
+
+        StyledText {
+            text: Lang.tr-md("reset_gone", Lang.revision);
+            default-color: Theme.text;
+        }
+
+        StyledText {
+            text: Lang.tr-md("reset_stays", Lang.revision);
+            default-color: Theme.text;
+        }
+
+        CheckBox {
+            text: t("reset_save_first");
+            checked <=> ProfilesLogic.save-first;
+        }
+    }
+
+    if ProfilesLogic.warning != "" : Text {
+        text: ProfilesLogic.warning;
+        color: #ebcb8b;
+        wrap: word-wrap;
+    }
+
+    if ProfilesLogic.error != "" : Text {
+        text: ProfilesLogic.error;
+        color: Theme.danger-soft;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+
+        Button {
+            text: t("profiles_cancel");
+            clicked => { ProfilesLogic.cancel(); }
+        }
+
+        if ProfilesLogic.window == ProfileWindow.name : Button {
+            text: ProfilesLogic.name-button;
+            enabled: ProfilesLogic.name-ok;
+            primary: true;
+            clicked => { ProfilesLogic.confirm(); }
+        }
+
+        if ProfilesLogic.window == ProfileWindow.load : Button {
+            text: t("profiles_load_btn");
+            primary: true;
+            clicked => { ProfilesLogic.confirm(); }
+        }
+
+        if root.dangerous : DangerButton {
+            text: ProfilesLogic.window == ProfileWindow.reset ? t("reset_yes") : t("profiles_delete");
+            clicked => { ProfilesLogic.confirm(); }
+        }
+    }
+}

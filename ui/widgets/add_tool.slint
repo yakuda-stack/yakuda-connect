@@ -1,0 +1,176 @@
+import { Button, ComboBox, LineEdit } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+import { FolderTab, FolderTabBar } from "folder_tab.slint";
+import { LockLogic } from "lock.slint";
+import { ScrollBox } from "optimize.slint";
+import { Popup } from "popup.slint";
+import { Label, SubmitBox, SubmitLogic, SubmitResult } from "submit.slint";
+
+export global AddToolLogic {
+    in-out property <bool> open: false;
+    in-out property <bool> aur: false;
+    in-out property <int> origin: 0;
+    in-out property <string> source;
+    in-out property <bool> checking: false;
+    in-out property <bool> found: false;
+    in-out property <string> detail;
+    in-out property <string> name;
+    in-out property <string> desc;
+    in-out property <[string]> categories;
+    in-out property <int> category: 0;
+    callback show();
+    callback origin-changed();
+    callback source-edited();
+    callback pick();
+    callback add(bool);
+    callback remove(string);
+}
+
+export component AddToolPopup inherits Popup {
+    property <bool> ready: AddToolLogic.found && AddToolLogic.name != "" && !LockLogic.on;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    function choose(origin: int) {
+        AddToolLogic.origin = origin;
+        AddToolLogic.origin-changed();
+    }
+
+    title: t("own_tool_title");
+    box-width: min(620px, root.width - 32px);
+    closable: !SubmitLogic.sending;
+    close => { AddToolLogic.open = false; }
+
+    if !SubmitLogic.finished : ScrollBox {
+        plain: true;
+        limit: root.height - 170px;
+
+        VerticalLayout {
+            spacing: 10px;
+
+            FolderTabBar {
+                FolderTab {
+                    text: "GitHub (AppImage)";
+                    active: AddToolLogic.origin == 0;
+                    clicked => { choose(0); }
+                }
+
+                if AddToolLogic.aur : FolderTab {
+                    text: "AUR";
+                    active: AddToolLogic.origin == 1;
+                    clicked => { choose(1); }
+                }
+
+                FolderTab {
+                    text: "Flatpak";
+                    active: AddToolLogic.origin == 2;
+                    clicked => { choose(2); }
+                }
+
+                FolderTab {
+                    text: t("own_tool_tab_file");
+                    active: AddToolLogic.origin == 3;
+                    clicked => { choose(3); }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 4px;
+
+                Label {
+                    text: AddToolLogic.origin == 0 ? t("own_tool_source_github") : AddToolLogic.origin == 1 ? t("own_tool_source_aur") : AddToolLogic.origin == 2 ? t("own_tool_source_flatpak") : t("own_tool_source_file");
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+
+                    LineEdit {
+                        horizontal-stretch: 1;
+                        placeholder-text: AddToolLogic.origin == 0 ? "https://github.com/…" : AddToolLogic.origin == 1 ? "https://aur.archlinux.org/packages/…" : AddToolLogic.origin == 2 ? "https://flathub.org/apps/…" : "/home/…";
+                        text <=> AddToolLogic.source;
+                        edited => { AddToolLogic.source-edited(); }
+                    }
+
+                    if AddToolLogic.origin == 3 : Button {
+                        text: t("own_tool_pick_btn");
+                        clicked => { AddToolLogic.pick(); }
+                    }
+                }
+
+                Text {
+                    text: AddToolLogic.checking ? t("own_tool_checking") : AddToolLogic.detail == "" ? " " : (AddToolLogic.found ? "✔ " : "⚠ ") + AddToolLogic.detail;
+                    color: AddToolLogic.checking ? Theme.accent : AddToolLogic.found ? #a3be8c : #ebcb8b;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+
+                    Label { text: t("own_tool_name"); }
+
+                    LineEdit { text <=> AddToolLogic.name; }
+                }
+
+                VerticalLayout {
+                    spacing: 4px;
+
+                    Label { text: t("own_tool_category"); }
+
+                    ComboBox {
+                        width: 200px;
+                        model: AddToolLogic.categories;
+                        current-index <=> AddToolLogic.category;
+                    }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 4px;
+
+                Label { text: t("own_tool_desc"); }
+
+                LineEdit { text <=> AddToolLogic.desc; }
+            }
+
+            if AddToolLogic.origin != 3 : SubmitBox { text: t("own_tool_submit_text"); }
+        }
+    }
+
+    SubmitResult {
+        close => { AddToolLogic.open = false; }
+    }
+
+    if !SubmitLogic.finished : HorizontalLayout {
+        spacing: 8px;
+
+        Button {
+            text: t("tools_cancel");
+            clicked => { AddToolLogic.open = false; }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        Button {
+            text: t("own_tool_add_btn");
+            primary: AddToolLogic.origin == 3;
+            enabled: root.ready;
+            clicked => { AddToolLogic.add(false); }
+        }
+
+        if AddToolLogic.origin != 3 : Button {
+            text: t("own_tool_submit_btn");
+            primary: true;
+            enabled: root.ready && AddToolLogic.desc != "";
+            clicked => { AddToolLogic.add(true); }
+        }
+    }
+}

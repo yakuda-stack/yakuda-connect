@@ -1,0 +1,59 @@
+export global Theme {
+    in-out property <color> window: #14171f;
+    in-out property <color> page: #14171f;
+    in-out property <color> well: #181c27;
+    in-out property <color> row: #1a1f2b;
+
+    in-out property <color> sidebar: #1e2330;
+    in-out property <color> nav: #2d3548;
+    in-out property <color> nav-text: #ffffff;
+
+    in-out property <color> card: #1e2330;
+    in-out property <color> popup: #1e2330;
+    in-out property <color> hover: #252b3a;
+    in-out property <color> hover-strong: #2a3142;
+    in-out property <color> selected: #2d3548;
+
+    in-out property <color> inner: #2e3440;
+    in-out property <color> inner-hover: #3b4252;
+
+    in-out property <color> border-soft: #2e3440;
+    in-out property <color> border: #3b4252;
+    in-out property <color> border-strong: #4c566a;
+
+    in-out property <color> title: #ffffff;
+    in-out property <color> text-strong: #ffffff;
+    in-out property <color> text-bright: #eceff4;
+    in-out property <color> text: #d8dee9;
+    in-out property <color> text-dim: #a6b2c0;
+    in-out property <color> secondary: #7b88a1;
+    in-out property <color> faint: #616e88;
+    in-out property <color> disabled: #4a5265;
+
+    in-out property <color> accent: #88c0d0;
+    in-out property <color> accent-hover: #b5dbe6;
+    in-out property <color> accent-mid: #81a1c1;
+    in-out property <color> accent-strong: #5e81ac;
+    in-out property <color> accent-bright: #60cdff;
+    in-out property <color> accent-wash: #3b4a6b;
+    in-out property <color> accent-tint: #2e3a4a;
+    in-out property <color> on-accent: #1e2330;
+
+    in-out property <color> bound: #a3be8c;
+
+    in-out property <color> danger: #bf616a;
+    in-out property <color> danger-hover: #d0757e;
+    in-out property <color> danger-soft: #e5a3aa;
+    in-out property <color> danger-tint: #3a2a33;
+
+    in-out property <float> roundness: 1;
+    in-out property <bool> capitals: false;
+    in-out property <int> decor: 0;
+    in-out property <color> decor-color: #88c0d0;
+    in-out property <image> background;
+    in-out property <bool> has-background: false;
+
+    public pure function heading(text: string) -> string {
+        self.capitals ? text.to-uppercase() : text
+    }
+}

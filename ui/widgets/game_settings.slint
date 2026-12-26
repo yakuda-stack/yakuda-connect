@@ -1,0 +1,613 @@
+import { Button, CheckBox, ComboBox, LineEdit } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { BackupSection, GameBackupLogic } from "game_backup.slint";
+import { AddedByYou } from "add_game.slint";
+import { AddonSection, AddonsLogic } from "addons.slint";
+import { CommandBox } from "command_box.slint";
+import { FoldHead } from "fold.slint";
+import { InfoTip, SiteButton } from "info_tip.slint";
+import { OptimizeLogic, ScrollBox } from "optimize.slint";
+import { Popup } from "popup.slint";
+import { SubmitGameLogic } from "submit_game.slint";
+import { ProtonPicker, ProtonRow } from "proton_picker.slint";
+import { ProtonLogic, ProtonProgress } from "proton_updates.slint";
+import { VrchatExtras, VrchatLogic } from "vrchat_extras.slint";
+import { Theme } from "../theme.slint";
+
+export struct ToggleRow {
+    key: string,
+    on: bool,
+    star: bool,
+}
+
+export struct ToggleGroup {
+    title: string,
+    rows: [ToggleRow],
+}
+
+export global GameSettingsLogic {
+    in-out property <bool> open: false;
+    in-out property <bool> busy: false;
+    in-out property <bool> ask-steam: false;
+    in-out property <bool> ask-gamemode: false;
+    in-out property <[string]> gamemode-ways;
+    in-out property <[string]> gamemode-commands;
+    in-out property <int> gamemode-index: 0;
+    in-out property <string> appid;
+    in-out property <string> name;
+    in-out property <[ProtonRow]> protons;
+    in-out property <int> proton-others: 0;
+    in-out property <bool> proton-missing: false;
+    in-out property <string> proton-updates;
+    in-out property <int> proton-index: 0;
+    in-out property <int> proton-active: 0;
+    in-out property <[ToggleGroup]> groups;
+    in-out property <int> toggles-on: 0;
+    in-out property <bool> options-open: false;
+    in-out property <bool> by-hand: false;
+    in-out property <bool> optimizable: false;
+    in-out property <string> custom;
+    in-out property <string> final-options;
+    in-out property <bool> changed: false;
+    in-out property <string> status;
+    in-out property <int> status-mood: 0;
+    in-out property <string> mod-name;
+    in-out property <string> mod-author;
+    in-out property <bool> mod-ready: false;
+    in-out property <bool> mod-flat: false;
+    in-out property <bool> mod-native: false;
+    callback show-game(string, string);
+    callback load-game(string, string);
+    callback options-changed();
+    callback toggled(string, bool);
+    callback recommend();
+    callback gamemode-answer(bool);
+    callback install-proton();
+    callback update-protons();
+    callback save();
+    callback steam-answer(bool);
+    callback start();
+    callback manage-mod();
+    callback open-mod-site();
+}
+
+component Line inherits Rectangle {
+    height: 1px;
+    background: Theme.inner;
+}
+
+component Heading inherits Text {
+    color: Theme.text-strong;
+    font-weight: 700;
+}
+
+component Hint inherits Text {
+    color: Theme.secondary;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+component ToggleBox inherits HorizontalLayout {
+    in property <ToggleRow> option;
+    callback toggled(bool);
+
+    alignment: start;
+    spacing: 6px;
+
+    CheckBox {
+        text: Lang.tr(option.key, Lang.revision);
+        checked: option.on;
+        enabled: !GameSettingsLogic.busy;
+        toggled => { root.toggled(self.checked); }
+    }
+
+    if option.star : Text {
+        text: "★";
+        color: #ebcb8b;
+        vertical-alignment: center;
+    }
+
+    if Lang.tr(option.key + "_tip", Lang.revision) != option.key + "_tip" : VerticalLayout {
+        alignment: center;
+
+        InfoTip {
+            text: Lang.tr(option.key + "_tip", Lang.revision);
+        }
+    }
+}
+
+component ModBox inherits Rectangle {
+    height: 52px;
+    border-radius: 6px * Theme.roundness;
+    background: Theme.well;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 8px;
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                Text {
+                    text: GameSettingsLogic.mod-name;
+                    color: Theme.text-strong;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+
+                SiteButton {
+                    clicked => { GameSettingsLogic.open-mod-site(); }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: start;
+
+                Hint {
+                    text: GameSettingsLogic.mod-author + " · ";
+                    wrap: no-wrap;
+                }
+
+                Text {
+                    text: Lang.tr(GameSettingsLogic.mod-ready ? "games_mod_ready" : "games_mod_open", Lang.revision);
+                    color: GameSettingsLogic.mod-ready ? #a3be8c : #ebcb8b;
+                    font-size: 12px;
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            Button {
+                text: Lang.tr("games_mod_manage", Lang.revision);
+                enabled: !GameSettingsLogic.busy && !ProtonLogic.busy;
+                clicked => { GameSettingsLogic.manage-mod(); }
+            }
+        }
+    }
+}
+
+export component ProtonSection inherits VerticalLayout {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    spacing: 10px;
+
+    Heading {
+        text: t("games_proton_title");
+    }
+
+    HorizontalLayout {
+        spacing: 10px;
+
+        ProtonPicker {
+            horizontal-stretch: 1;
+            rows: GameSettingsLogic.protons;
+            others: GameSettingsLogic.proton-others;
+            current <=> GameSettingsLogic.proton-index;
+            enabled: !GameSettingsLogic.busy;
+            picked => { GameSettingsLogic.options-changed(); }
+        }
+
+        if ProtonLogic.busy : Button {
+            text: t("tools_cancel");
+            clicked => { ProtonLogic.cancel(); }
+        }
+
+        if !ProtonLogic.busy && GameSettingsLogic.proton-missing : Button {
+            text: t("games_proton_install_btn");
+            primary: true;
+            enabled: !GameSettingsLogic.busy;
+            clicked => { GameSettingsLogic.install-proton(); }
+        }
+    }
+
+    if GameSettingsLogic.mod-native : Hint {
+        text: GameSettingsLogic.mod-name + " " + t("games_mod_no_proton");
+        color: #ebcb8b;
+    }
+
+    if !GameSettingsLogic.mod-native && GameSettingsLogic.protons[GameSettingsLogic.proton-index].desc != "" : Hint {
+        text: GameSettingsLogic.protons[GameSettingsLogic.proton-index].desc;
+    }
+
+    if ProtonLogic.busy || (ProtonLogic.finished && ProtonLogic.status != "") : ProtonProgress { }
+
+    if !ProtonLogic.busy && GameSettingsLogic.proton-updates != "" : Rectangle {
+        border-radius: 6px * Theme.roundness;
+        border-width: 1px;
+        border-color: #56704a;
+        background: #2b2f2a;
+
+        HorizontalLayout {
+            padding: 6px;
+            padding-left: 10px;
+            spacing: 8px;
+
+            Text {
+                horizontal-stretch: 1;
+                text: t("games_proton_update_found") + " " + GameSettingsLogic.proton-updates;
+                color: #a3be8c;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+
+            VerticalLayout {
+                alignment: center;
+
+                Button {
+                    text: t("games_proton_update_btn");
+                    enabled: !GameSettingsLogic.busy;
+                    clicked => { GameSettingsLogic.update-protons(); }
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 10px;
+
+        Text {
+            horizontal-stretch: 1;
+            text: t("games_proton_active") + ": " + GameSettingsLogic.protons[GameSettingsLogic.proton-active].name;
+            color: Theme.secondary;
+            font-size: 12px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        Button {
+            text: t("games_prefix_btn");
+            enabled: !GameSettingsLogic.busy && GameBackupLogic.has-prefix;
+            clicked => { GameBackupLogic.ask-delete(); }
+        }
+    }
+}
+
+export component OptionsSection inherits VerticalLayout {
+    in property <int> columns: 2;
+    callback opening();
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    spacing: 10px;
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        FoldHead {
+            horizontal-stretch: 1;
+            height: 32px;
+            title: t("games_options_title");
+            hint: GameSettingsLogic.toggles-on + " " + t("games_options_on");
+            open: GameSettingsLogic.options-open;
+            clicked => {
+                GameSettingsLogic.options-open = !GameSettingsLogic.options-open;
+                if GameSettingsLogic.options-open {
+                    root.opening();
+                }
+            }
+        }
+
+        if GameSettingsLogic.options-open : Button {
+            horizontal-stretch: 0;
+            text: t("games_options_recommend");
+            enabled: !GameSettingsLogic.busy;
+            clicked => { GameSettingsLogic.recommend(); }
+        }
+    }
+
+    if GameSettingsLogic.options-open : VerticalLayout {
+        spacing: 10px;
+
+        VerticalLayout {
+            spacing: 6px;
+            alignment: start;
+
+            for group in GameSettingsLogic.groups : VerticalLayout {
+                spacing: 6px;
+
+                Text {
+                    text: group.title;
+                    color: Theme.accent;
+                    font-size: 12px;
+                }
+
+                for line in ceil(group.rows.length / root.columns) : HorizontalLayout {
+                    spacing: 10px;
+
+                    for column in root.columns : Rectangle {
+                        horizontal-stretch: 1;
+                        preferred-width: 0px;
+                        height: 26px;
+
+                        if line * root.columns + column < group.rows.length : ToggleBox {
+                            x: 0px;
+                            option: group.rows[line * root.columns + column];
+                            toggled(on) => { GameSettingsLogic.toggled(self.option.key, on); }
+                        }
+                    }
+                }
+            }
+        }
+
+        if GameSettingsLogic.mod-native : Hint {
+            text: t("games_mod_own_options");
+        }
+
+        if !GameSettingsLogic.mod-native : Hint {
+            text: t("games_options_custom");
+        }
+
+        if !GameSettingsLogic.mod-native : LineEdit {
+            text <=> GameSettingsLogic.custom;
+            placeholder-text: t("games_options_placeholder");
+            enabled: !GameSettingsLogic.busy;
+            edited => { GameSettingsLogic.options-changed(); }
+        }
+
+        Hint {
+            text: t("games_options_final");
+        }
+
+        Rectangle {
+            border-radius: 4px * Theme.roundness;
+            border-width: 1px;
+            border-color: Theme.border-soft;
+            background: Theme.window;
+
+            VerticalLayout {
+                padding: 8px;
+
+                Text {
+                    text: GameSettingsLogic.final-options == "" ? "–" : GameSettingsLogic.final-options;
+                    color: #a3be8c;
+                    font-family: "monospace";
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}
+
+export component SaveRow inherits VerticalLayout {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    HorizontalLayout {
+        spacing: 10px;
+
+        Text {
+            horizontal-stretch: 1;
+            text: GameSettingsLogic.status != "" ? GameSettingsLogic.status
+                : GameSettingsLogic.changed ? t("games_options_unsaved") : "";
+            color: GameSettingsLogic.status == "" ? #ebcb8b
+                : GameSettingsLogic.status-mood == 1 ? #a3be8c
+                : GameSettingsLogic.status-mood == 2 ? Theme.danger : Theme.accent;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            Button {
+                text: t("games_options_save");
+                primary: GameSettingsLogic.changed;
+                enabled: !GameSettingsLogic.busy && GameSettingsLogic.changed;
+                clicked => { GameSettingsLogic.save(); }
+            }
+        }
+    }
+}
+
+export component GameSettingsPopup inherits Popup {
+    property <bool> backups-open: GameBackupLogic.open;
+
+    changed backups-open => {
+        if root.backups-open {
+            GameSettingsLogic.options-open = false;
+            VrchatLogic.open = false;
+            AddonsLogic.open = false;
+        }
+    }
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: GameSettingsLogic.name;
+    box-width: min(620px, root.width - 32px);
+    closable: !GameSettingsLogic.busy && !AddonsLogic.busy;
+    action-text: GameSettingsLogic.mod-ready && GameSettingsLogic.mod-flat ? t("mods_play_btn") : t("games_play_btn");
+    action-clicked => { GameSettingsLogic.start(); }
+    extra-text: GameSettingsLogic.optimizable && !GameSettingsLogic.busy && !ProtonLogic.busy ? t("games_optimize_btn") : "";
+    extra-clicked => { OptimizeLogic.show(GameSettingsLogic.appid, GameSettingsLogic.name); }
+    close => {
+        GameSettingsLogic.open = false;
+        if !ProtonLogic.busy {
+            ProtonLogic.status = "";
+        }
+    }
+
+    Line { }
+
+    ScrollBox {
+        plain: true;
+        limit: root.height - 150px;
+
+        VerticalLayout {
+            spacing: 10px;
+
+            if GameSettingsLogic.mod-name != "" : ModBox { }
+
+            ProtonSection { }
+
+            BackupSection {
+                busy: GameSettingsLogic.busy;
+                native: GameSettingsLogic.mod-native;
+            }
+
+            Line { }
+
+            OptionsSection {
+                columns: root.width < 640px ? 1 : 2;
+                opening => {
+                    GameBackupLogic.open = false;
+                    VrchatLogic.open = false;
+                    AddonsLogic.open = false;
+                }
+            }
+
+            if AddonsLogic.rows.length > 0 || AddonsLogic.anti-cheat : Line { }
+
+            if AddonsLogic.rows.length > 0 || AddonsLogic.anti-cheat : AddonSection {
+                busy: GameSettingsLogic.busy;
+                opening => {
+                    GameBackupLogic.open = false;
+                    GameSettingsLogic.options-open = false;
+                    VrchatLogic.open = false;
+                }
+            }
+
+            if VrchatLogic.shown : Line { }
+
+            if VrchatLogic.shown : VrchatExtras {
+                busy: GameSettingsLogic.busy;
+                tight: root.width < 650px;
+                opening => {
+                    GameBackupLogic.open = false;
+                    GameSettingsLogic.options-open = false;
+                    AddonsLogic.open = false;
+                }
+            }
+
+            if !GameSettingsLogic.mod-native : Line { }
+
+            if !GameSettingsLogic.mod-native : HorizontalLayout {
+                spacing: 10px;
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 2px;
+
+                    Heading { text: t("submit_game_ask"); }
+
+                    Hint { text: GameSettingsLogic.changed ? t("submit_game_save_first") : t("submit_game_why"); }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+
+                    Button {
+                        text: "📨 " + t("submit_game_title");
+                        enabled: !GameSettingsLogic.busy && !GameSettingsLogic.changed;
+                        clicked => { SubmitGameLogic.show(); }
+                    }
+                }
+            }
+
+            if !GameSettingsLogic.mod-native : Line { }
+
+            AddedByYou {
+                id: GameSettingsLogic.appid;
+                by-hand: GameSettingsLogic.by-hand;
+                enabled: !GameSettingsLogic.busy;
+            }
+        }
+    }
+
+    SaveRow { }
+}
+
+export component GameModePopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("games_gamemode_title");
+    accent: #ebcb8b;
+    box-width: min(520px, root.width - 32px);
+    closable: true;
+    close => { GameSettingsLogic.gamemode-answer(false); }
+
+    Text {
+        text: t("games_gamemode_text");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    if GameSettingsLogic.gamemode-ways.length > 1 : ComboBox {
+        model: GameSettingsLogic.gamemode-ways;
+        current-index <=> GameSettingsLogic.gamemode-index;
+    }
+
+    CommandBox {
+        command: GameSettingsLogic.gamemode-commands[GameSettingsLogic.gamemode-index];
+        copy-label: t("copy_btn");
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+
+        Button {
+            text: t("tools_cancel");
+            clicked => { GameSettingsLogic.gamemode-answer(false); }
+        }
+
+        Button {
+            text: t("tools_install_btn");
+            primary: true;
+            clicked => { GameSettingsLogic.gamemode-answer(true); }
+        }
+    }
+}
+
+export component CloseSteamPopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("games_steam_ask_title");
+    accent: #ebcb8b;
+    box-width: 480px;
+    closable: true;
+    close => { GameSettingsLogic.steam-answer(false); }
+
+    Text {
+        text: t("games_steam_ask_text");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+
+        Button {
+            text: t("tools_cancel");
+            clicked => { GameSettingsLogic.steam-answer(false); }
+        }
+
+        Button {
+            text: t("games_steam_ask_btn");
+            primary: true;
+            clicked => { GameSettingsLogic.steam-answer(true); }
+        }
+    }
+}

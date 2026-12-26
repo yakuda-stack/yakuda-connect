@@ -1,0 +1,154 @@
+import { Lang } from "../lang.slint";
+import { Button, LineEdit } from "std-widgets.slint";
+import { Card } from "card.slint";
+import { Radio } from "radio.slint";
+import { Theme } from "../theme.slint";
+
+export struct TerminalItem {
+    name: string,
+    options: string,
+    found: bool,
+    own: bool,
+}
+
+export global TerminalLogic {
+    in-out property <[TerminalItem]> items;
+    in-out property <string> favourite;
+    in-out property <string> automatic;
+    in-out property <string> others;
+    in-out property <string> new-name;
+    in-out property <string> new-options;
+    in-out property <string> message;
+    in-out property <int> message-level: 0;
+    in-out property <bool> testing: false;
+    callback refresh();
+    callback choose(string);
+    callback remove(string);
+    callback add();
+    callback test();
+}
+
+export component TerminalCard inherits Card {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    init => { TerminalLogic.refresh(); }
+
+    title: t("terminal_title");
+    lockable: true;
+    tip: t("terminal_tip");
+
+    Text {
+        text: t("terminal_hint");
+        color: Theme.secondary;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        height: 28px;
+        alignment: start;
+
+        Radio {
+            text: t("terminal_auto") + " (" + (TerminalLogic.automatic != "" ? TerminalLogic.automatic : t("terminal_missing")) + ")";
+            checked: TerminalLogic.favourite == "";
+            clicked => { TerminalLogic.choose(""); }
+        }
+    }
+
+    for item in TerminalLogic.items : HorizontalLayout {
+        height: 28px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            width: 200px;
+            alignment: start;
+
+            Radio {
+                text: item.name;
+                enabled: item.found;
+                checked: TerminalLogic.favourite == item.name;
+                clicked => { TerminalLogic.choose(item.name); }
+            }
+        }
+
+        Text {
+            width: 180px;
+            text: item.options;
+            color: Theme.secondary;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        Text {
+            text: !item.found ? "✘ " + t("terminal_missing") : TerminalLogic.favourite == item.name ? "★ " + t("terminal_used") : item.own ? t("terminal_own") : "";
+            color: !item.found ? Theme.danger : TerminalLogic.favourite == item.name ? #a3be8c : Theme.secondary;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+
+        if item.own : Button {
+            text: t("terminal_remove_btn");
+            clicked => { TerminalLogic.remove(item.name); }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 10px;
+
+        Button {
+            text: "▶ " + t("terminal_test_btn");
+            enabled: !TerminalLogic.testing && TerminalLogic.automatic != "";
+            clicked => { TerminalLogic.test(); }
+        }
+
+        Text {
+            text: TerminalLogic.message;
+            color: TerminalLogic.message-level == 2 ? #a3be8c : TerminalLogic.message-level == 3 ? Theme.danger : Theme.secondary;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            wrap: word-wrap;
+        }
+    }
+
+    if TerminalLogic.others != "" : Text {
+        text: t("terminal_others") + " " + TerminalLogic.others;
+        color: Theme.secondary;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    Rectangle {
+        height: 1px;
+        background: Theme.border-soft;
+    }
+
+    Text {
+        text: t("terminal_add_title");
+        color: Theme.secondary;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+
+        LineEdit {
+            width: 200px;
+            placeholder-text: t("terminal_name_hint");
+            text <=> TerminalLogic.new-name;
+        }
+
+        LineEdit {
+            horizontal-stretch: 1;
+            placeholder-text: t("terminal_options_hint");
+            text <=> TerminalLogic.new-options;
+        }
+
+        Button {
+            text: "+ " + t("terminal_add_btn");
+            enabled: TerminalLogic.new-name != "";
+            clicked => { TerminalLogic.add(); }
+        }
+    }
+}

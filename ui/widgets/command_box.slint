@@ -1,0 +1,36 @@
+import { Button } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+export component CommandBox inherits Rectangle {
+    in property <string> command;
+    in property <string> copy-label;
+
+    background: Theme.window;
+    border-radius: 4px * Theme.roundness;
+    height: layout.preferred-height;
+
+    layout := HorizontalLayout {
+        padding: 6px;
+        spacing: 8px;
+
+        input := TextInput {
+            text: root.command;
+            read-only: true;
+            single-line: false;
+            wrap: word-wrap;
+            color: #a3be8c;
+            font-family: "monospace";
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+
+        Button {
+            text: root.copy-label;
+            clicked => {
+                input.select-all();
+                input.copy();
+                input.clear-selection();
+            }
+        }
+    }
+}

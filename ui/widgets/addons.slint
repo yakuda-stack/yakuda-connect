@@ -1,0 +1,199 @@
+import { Button } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { FoldHead } from "fold.slint";
+import { SiteButton } from "info_tip.slint";
+import { Popup } from "popup.slint";
+import { Theme } from "../theme.slint";
+
+export struct AddonRow {
+    key: string,
+    name: string,
+    info: string,
+    installed: bool,
+}
+
+export global AddonsLogic {
+    in-out property <string> appid;
+    in-out property <bool> open: false;
+    in-out property <bool> busy: false;
+    in-out property <bool> anti-cheat: false;
+    in-out property <bool> upscaler: false;
+    in-out property <[AddonRow]> rows;
+    in-out property <string> status;
+    in-out property <int> mood: 0;
+    in-out property <string> ask;
+    in-out property <string> ask-text;
+    callback run(string, string);
+    callback answer(bool);
+}
+
+component Hint inherits Text {
+    color: Theme.secondary;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+component AddonBox inherits Rectangle {
+    in property <AddonRow> addon;
+    in property <bool> busy;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    height: 56px;
+    border-radius: 6px * Theme.roundness;
+    background: Theme.well;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 8px;
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                Text {
+                    text: addon.name;
+                    color: Theme.text-strong;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+
+                SiteButton {
+                    clicked => { AddonsLogic.run(addon.key, "site"); }
+                }
+            }
+
+            Hint {
+                text: addon.info;
+                wrap: no-wrap;
+                overflow: elide;
+            }
+        }
+
+        if addon.installed : VerticalLayout {
+            alignment: center;
+
+            Button {
+                icon: @image-url("../../assets/icons/folder.svg");
+                colorize-icon: true;
+                clicked => { AddonsLogic.run(addon.key, "folder"); }
+            }
+        }
+
+        if addon.installed : VerticalLayout {
+            alignment: center;
+
+            Button {
+                text: "⬆";
+                enabled: !root.busy;
+                clicked => { AddonsLogic.run(addon.key, "update"); }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            Button {
+                text: addon.installed ? t("addons_remove") : t("tools_install_btn");
+                enabled: !root.busy;
+                clicked => { AddonsLogic.run(addon.key, addon.installed ? "remove" : "install"); }
+            }
+        }
+    }
+}
+
+export component AddonSection inherits VerticalLayout {
+    in property <bool> busy;
+    callback opening();
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    spacing: 8px;
+
+    FoldHead {
+        title: t("addons_title");
+        hint: AddonsLogic.anti-cheat ? "" : AddonsLogic.rows.length;
+        open: AddonsLogic.open;
+        clicked => {
+            AddonsLogic.open = !AddonsLogic.open;
+            if AddonsLogic.open {
+                root.opening();
+            }
+        }
+    }
+
+    if AddonsLogic.open && AddonsLogic.anti-cheat : Hint {
+        text: t("addons_anti_cheat");
+        color: #ebcb8b;
+    }
+
+    if AddonsLogic.open : VerticalLayout {
+        spacing: 6px;
+
+        for addon in AddonsLogic.rows : AddonBox {
+            addon: addon;
+            busy: root.busy || AddonsLogic.busy;
+        }
+    }
+
+    if AddonsLogic.open && AddonsLogic.status != "" : HorizontalLayout {
+        spacing: 8px;
+
+        Text {
+            horizontal-stretch: 1;
+            text: AddonsLogic.status;
+            color: AddonsLogic.mood == 1 ? #a3be8c : AddonsLogic.mood == 2 ? Theme.danger : Theme.accent;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+
+        if AddonsLogic.busy : Button {
+            text: t("tools_cancel");
+            clicked => { AddonsLogic.run("", "cancel"); }
+        }
+    }
+
+    if AddonsLogic.open && !AddonsLogic.anti-cheat : Hint {
+        text: t("addons_info");
+    }
+}
+
+export component AddonAskPopup inherits Popup {
+    title: Lang.tr("addons_ask_title", Lang.revision);
+    accent: #ebcb8b;
+    box-width: min(460px, root.width - 32px);
+    closable: true;
+    close => { AddonsLogic.answer(false); }
+
+    Text {
+        text: AddonsLogic.ask-text;
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: end;
+
+        Button {
+            text: Lang.tr("tools_cancel", Lang.revision);
+            clicked => { AddonsLogic.answer(false); }
+        }
+
+        Button {
+            text: Lang.tr("tools_install_btn", Lang.revision);
+            primary: true;
+            clicked => { AddonsLogic.answer(true); }
+        }
+    }
+}
