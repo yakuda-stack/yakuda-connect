@@ -22,6 +22,7 @@ pub mod leftovers;
 pub mod mirror;
 pub mod server_fix;
 pub mod mod_setup;
+pub mod mod_updates;
 pub mod mods;
 pub mod old_headsets;
 pub mod old_tools;

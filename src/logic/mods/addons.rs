@@ -1,7 +1,7 @@
 use crate::logic::games::prefix::Prefix;
 use crate::logic::games::registry;
 use crate::logic::mods::game_files::{self, GameFiles};
-use crate::logic::mods::zip_mod::{self, CYBERPUNK};
+use crate::logic::mods::zip_mod::{self, CYBERPUNK, Release};
 use crate::logic::mods::{jedi, list};
 use crate::logic::tools::appimage;
 use serde::{Deserialize, Serialize};
@@ -120,6 +120,19 @@ pub fn installed(appid: &str, key: &str) -> bool {
     }
 }
 
+pub fn used() -> Vec<(String, &'static str, String)> {
+    let games = fs::read_dir(home().join(STORE)).into_iter().flatten().flatten().map(|entry| entry.file_name().to_string_lossy().into_owned());
+    games
+    .flat_map(|appid| ADDONS.iter().map(move |addon| (appid.clone(), addon.key)))
+    .filter(|(appid, key)| installed(appid, key))
+    .filter_map(|(appid, key)| load(&appid, key).map(|record| (appid, key, record.version)))
+    .collect()
+}
+
+pub fn latest(key: &str) -> Result<String, &'static str> {
+    newest(ADDONS.iter().find(|addon| addon.key == key).ok_or("addons_failed")?).map(|release| release.version)
+}
+
 pub fn folder(appid: &str, key: &str) -> Option<PathBuf> {
     if key == CAS {
         let config = Prefix::find(appid)?.user().join("AppData/Local/XR_APILAYER_OPENXR_SHARPENER");
@@ -134,12 +147,7 @@ pub fn install(appid: &str, key: &str, report: &dyn Fn(u64)) -> Result<(), &'sta
     let addon = ADDONS.iter().find(|addon| addon.key == key).ok_or("addons_failed")?;
     let files = game_files::inspect(appid).filter(|files| !files.anti_cheat && fits(appid, key, files)).ok_or("addons_not_fitting")?;
     let prefix = Prefix::find(appid).filter(Prefix::ready).ok_or("addons_start_first")?;
-    let releases = appimage::github(&format!("https://api.github.com/repos/{}/releases?per_page=30", addon.repo)).map_err(|_| "games_proton_no_answer")?;
-    let release = zip_mod::pick_by(&releases, &|name| {
-        let name = name.to_lowercase();
-        name.contains(addon.asset) && name.ends_with(addon.ending) && !["pdb", "symbol", "debug", "source"].iter().any(|word| name.contains(word))
-    })
-    .ok_or("mods_zip_no_release")?;
+    let release = newest(addon)?;
 
     let work = home().join(CACHE).join(format!("{appid}-{key}"));
     let _ = fs::remove_dir_all(&work);
@@ -157,6 +165,15 @@ pub fn install(appid: &str, key: &str, report: &dyn Fn(u64)) -> Result<(), &'sta
     });
     let _ = fs::remove_dir_all(work);
     result
+}
+
+fn newest(addon: &Addon) -> Result<Release, &'static str> {
+    let releases = appimage::github(&format!("https://api.github.com/repos/{}/releases?per_page=30", addon.repo)).map_err(|_| "games_proton_no_answer")?;
+    zip_mod::pick_by(&releases, &|name| {
+        let name = name.to_lowercase();
+        name.contains(addon.asset) && name.ends_with(addon.ending) && !["pdb", "symbol", "debug", "source"].iter().any(|word| name.contains(word))
+    })
+    .ok_or("mods_zip_no_release")
 }
 
 pub fn remove(appid: &str, key: &str) -> Result<bool, &'static str> {

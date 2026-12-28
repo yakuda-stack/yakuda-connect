@@ -1,0 +1,96 @@
+import { CheckBox } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+export struct ModUpdateRow {
+    id: string,
+    name: string,
+    change: string,
+    selected: bool,
+}
+
+export global ModUpdatesLogic {
+    in-out property <[ModUpdateRow]> rows;
+    in-out property <bool> busy: false;
+    in-out property <bool> finished: false;
+    in-out property <bool> ok: true;
+    in-out property <string> status;
+    in-out property <float> progress: 0;
+    callback run(bool);
+    callback cancel();
+}
+
+export component UpdateButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    width: label.preferred-width + 28px;
+    height: 32px;
+    border-radius: 4px * Theme.roundness;
+    border-width: 1px;
+    border-color: touch.has-hover && root.enabled ? #ffe2a8 : #ebcb8b;
+    background: touch.has-hover && root.enabled ? #4a4436 : #38352e;
+    opacity: root.enabled ? 1 : 0.5;
+
+    label := Text {
+        text: root.text;
+        color: #ebcb8b;
+        font-weight: 700;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component ModUpdateList inherits VerticalLayout {
+    in property <bool> enabled: true;
+
+    spacing: 8px;
+
+    for row in ModUpdatesLogic.rows : HorizontalLayout {
+        spacing: 8px;
+
+        CheckBox {
+            text: row.name;
+            checked: row.selected;
+            enabled: root.enabled;
+            toggled => { row.selected = self.checked; }
+        }
+
+        Text {
+            text: row.change;
+            color: #ebcb8b;
+            horizontal-stretch: 1;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+export component ModUpdateProgress inherits VerticalLayout {
+    spacing: 6px;
+
+    Text {
+        text: ModUpdatesLogic.status;
+        color: !ModUpdatesLogic.finished ? Theme.accent : ModUpdatesLogic.ok ? #a3be8c : Theme.danger;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    if ModUpdatesLogic.busy : Rectangle {
+        height: 6px;
+        border-radius: 3px;
+        background: Theme.inner;
+
+        Rectangle {
+            x: 0px;
+            width: parent.width * ModUpdatesLogic.progress;
+            border-radius: 3px;
+            background: Theme.accent-bright;
+        }
+    }
+}

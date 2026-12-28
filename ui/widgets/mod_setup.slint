@@ -6,6 +6,7 @@ import { GameBackupLogic } from "game_backup.slint";
 import { GameSettingsLogic, OptionsSection, ProtonSection, SaveRow } from "game_settings.slint";
 import { InfoTip, SiteButton } from "info_tip.slint";
 import { ScrollBox } from "optimize.slint";
+import { UpdateButton } from "mod_updates.slint";
 import { ProtonLogic } from "proton_updates.slint";
 import { Popup } from "popup.slint";
 import { Theme } from "../theme.slint";
@@ -51,6 +52,8 @@ export global ModSetupLogic {
     in-out property <bool> backups: true;
     in-out property <string> author;
     in-out property <bool> updatable: false;
+    in-out property <string> version;
+    in-out property <string> update;
     in-out property <bool> cancellable: false;
     in-out property <bool> cyberpunk-tip: false;
     in-out property <[SnapshotRow]> snapshots;
@@ -251,6 +254,63 @@ component ProgramBox inherits Rectangle {
     }
 }
 
+component UpdateBox inherits Rectangle {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    height: 60px;
+    border-radius: 6px * Theme.roundness;
+    border-width: 1px;
+    border-color: #ebcb8b;
+    background: #38352e;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 8px;
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+
+            Text {
+                text: "⬆ " + t("mods_update_found") + " " + ModSetupLogic.update;
+                color: #ebcb8b;
+                font-weight: 700;
+                overflow: elide;
+            }
+
+            Text {
+                text: t("mods_update_have") + " " + ModSetupLogic.version + " · " + t("mods_update_keeps");
+                color: #a6b2c0;
+                font-size: 12px;
+                overflow: elide;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            Button {
+                text: t("mods_update_news");
+                clicked => { ModSetupLogic.run("news"); }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            UpdateButton {
+                text: "⬆ " + t("games_proton_update_btn");
+                enabled: !ModSetupLogic.busy && !AddonsLogic.busy;
+                clicked => { ModSetupLogic.run("zip"); }
+            }
+        }
+    }
+}
+
 export component ModSetupPopup inherits Popup {
     pure function t(key: string) -> string {
         Lang.tr(key, Lang.revision)
@@ -282,6 +342,8 @@ export component ModSetupPopup inherits Popup {
 
         VerticalLayout {
             spacing: 10px;
+
+            if ModSetupLogic.update != "" : UpdateBox { }
 
             if ModSetupLogic.ready && ModSetupLogic.guided : HorizontalLayout {
                 alignment: start;
@@ -425,8 +487,8 @@ export component ModSetupPopup inherits Popup {
             clicked => { ModSetupLogic.run("cancel"); }
         }
 
-        if ModSetupLogic.updatable && ModSetupLogic.ready && !ModSetupLogic.busy : Button {
-            text: t("mods_update_btn");
+        if ModSetupLogic.updatable && ModSetupLogic.ready && !ModSetupLogic.busy && ModSetupLogic.update == "" : Button {
+            text: t("mods_reinstall_btn");
             enabled: !AddonsLogic.busy;
             clicked => { ModSetupLogic.run("zip"); }
         }

@@ -4,7 +4,7 @@
 
 [![Discord](https://img.shields.io/badge/Join_Our_Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/ShNKvvZu74)
 [![Ko-fi](https://img.shields.io/badge/Support_me_on_Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/yakuda_)
-[![Version](https://img.shields.io/badge/Version-v2.0.0-81a1c1?style=for-the-badge)](https://github.com/yakuda-stack/yakuda-connect/releases)
+[![Version](https://img.shields.io/badge/Version-v2.0.1-81a1c1?style=for-the-badge)](https://github.com/yakuda-stack/yakuda-connect/releases)
 
 `yakuda-connect` lets you play PC VR games on Linux with a standalone headset (Meta Quest, Pico, …) over Wi-Fi or USB and takes care of the setup that would normally need the terminal.
 
@@ -55,7 +55,7 @@
 | 🛠️ | **Sets everything up** | WiVRn, xrizer and OpenComposite, firewall, network buffers and VR priority. It can also put the WiVRn app onto your headset by USB. |
 | 🎮 | **All your VR games in one place** | Covers, favorites, Proton versions, launch options, "Optimize all" and backups per game. |
 | 🕹️ | **Change controller buttons** | One view for OpenVR and OpenXR games ([xrBinder](https://gitlab.com/mittorn/xrBinder)): profiles, deadzone, tilting, turning with the stick, XR HOTAS. |
-| 🧩 | **Modding page** | Beat Saber, Portal 2, Left 4 Dead 2, Cyberpunk 2077, Dead Space, Jedi Academy, Jedi Outcast and X4, with a backup before each mod. |
+| 🧩 | **Modding page** | Beat Saber, Portal 2, Left 4 Dead 2, Cyberpunk 2077, Dead Space, Jedi Academy, Jedi Outcast and X4, with a backup before each mod. Shows new mod versions and updates them with one click. |
 | 🧰 | **VR tools** | Install, update, start and remove WayVR, SlimeVR, VRCX and many more. Add your own from GitHub, the AUR or Flathub. |
 | ⚙️ | **Autostart** | Programs start when the headset connects or when a game runs, and close when it is gone. |
 | 🔊 | **Sound** | Microphone and output switch to the headset and back. |
@@ -158,7 +158,7 @@ Update the way you always do. Your settings, paired headsets and WiVRn stay as t
 
 * **No telemetry, no account, no analytics.**
 * **Something is only sent when you press send:** feedback, bug reports and suggestions for games, mods and tools go to my Discord. You see the diagnostics before you attach them, and your user name is replaced in them.
-* **What the app loads by itself:** the check for new versions and, if you allow it, the lists of tools, games and mods from GitHub, plus game covers and icons. Both checks can be turned off in the settings.
+* **What the app loads by itself:** the check for new versions of the app, tools, mods and Proton and, if you allow it, the lists of tools, games and mods from GitHub, plus game covers and icons. Both checks can be turned off in the settings.
 * **Never as root:** single steps such as the firewall ask for your password in the usual system dialog or in a visible terminal.
 * **Your settings** are in `~/.config/yakuda-connect-rust/`.
 

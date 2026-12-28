@@ -1,8 +1,9 @@
 use crate::logic::games::{prefix, steam_config};
 use crate::logic::mods::addons::{self, ADDONS, CAS, OPTISCALER, Offer};
-use crate::logic::mods::zip_mod;
+use crate::logic::mods::{mod_updates as updates, zip_mod};
 use crate::logic::system::{i18n, shell};
 use crate::widgets::game_settings::{self, CACHYOS, Mood};
+use crate::widgets::mod_updates;
 use crate::{AddonRow, AddonsLogic, GameSettingsLogic, MainWindow, ModSetupLogic};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
@@ -64,8 +65,9 @@ fn refresh(ui: &MainWindow) {
 fn row(offer: &Offer) -> AddonRow {
     let addon = offer.addon;
     let by = i18n::tr("mods_by").replace("{name}", addon.author);
-    let info = if offer.installed { offer.version.clone() } else { i18n::tr(&format!("addons_info_{}", addon.key.replace('-', "_"))) };
-    AddonRow { key: addon.key.into(), name: addon.name.into(), info: format!("{by} · {info}").into(), installed: offer.installed }
+    let update = updates::of(addon.key, &offer.version).filter(|_| offer.installed);
+    let info = if let Some(version) = &update { format!("{} → {version}", offer.version) } else if offer.installed { offer.version.clone() } else { i18n::tr(&format!("addons_info_{}", addon.key.replace('-', "_"))) };
+    AddonRow { key: addon.key.into(), name: addon.name.into(), info: format!("{by} · {info}").into(), installed: offer.installed, update: update.is_some() }
 }
 
 fn run(ui: &MainWindow, key: &str, action: &str) {
@@ -131,6 +133,7 @@ fn work(ui: &MainWindow, running: &str, job: impl FnOnce(&str) -> Result<String,
                 Err(key) => set_status(&ui, i18n::tr(key), Mood::Bad),
             }
             refresh(&ui);
+            mod_updates::show(&ui);
         });
     });
 }

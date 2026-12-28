@@ -1,5 +1,6 @@
 import { Button, CheckBox } from "std-widgets.slint";
 import { Lang } from "../lang.slint";
+import { ModUpdateList, ModUpdateProgress, ModUpdatesLogic } from "mod_updates.slint";
 import { Popup } from "popup.slint";
 import { Theme } from "../theme.slint";
 
@@ -48,20 +49,44 @@ export component ProtonProgress inherits VerticalLayout {
 }
 
 export component ProtonUpdatesPopup inherits Popup {
+    property <bool> busy: ProtonLogic.busy || ModUpdatesLogic.busy;
+    property <int> count: ProtonLogic.updates.length + ModUpdatesLogic.rows.length;
+
     pure function t(key: string) -> string {
         Lang.tr(key, Lang.revision)
     }
 
-    title: t("games_proton_updates_title");
+    title: t("games_updates_title");
     accent: #ebcb8b;
     box-width: 480px;
     closable: true;
     close => { ProtonLogic.open = false; }
 
-    if ProtonLogic.updates.length == 0 && !ProtonLogic.busy : Text {
-        text: t("games_proton_updates_none");
+    if root.count == 0 && !root.busy : Text {
+        text: t("tools_updates_none");
         color: Theme.secondary;
         wrap: word-wrap;
+    }
+
+    if ModUpdatesLogic.rows.length > 0 : Text {
+        text: t("games_updates_mods");
+        color: Theme.text-strong;
+        font-weight: 700;
+    }
+
+    if ModUpdatesLogic.rows.length > 0 : ModUpdateList { enabled: !root.busy; }
+
+    if ModUpdatesLogic.busy || ModUpdatesLogic.finished : ModUpdateProgress { }
+
+    if ProtonLogic.updates.length > 0 && ModUpdatesLogic.rows.length > 0 : Rectangle {
+        height: 1px;
+        background: Theme.inner;
+    }
+
+    if ProtonLogic.updates.length > 0 : Text {
+        text: "Proton";
+        color: Theme.text-strong;
+        font-weight: 700;
     }
 
     for row in ProtonLogic.updates : HorizontalLayout {
@@ -70,7 +95,7 @@ export component ProtonUpdatesPopup inherits Popup {
         CheckBox {
             text: row.name;
             checked: row.selected;
-            enabled: !ProtonLogic.busy;
+            enabled: !root.busy;
             toggled => { row.selected = self.checked; }
         }
 
@@ -90,23 +115,36 @@ export component ProtonUpdatesPopup inherits Popup {
         alignment: end;
         spacing: 8px;
 
-        if ProtonLogic.busy : Button {
+        if root.busy : Button {
             text: t("tools_cancel");
-            clicked => { ProtonLogic.cancel(); }
+            clicked => {
+                if ModUpdatesLogic.busy {
+                    ModUpdatesLogic.cancel();
+                }
+                if ProtonLogic.busy {
+                    ProtonLogic.cancel();
+                }
+            }
         }
 
-        if !ProtonLogic.busy && ProtonLogic.updates.length > 0 : Button {
+        if !root.busy && root.count > 0 : Button {
             text: t("tools_updates_selected");
-            clicked => { ProtonLogic.update-selected(); }
+            clicked => {
+                ModUpdatesLogic.run(false);
+                ProtonLogic.update-selected();
+            }
         }
 
-        if !ProtonLogic.busy && ProtonLogic.updates.length > 0 : Button {
+        if !root.busy && root.count > 0 : Button {
             text: t("tools_updates_all");
             primary: true;
-            clicked => { ProtonLogic.update-all(); }
+            clicked => {
+                ModUpdatesLogic.run(true);
+                ProtonLogic.update-all();
+            }
         }
 
-        if !ProtonLogic.busy && ProtonLogic.updates.length == 0 : Button {
+        if !root.busy && root.count == 0 : Button {
             text: t("tools_updates_finish");
             primary: true;
             clicked => { ProtonLogic.open = false; }

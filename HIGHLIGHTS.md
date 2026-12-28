@@ -2,6 +2,16 @@
 
 Highlights der Python-Version 1.x: [legacy/HIGHLIGHTS.md](legacy/HIGHLIGHTS.md) · Highlights of the Python version 1.x: [legacy/HIGHLIGHTS.md](legacy/HIGHLIGHTS.md)
 
+### 🚀 v2.0.1 — 2026-12-28
+
+#### 🇩🇪 Deutsch
+
+* **Updates für Mods:** Die App zeigt neue Versionen von Mods wie Cyberpunk VR Port und OptiScaler an und installiert sie mit einem Klick.
+
+#### 🇬🇧 English
+
+* **Updates for mods:** the app shows new versions of mods such as Cyberpunk VR Port and OptiScaler and installs them with one click.
+
 ### 🚀 v2.0.0 — 2026-12-26
 
 #### 🇩🇪 Deutsch

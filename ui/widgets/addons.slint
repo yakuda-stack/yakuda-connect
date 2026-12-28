@@ -10,6 +10,7 @@ export struct AddonRow {
     name: string,
     info: string,
     installed: bool,
+    update: bool,
 }
 
 export global AddonsLogic {
@@ -73,6 +74,7 @@ component AddonBox inherits Rectangle {
 
             Hint {
                 text: addon.info;
+                color: addon.update ? #ebcb8b : Theme.secondary;
                 wrap: no-wrap;
                 overflow: elide;
             }
@@ -93,6 +95,7 @@ component AddonBox inherits Rectangle {
 
             Button {
                 text: "⬆";
+                primary: addon.update;
                 enabled: !root.busy;
                 clicked => { AddonsLogic.run(addon.key, "update"); }
             }

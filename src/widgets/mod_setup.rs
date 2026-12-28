@@ -3,7 +3,7 @@ use crate::logic::autostart::process_watch;
 use crate::logic::games::{backup, dead_space, my_games, prefix, steam_config};
 use crate::logic::mods::list::{self, State, Step};
 use crate::logic::mods::snapshot::{self, Reason, Snapshot};
-use crate::logic::mods::{cpp_runtime, jedi, zip_mod};
+use crate::logic::mods::{cpp_runtime, jedi, mod_updates, zip_mod};
 use crate::logic::system::{i18n, shell};
 use crate::logic::tools::{status, steam};
 use crate::tabs::games_tab;
@@ -43,6 +43,8 @@ struct View {
     old_exe: bool,
     before: Option<String>,
     snapshots: Vec<Snapshot>,
+    version: String,
+    update: Option<String>,
 }
 
 pub fn setup(ui: &MainWindow) {
@@ -116,6 +118,8 @@ pub fn show(ui: &MainWindow, appid: &str) {
     logic.set_proton_open(false);
     logic.set_settings(zip_mod::is(appid) || jedi::is(appid) || [dead_space::APPID, list::BEAT_SABER].contains(&appid));
     logic.set_updatable(zip_mod::is(appid));
+    logic.set_version("".into());
+    logic.set_update("".into());
     logic.set_cancellable(false);
     logic.set_steps(ModelRc::default());
     logic.set_snapshots(ModelRc::default());
@@ -124,6 +128,11 @@ pub fn show(ui: &MainWindow, appid: &str) {
     logic.set_open(true);
     refresh(ui);
     addons::show(ui, appid);
+}
+
+pub fn update(ui: &MainWindow, appid: &str) {
+    show(ui, appid);
+    run(ui, "zip");
 }
 
 pub fn show_restore(ui: &MainWindow, appid: &str, id: &str) {
@@ -148,7 +157,10 @@ pub fn refresh(ui: &MainWindow) {
             let _ = snapshot::note_added(&appid);
         }
         let before = snapshot::before(&appid);
+        let version = zip_mod::version(&appid);
         let view = View {
+            update: mod_updates::of(&appid, &version).filter(|_| zip_mod::installed(&appid)),
+            version,
             program,
             ready,
             removable: before.is_some(),
@@ -174,10 +186,13 @@ fn show_view(ui: &MainWindow, appid: &str, view: View) {
     logic.set_steps(ModelRc::new(VecModel::from(steps)));
     logic.set_snapshots(ModelRc::new(VecModel::from(snapshots)));
     if let Some(entry) = list::find(appid) {
-        let version = zip_mod::version(appid);
+        let unknown = view.version.is_empty() && view.ready && zip_mod::is(appid);
+        let version = if unknown { i18n::tr("mods_version_unknown") } else { view.version.clone() };
         let by = i18n::tr("mods_by").replace("{name}", &entry.author);
         logic.set_author(if version.is_empty() { by.into() } else { format!("{by} · {version}").into() });
     }
+    logic.set_version(view.version.as_str().into());
+    logic.set_update(view.update.unwrap_or_default().into());
     let shared = if jedi::is(appid) { i18n::tr("mods_program_shared") } else { String::new() };
     let info: Vec<String> = [view.program.clone().unwrap_or_default(), shared].into_iter().filter(|text| !text.is_empty()).collect();
     logic.set_program_installed(view.program.is_some());
@@ -246,6 +261,11 @@ fn run(ui: &MainWindow, action: &str) {
         }
         "guide" => {
             shell::open_url(&entry.guide);
+        }
+        "news" => {
+            if let Some(page) = zip_mod::news_page(&appid) {
+                shell::open_url(&page);
+            }
         }
         "mod-page" => {
             shell::open_url(dead_space::MOD_PAGE);
@@ -369,7 +389,8 @@ fn act(ui: &MainWindow, appid: &str, action: &str) {
 fn install_zip(ui: &MainWindow, appid: &str) {
     let appid = appid.to_string();
     let weak = ui.as_weak();
-    let tip = appid == zip_mod::CYBERPUNK && !zip_mod::installed(&appid);
+    let again = zip_mod::installed(&appid);
+    let tip = appid == zip_mod::CYBERPUNK && !again;
     ui.global::<ModSetupLogic>().set_cancellable(true);
     work_on_files(ui, "mods_zip_searching", move || {
         let report = |percent: u64| {
@@ -382,6 +403,9 @@ fn install_zip(ui: &MainWindow, appid: &str) {
             logic.set_cancellable(false);
             logic.set_cyberpunk_tip(show_tip);
         });
+        if again {
+            return result.map(|()| i18n::tr("mods_update_done").replace("{version}", &zip_mod::version(&appid)));
+        }
         result.map(|()| i18n::tr(if appid == zip_mod::CYBERPUNK { "mods_zip_done_cyberpunk" } else { "mods_zip_done" }))
     });
 }

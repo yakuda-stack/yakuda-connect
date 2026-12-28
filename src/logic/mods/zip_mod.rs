@@ -132,12 +132,23 @@ pub fn cancel() {
     STOP.store(true, Ordering::SeqCst);
 }
 
+pub fn cancelled() -> bool {
+    STOP.load(Ordering::SeqCst)
+}
+
+pub fn latest(appid: &str) -> Result<String, &'static str> {
+    newest(find(appid).ok_or("mods_zip_no_game")?).map(|release| release.version)
+}
+
+pub fn news_page(appid: &str) -> Option<String> {
+    find(appid).map(|entry| format!("https://github.com/{}/releases", entry.repo))
+}
+
 pub fn install(appid: &str, report: &dyn Fn(u64)) -> Result<(), &'static str> {
     start();
     let entry = find(appid).ok_or("mods_zip_no_game")?;
     let game = list::game_dir(appid).filter(|game| has_windows(entry, game)).ok_or("mods_zip_no_game")?;
-    let releases = appimage::github(&format!("{API}/{}/releases?per_page=30", entry.repo)).map_err(|_| "games_proton_no_answer")?;
-    let release = pick(&releases, entry).ok_or("mods_zip_no_release")?;
+    let release = newest(entry)?;
 
     let dir = home().join(CACHE_DIR);
     let file = dir.join(format!("{appid}.zip"));
@@ -179,6 +190,11 @@ pub struct Release {
     url: String,
     size: u64,
     sha256: String,
+}
+
+fn newest(entry: &ZipMod) -> Result<Release, &'static str> {
+    let releases = appimage::github(&format!("{API}/{}/releases?per_page=30", entry.repo)).map_err(|_| "games_proton_no_answer")?;
+    pick(&releases, entry).ok_or("mods_zip_no_release")
 }
 
 fn pick(releases: &Value, entry: &ZipMod) -> Option<Release> {

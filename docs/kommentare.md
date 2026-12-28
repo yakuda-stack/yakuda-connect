@@ -625,6 +625,22 @@ Explanations for parts that are not obvious at first sight. Claude leaves no com
 ### `merge`
 - Beim Aktualisieren bleiben eigene Werte in der Einstellungsdatei, nur neue Einträge kommen dazu.
 
+## Updates für Mods: `src/logic/mods/mod_updates.rs`, `src/widgets/mod_updates.rs`
+
+### `check` / `look`
+- Gesucht wird einmal pro App-Start, nur für Mods, die installiert sind. `LATEST` merkt sich die neueste Version pro Mod (Schlüssel = Steam-Nummer) und pro Zusatz (Schlüssel = z. B. `optiscaler`), nur solange die App läuft.
+- Ist GitHub nicht erreichbar (z. B. App startet mit dem PC, das WLAN ist noch nicht da), versucht `look` es nach 1 Minute und dann nach 10 Minuten noch einmal. Danach erst beim nächsten Start.
+- Ist „Nach Updates suchen“ in den Einstellungen aus, wird nichts geladen und nichts angezeigt. Beim Einschalten sucht die App gleich.
+
+### `available` / `of`
+- Verglichen wird immer mit der Version, die gerade installiert ist. Nach dem Update verschwindet der Hinweis deshalb von selbst.
+- „Update“ heißt: andere Version als die neueste, nicht unbedingt eine höhere Zahl. Zieht ein Autor eine kaputte Version zurück, bietet die App die vorige an.
+- Von Hand installierte Mods haben keine gemerkte Version. Dort steht „Version unbekannt“, ein Update wird nicht angezeigt. „Neu installieren“ holt die neueste und merkt sie sich.
+
+### `run` / `install`
+- Ein Mod nach dem anderen. Läuft das Spiel noch oder geht einer schief, macht die App mit dem nächsten weiter und nennt am Ende die Fehler. „Abbrechen“ beendet die ganze Reihe.
+- Vor `run` setzt `zip_mod::start` das alte „Abbrechen“ zurück, sonst würde die Reihe nach dem ersten Mod aufhören.
+
 ## `src/logic/tools/install.rs`
 
 ### `remove_any`

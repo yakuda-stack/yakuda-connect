@@ -5,6 +5,23 @@ Bis Version 1.6.3 war yakuda-connect in Python geschrieben. Diese Änderungen st
 Up to version 1.6.3 yakuda-connect was written in Python. Those changes are in [legacy/CHANGELOG.md](legacy/CHANGELOG.md). What differs between the two: [VERGLEICH.md](VERGLEICH.md).
 
 
+### 🚀 v2.0.1 — 2026-12-28
+
+#### 🇩🇪 Deutsch
+
+* **Neu: Updates für Mods.** Die App sucht bei jedem Start auf GitHub nach neuen Versionen von Cyberpunk VR Port, Portal VR, Portal 2 VR und L4D2 VR, dazu OptiScaler, OpenXR CAS und VR Performance Toolkit.
+* **Modding-Seite:** Gibt es etwas Neues, steht dort zum Beispiel „v0.1.6 → v0.1.7“ mit dem Knopf „⬆ Aktualisieren“. Im Fenster des Mods zeigt „Was ist neu?“ die Neuerungen.
+* **Ein Fenster für alles:** Die Zahl bei „Games“ in der Seitenleiste zählt jetzt Mods und Proton zusammen. Ein Klick aktualisiert alle oder nur die ausgewählten.
+* **Abschaltbar** mit „Nach Updates für Tools, Mods und die App suchen“ in den Einstellungen.
+
+#### 🇬🇧 English
+
+* **New: updates for mods.** On every start the app looks on GitHub for new versions of Cyberpunk VR Port, Portal VR, Portal 2 VR and L4D2 VR, plus OptiScaler, OpenXR CAS and VR Performance Toolkit.
+* **Modding page:** if there is something new, it shows for example "v0.1.6 → v0.1.7" with the button "⬆ Update". "What's new?" in the window of the mod shows the changes.
+* **One window for everything:** the number next to "Games" in the sidebar now counts mods and Proton together. One click updates all or only the selected ones.
+* **Can be turned off** with "Check for tool, mod and app updates" in the settings.
+
+
 ### 🚀 v2.0.0 — 2026-12-26
 
 #### 🇩🇪 Deutsch

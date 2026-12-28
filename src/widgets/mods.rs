@@ -1,13 +1,13 @@
 use crate::logic::games::covers;
 use crate::logic::mods::list::{self, State};
 use crate::logic::mods::mods_list::{self, Mod};
-use crate::logic::mods::own_links;
+use crate::logic::mods::{mod_updates as updates, own_links, zip_mod};
 use crate::logic::profiles::lock;
 use crate::logic::system::{i18n, shell};
 use crate::logic::tools::{appimage, catalog, icons, launch, status, steam};
 use crate::tabs::{games_tab, tools_tab};
 use crate::widgets::game_settings::Mood;
-use crate::widgets::{add_mod, mod_setup, vr_check};
+use crate::widgets::{add_mod, mod_setup, mod_updates, vr_check};
 use crate::{MainWindow, ModRow, ModSetupLogic, ModTool, ModsLogic};
 use slint::{ComponentHandle, Image, Model, ModelRc, VecModel};
 use std::cell::RefCell;
@@ -34,11 +34,13 @@ struct Info {
     step: usize,
     steps: usize,
     step_key: &'static str,
+    update: String,
 }
 
 pub fn setup(ui: &MainWindow) {
     mod_setup::setup(ui);
     add_mod::setup(ui);
+    mod_updates::setup(ui);
     let logic = ui.global::<ModsLogic>();
 
     let weak = ui.as_weak();
@@ -93,6 +95,7 @@ pub fn refresh(ui: &MainWindow) {
         mod_setup::refresh(ui);
     }
     refresh_rows(ui);
+    mod_updates::show(ui);
 }
 
 pub fn refresh_rows(ui: &MainWindow) {
@@ -155,7 +158,14 @@ fn read(entry: &'static Mod, installed: bool) -> Info {
         step: open.unwrap_or_default() + 1,
         steps: steps.len(),
         step_key: open.map(|open| steps[open].key).unwrap_or_default(),
+        update: if installed { update_text(&entry.appid) } else { String::new() },
     }
+}
+
+fn update_text(appid: &str) -> String {
+    let have = zip_mod::version(appid);
+    let version = updates::of(appid, &have).filter(|_| zip_mod::installed(appid));
+    version.map(|version| format!("{have} → {version}")).unwrap_or_default()
 }
 
 fn row(info: &Info) -> ModRow {
@@ -192,6 +202,7 @@ fn row(info: &Info) -> ModRow {
         action: action.into(),
         own: false,
         site: entry.site.as_str().into(),
+        update: info.update.as_str().into(),
     }
 }
 
@@ -232,6 +243,7 @@ fn run(ui: &MainWindow, appid: &str, action: &str) {
     let Some(entry) = list::find(appid) else { return; };
     match (action, entry.tool.as_deref()) {
         ("open", _) => mod_setup::show(ui, appid),
+        ("update", _) => mod_setup::update(ui, appid),
         ("play", _) => vr_check::before_start(ui, appid, &entry.name, move |ui| play(ui, entry)),
         ("store", _) => {
             shell::open_url(&format!("steam://store/{appid}"));

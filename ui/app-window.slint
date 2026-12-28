@@ -8,6 +8,7 @@ import { GamesTab, GamesLogic } from "tabs/games.slint";
 import { ControlsLogic, ControlsTab, UnsavedPopup } from "tabs/controls.slint";
 import { SettingsTab } from "tabs/settings.slint";
 import { ProtonLogic, ProtonUpdatesPopup } from "widgets/proton_updates.slint";
+import { ModUpdatesLogic } from "widgets/mod_updates.slint";
 import { GoneGamesLogic, GoneGamesPopup } from "widgets/gone_games.slint";
 import { ProtonChangedLogic, ProtonChangedPopup } from "widgets/proton_changed.slint";
 import { BindingEditorLogic, BindingEditorPopup } from "widgets/binding_editor.slint";
@@ -138,7 +139,7 @@ export component MainWindow inherits Window {
                     enabled: InstallLogic.all-installed || index == 0 || index == 6;
                     badge: !InstallLogic.all-installed || LockLogic.on ? ""
                         : index == 3 && ToolsLogic.update-count > 0 ? "⬆ " + ToolsLogic.update-count
-                        : index == 4 && ProtonLogic.updates.length > 0 ? "⬆ " + ProtonLogic.updates.length : "";
+                        : index == 4 && ProtonLogic.updates.length + ModUpdatesLogic.rows.length > 0 ? "⬆ " + (ProtonLogic.updates.length + ModUpdatesLogic.rows.length) : "";
                     clicked => {
                         root.active-tab = index;
                     }
@@ -147,6 +148,10 @@ export component MainWindow inherits Window {
                             if !ProtonLogic.busy {
                                 ProtonLogic.status = "";
                                 ProtonLogic.finished = false;
+                            }
+                            if !ModUpdatesLogic.busy {
+                                ModUpdatesLogic.status = "";
+                                ModUpdatesLogic.finished = false;
                             }
                             ProtonLogic.open = true;
                         } else {
@@ -318,6 +323,7 @@ export { TerminalItem, TerminalLogic } from "widgets/terminal.slint";
 export { CommandsLogic } from "widgets/terminal_commands.slint";
 export { Leftover, LeftoversLogic } from "widgets/leftovers.slint";
 export { OscProgram, OscQueryLogic } from "widgets/osc_query.slint";
+export { ModUpdateRow, ModUpdatesLogic } from "widgets/mod_updates.slint";
 export { ProtonLogic, ProtonUpdate } from "widgets/proton_updates.slint";
 export { GoneGame, GoneGamesLogic } from "widgets/gone_games.slint";
 export { ChangedGame, ProtonChangedLogic } from "widgets/proton_changed.slint";

@@ -2,7 +2,7 @@ use crate::logic::system::{i18n, renderer, vr_backup};
 use crate::logic::config::{online, settings as app_settings};
 use crate::logic::tools::{external, updates};
 use crate::tabs::tools_tab;
-use crate::widgets::{design, tray};
+use crate::widgets::{design, mod_updates, tray};
 use crate::{Lang, LangItem, MainWindow, SettingsLogic, ToolsLogic};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
@@ -56,6 +56,7 @@ pub fn setup(ui: &MainWindow) {
         updates::set_enabled(on);
         if let Some(ui) = weak.upgrade() {
             ui.global::<ToolsLogic>().invoke_refresh_tools();
+            mod_updates::look(&ui);
         }
     });
 

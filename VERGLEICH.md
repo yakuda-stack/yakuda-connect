@@ -8,9 +8,9 @@ What can the Python version do, what can the Rust version do, and where do they 
 
 ---
 
-## 📌 Aktueller Stand / Current state — 2026-12-26
+## 📌 Aktueller Stand / Current state — 2026-12-28
 
-**Python v1.6.3** (fertig, Veröffentlichung steht an / ready, release coming up) · **Rust v2.0.0** (bereit zum Release / ready for release)
+**Python v1.6.3** (letzte Python-Version / last Python version) · **Rust v2.0.1** (bereit zum Release / ready for release)
 
 ### 🇩🇪 Deutsch
 
@@ -160,6 +160,7 @@ What can the Python version do, what can the Rust version do, and where do they 
 | Steam als Flatpak: Rechte für WiVRn setzen | ❌ | ➕ (Knopf „Steam freigeben“) |
 | Games-Tab: Einstellungen als Vorschlag einreichen | ✅ (GitHub-Issue) | ✅ (direkt ins Discord, mit Bewertung) |
 | Reiter „Modding“: eigene Mods verlinken und einreichen | – | ➕ |
+| Reiter „Modding“: Updates für Mods und Zusätze anzeigen und installieren | – | ➕ |
 | Spiele- und Mod-Liste von GitHub ohne App-Update | – | ➕ (nur mit Zustimmung) |
 
 **Einstellungen & App**
@@ -339,6 +340,7 @@ What can the Python version do, what can the Rust version do, and where do they 
 | Steam as a Flatpak: set the permissions for WiVRn | ❌ | ➕ (button "Allow access") |
 | Games tab: submit settings as a suggestion | ✅ (GitHub issue) | ✅ (straight to Discord, with a rating) |
 | Modding page: link and submit own mods | – | ➕ |
+| Modding page: show and install updates for mods and add-ons | – | ➕ |
 | Game and mod lists from GitHub without an app update | – | ➕ (only if you agree) |
 
 **Settings & app**
@@ -371,6 +373,16 @@ What can the Python version do, what can the Rust version do, and where do they 
 ---
 
 ## 🕓 Verlauf / History
+
+### 2026-12-28 — Python v1.6.3 · Rust v2.0.1
+
+#### 🇩🇪 Deutsch
+
+* **Neu in Rust:** Die App sucht bei jedem Start nach Updates für Mods und Zusätze und zeigt sie zusammen mit den Proton-Updates.
+
+#### 🇬🇧 English
+
+* **New in Rust:** on every start the app looks for updates of mods and add-ons and shows them together with the Proton updates.
 
 ### 2026-12-25 — Python v1.6.3 · Rust v0.1.0
 

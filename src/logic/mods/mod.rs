@@ -3,6 +3,7 @@ pub mod cpp_runtime;
 pub mod game_files;
 pub mod jedi;
 pub mod list;
+pub mod mod_updates;
 pub mod mods_list;
 pub mod own_links;
 pub mod snapshot;
