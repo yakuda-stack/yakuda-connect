@@ -39,6 +39,8 @@ export global ModSetupLogic {
     in-out property <[ModStep]> steps;
     in-out property <bool> loaded: false;
     in-out property <bool> ready: false;
+    in-out property <bool> differs: false;
+    in-out property <bool> optimizable: false;
     in-out property <bool> removable: false;
     in-out property <bool> old-exe: false;
     in-out property <bool> settings: false;
@@ -85,7 +87,7 @@ component StepRow inherits HorizontalLayout {
     Text {
         width: 16px;
         text: step.state == 1 ? "✔" : step.state == 2 ? "✖" : "○";
-        color: step.state == 1 ? #a3be8c : step.state == 2 ? Theme.danger : step.current ? #ebcb8b : Theme.secondary;
+        color: step.state == 1 ? #a3be8c : step.state == 2 ? Theme.danger : step.current || step.state == 3 ? #ebcb8b : Theme.secondary;
     }
 
     VerticalLayout {
@@ -99,21 +101,21 @@ component StepRow inherits HorizontalLayout {
             wrap: word-wrap;
         }
 
-        if step.current && step.detail != "" : Text {
+        if (step.current || step.state == 3) && step.detail != "" : Text {
             text: step.detail;
             color: Theme.secondary;
             font-size: 12px;
             wrap: word-wrap;
         }
 
-        if step.current && step.actions.length > 0 : HorizontalLayout {
+        if (step.current || step.state == 3) && step.actions.length > 0 : HorizontalLayout {
             alignment: start;
             spacing: 8px;
             padding-top: 3px;
 
             for action[index] in step.actions : Button {
                 text: action.text;
-                primary: index == step.actions.length - 1;
+                primary: step.current && index == step.actions.length - 1;
                 enabled: !ModSetupLogic.busy;
                 clicked => { ModSetupLogic.run(action.key); }
             }
@@ -321,6 +323,8 @@ export component ModSetupPopup inherits Popup {
     closable: !ModSetupLogic.busy && !AddonsLogic.busy && !GameSettingsLogic.busy;
     action-text: ModSetupLogic.ready && !ModSetupLogic.busy ? ModSetupLogic.play-text : "";
     action-clicked => { ModSetupLogic.run("play"); }
+    extra-text: ModSetupLogic.optimizable && !ModSetupLogic.busy && !GameSettingsLogic.busy && !ProtonLogic.busy ? t("games_optimize_btn") : "";
+    extra-clicked => { ModSetupLogic.run("optimize"); }
     close => {
         ModSetupLogic.open = false;
         if !ProtonLogic.busy {
@@ -352,6 +356,21 @@ export component ModSetupPopup inherits Popup {
                 Text {
                     text: "✔ " + t("mods_ready_long");
                     color: #a3be8c;
+                }
+            }
+
+            if ModSetupLogic.optimizable : Text {
+                text: t("mods_differs_info");
+                color: #ebcb8b;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+
+            if ModSetupLogic.ready && ModSetupLogic.differs : VerticalLayout {
+                spacing: 0px;
+
+                for step in ModSetupLogic.steps : VerticalLayout {
+                    if step.state == 3 && step.actions[0].key != "optimize" : StepRow { step: step; }
                 }
             }
 

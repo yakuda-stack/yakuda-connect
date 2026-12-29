@@ -1,4 +1,4 @@
-use crate::logic::system::log;
+use crate::logic::system::{log, scale};
 use crate::logic::system::terminals::{self, Terminal};
 use std::io::Read;
 use std::path::PathBuf;
@@ -197,6 +197,7 @@ pub fn try_terminal(terminal: &Terminal, text: &str) -> bool {
 fn plain_command(name: &str, flags: &[&str]) -> Command {
     let mut command = Command::new(name);
     command.args(flags);
+    scale::keep_from(&mut command);
     command
 }
 
@@ -204,6 +205,7 @@ fn waiting_command(name: &str, flags: &[&str]) -> Command {
     let script = WAIT_SCRIPT.replace("\"$@\" &", &format!("setsid {} {} bash -c {} \"$file\" \"$@\" &", quote(name), flags.iter().map(|flag| quote_if_needed(flag)).collect::<Vec<_>>().join(" "), quote(NOTE_PID)));
     let mut command = Command::new("bash");
     command.args(["-c", &script, name]);
+    scale::keep_from(&mut command);
     command
 }
 

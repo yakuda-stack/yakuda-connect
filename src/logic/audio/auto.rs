@@ -43,7 +43,11 @@ struct Worker {
 }
 
 pub fn choice(kind: Kind) -> String {
-    settings::get(&choice_key(kind)).unwrap_or_default()
+    chosen_or_headset(settings::get(&choice_key(kind)))
+}
+
+fn chosen_or_headset(saved: Option<String>) -> String {
+    saved.unwrap_or_else(|| HEADSET.into())
 }
 
 pub fn choice_text(kind: Kind) -> String {
@@ -333,6 +337,13 @@ mod tests {
         let names = ["speakers", "headphones"].map(String::from);
         assert_eq!(after_vr("speakers", Some(&headset), Some(&headphones), &names), Some(headphones.clone()));
         assert_eq!(after_vr("headphones", Some(&headset), Some(&headphones), &names), None);
+    }
+
+    #[test]
+    fn the_headset_is_the_default() {
+        assert_eq!(chosen_or_headset(None), HEADSET);
+        assert_eq!(chosen_or_headset(Some(String::new())), "");
+        assert_eq!(chosen_or_headset(Some("speakers".into())), "speakers");
     }
 
     #[test]

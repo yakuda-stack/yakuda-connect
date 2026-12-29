@@ -8,7 +8,7 @@ use crate::logic::system::{i18n, log};
 use crate::logic::tools::{catalog, status, wayvr_design};
 use crate::tabs::{dashboard_tab, games_tab, settings_tab};
 use crate::widgets::{audio, design, old_tools, performance, tray, wayvr_design as wayvr};
-use crate::{DashboardLogic, FirstRunChoice, FirstRunLogic, GoneGamesLogic, InstallLogic, MainWindow, OldToolsLogic, PerformanceLogic, PerformanceRow, ProfileWindow, ProfilesLogic, ProtonChangedLogic, ProtonLogic, ToolsLogic, TourLogic, WayvrLogic, XrizerLogic};
+use crate::{DashboardLogic, FirstRunChoice, FirstRunLogic, GoneGamesLogic, InstallLogic, MainWindow, OldToolsLogic, PerformanceLogic, PerformanceRow, ProfileWindow, ProfilesLogic, ProtonChangedLogic, ProtonLogic, ReadyMadeLogic, ToolsLogic, TourLogic, WayvrLogic, XrizerLogic};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
@@ -185,6 +185,7 @@ pub fn may_start(ui: &MainWindow) -> bool {
     || ui.global::<FirstRunLogic>().get_open()
     || ui.global::<XrizerLogic>().get_open()
     || ui.global::<OldToolsLogic>().get_open()
+    || ui.global::<ReadyMadeLogic>().get_open()
     || install.get_aur_missing_popup()
     || tools.get_updates_open()
     || tools.get_obsolete_open()

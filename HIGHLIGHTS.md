@@ -2,6 +2,22 @@
 
 Highlights der Python-Version 1.x: [legacy/HIGHLIGHTS.md](legacy/HIGHLIGHTS.md) · Highlights of the Python version 1.x: [legacy/HIGHLIGHTS.md](legacy/HIGHLIGHTS.md)
 
+### 🚀 v2.0.2 — 2026-12-29
+
+#### 🇩🇪 Deutsch
+
+* **VR-Ton von selbst:** Mikrofon und Kopfhörer wechseln beim Verbinden automatisch auf die Brille, und WayVR startet, sobald sie da sind.
+* **Eigene Startparameter bei Mods:** „In VR spielen“ bleibt da, auch wenn du von der Empfehlung abweichst. „Optimieren“ ist nur noch ein Angebot.
+* **Größe einstellbar:** Die Oberfläche lässt sich von 50 bis 200 % einstellen. Danke an BarkBarklington für die Idee!
+* **Ohne Kompilieren:** Das neue AUR-Paket `yakuda-connect-bin` ist in Sekunden installiert. Danke an Ketsu Anaguma für die Idee!
+
+#### 🇬🇧 English
+
+* **VR sound by itself:** microphone and headphones switch to the headset when it connects, and WayVR starts as soon as they are there.
+* **Your own launch options for mods:** "Play in VR" stays, even if you differ from the recommendation. "Optimize" is now just an offer.
+* **Adjustable size:** the interface can be set from 50 to 200 %. Thanks to BarkBarklington for the idea!
+* **Without compiling:** the new AUR package `yakuda-connect-bin` is installed in seconds. Thanks to Ketsu Anaguma for the idea!
+
 ### 🚀 v2.0.1 — 2026-12-28
 
 #### 🇩🇪 Deutsch

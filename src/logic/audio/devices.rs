@@ -60,6 +60,10 @@ pub fn set_default(kind: Kind, name: &str) -> bool {
     shell::run_ok("pactl", &[&format!("set-default-{}", kind.word()), name])
 }
 
+pub fn headset_has(kind: Kind) -> bool {
+    list(kind).iter().any(|device| device.name == kind.headset())
+}
+
 pub fn is_headset(name: &str) -> bool {
     name.to_lowercase().contains("wivrn")
 }

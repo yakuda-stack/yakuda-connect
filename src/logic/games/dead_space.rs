@@ -3,7 +3,7 @@ use crate::logic::games::prefix::Prefix;
 use crate::logic::games::{optimize, proton};
 use crate::logic::install::distro::{self, Distro};
 use crate::logic::system::download::download_until;
-use crate::logic::mods::list::{State, Step};
+use crate::logic::mods::list::{OPTIMIZE, State, Step};
 use crate::logic::system::{gpu, shell};
 use crate::logic::tools::{appimage, status, steam};
 use crate::tabs::streaming_tab::GPU_KEY;
@@ -77,7 +77,7 @@ pub fn steps() -> Vec<Step> {
     let status = status();
     let problem = |key| Step { key, state: State::Problem, actions: &[] };
     let mut steps = vec![
-        Step::new(status.settings, "mods_step_ds_settings", &["optimize"]),
+        Step::new(status.settings, "mods_step_ds_settings", &[OPTIMIZE]).free(status.mod_installed),
         Step::new(status.started, "mods_step_ds_start", &["start"]),
     ];
     if !status.mod_installed && !status.protontricks {

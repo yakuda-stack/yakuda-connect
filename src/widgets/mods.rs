@@ -1,5 +1,5 @@
 use crate::logic::games::covers;
-use crate::logic::mods::list::{self, State};
+use crate::logic::mods::list::{self, Step};
 use crate::logic::mods::mods_list::{self, Mod};
 use crate::logic::mods::{mod_updates as updates, own_links, zip_mod};
 use crate::logic::profiles::lock;
@@ -30,6 +30,8 @@ struct Info {
     entry: &'static Mod,
     installed: bool,
     ready: bool,
+    differs: bool,
+    optimizable: bool,
     tool: bool,
     step: usize,
     steps: usize,
@@ -149,11 +151,13 @@ fn fits(row: &ModRow, filter: i32) -> bool {
 
 fn read(entry: &'static Mod, installed: bool) -> Info {
     let steps = if installed { list::steps(&entry.appid) } else { Vec::new() };
-    let open = steps.iter().position(|step| step.state != State::Done);
+    let open = steps.iter().position(Step::blocks);
     Info {
         entry,
         installed,
         ready: installed && list::ready(&entry.appid),
+        differs: list::differs(&steps),
+        optimizable: list::optimizable(&steps),
         tool: entry.tool.as_deref().is_some_and(list::tool_installed),
         step: open.unwrap_or_default() + 1,
         steps: steps.len(),
@@ -182,7 +186,7 @@ fn row(info: &Info) -> ModRow {
             (with_tool("mods_tool_missing"), with_tool("mods_tool_install"), "tool-install", Mood::Info)
         }
     } else if info.ready {
-        (i18n::tr("mods_ready"), i18n::tr("mods_play_btn"), "play", Mood::Good)
+        (i18n::tr(if info.differs { "mods_ready_differs" } else { "mods_ready" }), i18n::tr("mods_play_btn"), "play", Mood::Good)
     } else {
         let step = i18n::tr("mods_step").replace("{n}", &info.step.to_string()).replace("{all}", &info.steps.to_string());
         let button = if info.step > 1 { "mods_continue_btn" } else { "mods_setup_btn" };
@@ -203,6 +207,7 @@ fn row(info: &Info) -> ModRow {
         own: false,
         site: entry.site.as_str().into(),
         update: info.update.as_str().into(),
+        optimizable: info.optimizable,
     }
 }
 
@@ -244,6 +249,7 @@ fn run(ui: &MainWindow, appid: &str, action: &str) {
     match (action, entry.tool.as_deref()) {
         ("open", _) => mod_setup::show(ui, appid),
         ("update", _) => mod_setup::update(ui, appid),
+        (list::OPTIMIZE, _) => mod_setup::optimize(ui, appid),
         ("play", _) => vr_check::before_start(ui, appid, &entry.name, move |ui| play(ui, entry)),
         ("store", _) => {
             shell::open_url(&format!("steam://store/{appid}"));

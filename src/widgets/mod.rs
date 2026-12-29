@@ -34,6 +34,7 @@ pub mod performance;
 pub mod profiles;
 pub mod proton_changed;
 pub mod proton_updates;
+pub mod ready_made;
 pub mod slint_extras;
 pub mod steam_access;
 pub mod terminal;

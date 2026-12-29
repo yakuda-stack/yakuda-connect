@@ -1,6 +1,6 @@
 # Maintainer: steven (yakuda) <yakuda@outlook.de>
 pkgname=yakuda-connect
-pkgver=2.0.1
+pkgver=2.0.2
 pkgrel=1
 pkgdesc="Manage WiVRn, VR games and controller bindings on Linux (Rust)"
 arch=('x86_64')

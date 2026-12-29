@@ -1,4 +1,4 @@
-use crate::logic::system::{i18n, renderer, vr_backup};
+use crate::logic::system::{i18n, renderer, scale, vr_backup};
 use crate::logic::config::{online, settings as app_settings};
 use crate::logic::tools::{external, updates};
 use crate::tabs::tools_tab;
@@ -95,6 +95,17 @@ pub fn setup(ui: &MainWindow) {
     let weak = ui.as_weak();
     settings.on_renderer_changed(move |index| {
         renderer::save_index(index);
+        if let Some(ui) = weak.upgrade() {
+            ui.global::<SettingsLogic>().set_restart_needed(true);
+        }
+    });
+
+    settings.set_scales(ModelRc::new(VecModel::from(scale::PERCENT.to_vec())));
+    settings.set_scale_index(scale::index());
+
+    let weak = ui.as_weak();
+    settings.on_scale_changed(move |index| {
+        scale::save_index(index);
         if let Some(ui) = weak.upgrade() {
             ui.global::<SettingsLogic>().set_restart_needed(true);
         }

@@ -20,6 +20,7 @@ export struct ModRow {
     own: bool,
     site: string,
     update: string,
+    optimizable: bool,
 }
 
 export struct ModTool {
@@ -217,6 +218,12 @@ component ModCard inherits Rectangle {
                     text: root.narrow ? "⬆" : "⬆ " + t("games_proton_update_btn");
                     enabled: !ModsLogic.busy && !LockLogic.on;
                     clicked => { ModsLogic.run(entry.appid, "update"); }
+                }
+
+                if entry.optimizable && !root.narrow : UpdateButton {
+                    text: t("games_optimize_btn");
+                    enabled: !ModsLogic.busy && !LockLogic.on;
+                    clicked => { ModsLogic.run(entry.appid, "optimize"); }
                 }
 
                 if entry.action == "play" || entry.action == "tool-start" : PlayButton {

@@ -15,6 +15,7 @@ const BS_INSTANCES: &str = "BSInstances";
 const BS_SETTINGS: [&str; 2] = [".config/bs-manager/config.json", ".config/BSManager/config.json"];
 const BS_FOLDER: &str = "installation-folder";
 const PLUGINS: &str = "Plugins";
+pub const OPTIMIZE: &str = "optimize";
 
 pub fn mods() -> &'static [Mod] {
     &mods_list::list().mods
@@ -33,6 +34,7 @@ pub enum State {
     Open,
     Done,
     Problem,
+    Optional,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -45,6 +47,14 @@ pub struct Step {
 impl Step {
     pub fn new(done: bool, key: &'static str, actions: &'static [&'static str]) -> Step {
         Step { key, state: if done { State::Done } else { State::Open }, actions }
+    }
+
+    pub fn free(self, free: bool) -> Step {
+        Step { state: if free && self.blocks() { State::Optional } else { self.state }, ..self }
+    }
+
+    pub fn blocks(&self) -> bool {
+        matches!(self.state, State::Open | State::Problem)
     }
 }
 
@@ -92,7 +102,15 @@ pub fn steps(appid: &str) -> Vec<Step> {
 }
 
 pub fn done(steps: &[Step]) -> bool {
-    !steps.is_empty() && steps.iter().all(|step| step.state == State::Done)
+    !steps.is_empty() && !steps.iter().any(Step::blocks)
+}
+
+pub fn differs(steps: &[Step]) -> bool {
+    done(steps) && steps.iter().any(|step| step.state == State::Optional)
+}
+
+pub fn optimizable(steps: &[Step]) -> bool {
+    done(steps) && steps.iter().any(|step| step.state == State::Optional && step.actions.contains(&OPTIMIZE))
 }
 
 pub fn ready(appid: &str) -> bool {
@@ -153,6 +171,19 @@ mod tests {
         assert!(!shown(zip_mod::PORTAL, false));
         assert!(shown(zip_mod::PORTAL, true));
         assert!(shown(zip_mod::PORTAL_2, false));
+    }
+
+    #[test]
+    fn own_launch_options_do_not_block_the_game() {
+        let settings = Step::new(false, "settings", &[OPTIMIZE]);
+        let conflict = Step { key: "conflict", state: State::Problem, actions: &["settings"] };
+        let mod_there = Step::new(true, "mod", &[]);
+        assert!(!done(&[settings, mod_there]));
+        assert!(!optimizable(&[settings.free(false), mod_there]));
+        assert!(done(&[settings.free(true), mod_there]) && optimizable(&[settings.free(true), mod_there]));
+        assert!(differs(&[conflict.free(true), mod_there]) && !optimizable(&[conflict.free(true), mod_there]));
+        assert!(!done(&[settings.free(true), Step::new(false, "mod", &[])]));
+        assert!(!differs(&[Step::new(true, "settings", &[OPTIMIZE]).free(true), mod_there]));
     }
 
     #[test]

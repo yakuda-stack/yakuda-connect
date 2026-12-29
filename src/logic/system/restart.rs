@@ -1,4 +1,4 @@
-use crate::logic::system::log;
+use crate::logic::system::{log, scale};
 use std::env;
 use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
@@ -31,7 +31,7 @@ pub fn run_if_asked() {
         return;
     };
     log::info(format!("restart: {}", program.display()));
-    let err = Command::new(&program).args(env::args_os().skip(1)).exec();
+    let err = scale::keep_from(Command::new(&program).args(env::args_os().skip(1))).exec();
     log::warn(format!("restart: {err}"));
     eprintln!("{}: {err}", program.display());
 }

@@ -30,9 +30,12 @@ export global SettingsLogic {
     in-out property <int> language-index: 0;
     in-out property <bool> app-open: false;
     in-out property <int> renderer-index: 0;
+    in property <[int]> scales;
+    in-out property <int> scale-index: 0;
     in-out property <bool> restart-needed: false;
     callback language-changed(int);
     callback renderer-changed(int);
+    callback scale-changed(int);
     callback app-open-changed(bool);
     in-out property <bool> external-updates: false;
     callback external-updates-changed(bool);
@@ -253,6 +256,31 @@ export component SettingsTab {
                                 clicked => {
                                     SettingsLogic.renderer-index = 1;
                                     SettingsLogic.renderer-changed(1);
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 10px;
+                        alignment: start;
+
+                        Text {
+                            width: 80px;
+                            text: t("scale_label");
+                            color: Theme.secondary;
+                            vertical-alignment: center;
+                        }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+
+                            for percent[i] in SettingsLogic.scales : ChoiceButton {
+                                label: percent == 0 ? t("scale_auto") : percent;
+                                active: i == SettingsLogic.scale-index;
+                                clicked => {
+                                    SettingsLogic.scale-index = i;
+                                    SettingsLogic.scale-changed(i);
                                 }
                             }
                         }

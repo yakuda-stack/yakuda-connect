@@ -184,7 +184,8 @@
         "files": [["d3d9.dll"], ["openvr_api.dll"]],
         "own_dirs": ["VR"],
         "settings_file": "VR/config.txt",
-        "conflicts": ["-vulkan", "-fullscreen", "-full"]
+        "conflicts": ["-vulkan", "-fullscreen", "-full"],
+        "must_have": ["-insecure"]
       }
     },
     {

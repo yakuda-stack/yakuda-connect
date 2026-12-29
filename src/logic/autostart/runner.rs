@@ -1,5 +1,5 @@
 use crate::logic::autostart::apps::App;
-use crate::logic::system::i18n;
+use crate::logic::system::{i18n, scale};
 use crate::logic::system::shell::{self, run_ok};
 use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, Stdio};
@@ -230,7 +230,7 @@ fn spawn(app: &App) -> Option<Child> {
         {
             return Some(child);
         }
-        Command::new("bash")
+        scale::keep_from(&mut Command::new("bash"))
         .args(["-c", cmd])
         .stdin(Stdio::null())
         .stdout(Stdio::null())

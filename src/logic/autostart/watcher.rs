@@ -1,3 +1,4 @@
+use crate::logic::audio::devices::{self, Kind};
 use crate::logic::autostart::apps::{self, Rule};
 use crate::logic::autostart::remote::{self, Role};
 use crate::logic::autostart::{process_watch, runner};
@@ -22,6 +23,7 @@ const MAX_GAP: u64 = 60;
 const DEFAULT_DELAY: u64 = 5;
 const DEFAULT_GAP: u64 = 3;
 const TICK: Duration = Duration::from_secs(1);
+const AUDIO_LIMIT: Duration = Duration::from_secs(10);
 const DISCONNECT_GRACE: Duration = Duration::from_secs(15);
 const TRIGGER_GRACE: Duration = Duration::from_secs(3);
 const OVERLAYS: [&str; 2] = ["wayvr", "wlx-overlay-s"];
@@ -51,6 +53,27 @@ struct Retry {
     started: Instant,
     gone_since: Option<Instant>,
     tries: u32,
+}
+
+#[derive(Clone, Copy)]
+enum VrAudio {
+    Both,
+    SoundOnly,
+    Missing,
+    Unknown,
+}
+
+impl VrAudio {
+    fn now() -> VrAudio {
+        if !devices::available() {
+            return VrAudio::Unknown;
+        }
+        match (devices::headset_has(Kind::Sink), devices::headset_has(Kind::Source)) {
+            (true, true) => VrAudio::Both,
+            (true, false) => VrAudio::SoundOnly,
+            _ => VrAudio::Missing,
+        }
+    }
 }
 
 fn lock_gone() -> MutexGuard<'static, Option<Instant>> {
@@ -208,14 +231,21 @@ fn start_vr() -> Option<&'static str> {
         return None;
     }
     let (instant, timed): (Vec<apps::App>, Vec<apps::App>) = list.into_iter().partition(|app| app.instant);
-    let since = *lock_vr_ready().get_or_insert_with(Instant::now);
-    if since.elapsed() < Duration::from_secs(start_delay()) {
-        return None;
-    }
+    let waited = lock_vr_ready().get_or_insert_with(Instant::now).elapsed();
+    let delay = Duration::from_secs(start_delay());
     let mut key = None;
-    if !instant.is_empty() && !VR_INSTANT.swap(true, Ordering::SeqCst) && runner::start_all(&instant) > 0 {
-        key = Some("dashboard_autostart_auto_started");
-        *lock_retries() = instant.into_iter().filter(is_overlay).map(|app| Retry { app, started: Instant::now(), gone_since: None, tries: 0 }).collect();
+    if !instant.is_empty() && !VR_INSTANT.load(Ordering::SeqCst) {
+        if !first_ready(waited, delay, VrAudio::now()) {
+            return None;
+        }
+        VR_INSTANT.store(true, Ordering::SeqCst);
+        if runner::start_all(&instant) > 0 {
+            key = Some("dashboard_autostart_auto_started");
+            *lock_retries() = instant.into_iter().filter(is_overlay).map(|app| Retry { app, started: Instant::now(), gone_since: None, tries: 0 }).collect();
+        }
+    }
+    if waited < delay {
+        return key;
     }
     *lock_vr_ready() = None;
     LAUNCHED.store(true, Ordering::SeqCst);
@@ -223,6 +253,14 @@ fn start_vr() -> Option<&'static str> {
         return key;
     }
     Some("dashboard_autostart_auto_started")
+}
+
+fn first_ready(waited: Duration, delay: Duration, audio: VrAudio) -> bool {
+    match audio {
+        VrAudio::Both => true,
+        VrAudio::SoundOnly | VrAudio::Unknown => waited >= delay,
+        VrAudio::Missing => waited >= delay + AUDIO_LIMIT,
+    }
 }
 
 fn is_overlay(app: &apps::App) -> bool {
@@ -398,4 +436,20 @@ fn gone_too_long() -> bool {
 
 fn switched_off() -> bool {
     restart_on_poweroff_enabled() && dashboard::is_own() && session::stale_session()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn first_programs_wait_for_the_vr_audio() {
+        let secs = Duration::from_secs;
+        assert!(first_ready(secs(0), secs(5), VrAudio::Both));
+        assert!(!first_ready(secs(4), secs(5), VrAudio::SoundOnly));
+        assert!(first_ready(secs(5), secs(5), VrAudio::SoundOnly));
+        assert!(first_ready(secs(5), secs(5), VrAudio::Unknown));
+        assert!(!first_ready(secs(14), secs(5), VrAudio::Missing));
+        assert!(first_ready(secs(15), secs(5), VrAudio::Missing));
+    }
 }

@@ -6,9 +6,9 @@ mod widgets;
 use logic::autostart::remote::{self, Role};
 use logic::controls::turning::worker;
 use logic::profiles::pending;
-use logic::system::{i18n, log, renderer, restart, signals, window_icon};
+use logic::system::{i18n, log, renderer, restart, scale, signals, window_icon};
 use tabs::{controls_layout, controls_profiles, controls_tab, controls_tools, dashboard_tab, games_tab, install_tab, openxr_controls, optional_parts, settings_tab, streaming_tab, tools_tab};
-use widgets::{audio, binding_editor, community, deadzone, design, extra_editor, first_run, fold, leftovers, mirror, old_tools, openxr_editor, osc_query, performance, profiles, server_fix, steam_access, terminal, terminal_commands, tour, tray, turning, vr_runtime, wayvr_design, xrizer_ask};
+use widgets::{audio, binding_editor, community, deadzone, design, extra_editor, first_run, fold, leftovers, mirror, old_tools, openxr_editor, osc_query, performance, profiles, ready_made, server_fix, steam_access, terminal, terminal_commands, tour, tray, turning, vr_runtime, wayvr_design, xrizer_ask};
 
 slint::include_modules!();
 
@@ -23,6 +23,7 @@ fn main() -> Result<(), slint::PlatformError> {
         std::process::exit(code);
     }
 
+    scale::apply();
     log::start();
     pending::run();
     renderer::apply()?;
@@ -68,6 +69,7 @@ fn main() -> Result<(), slint::PlatformError> {
     first_run::setup(&main_window);
     old_tools::setup(&main_window);
     xrizer_ask::setup(&main_window);
+    ready_made::setup(&main_window);
 
     let reachable = remote::serve(Role::App);
     signals::quit_on_signals();

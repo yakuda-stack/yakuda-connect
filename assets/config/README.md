@@ -78,6 +78,7 @@ Mod through a program from `tools.json`: use `"tool": "key-of-the-program"` inst
 | `own_dirs` | folders that belong only to the mod. **They are deleted when the mod is removed** |
 | `settings_file` | settings of the mod, kept when updating |
 | `conflicts` | launch options that break the mod |
+| `must_have` | required launch options. Without them "Play in VR" stays locked |
 | `blocker` | file that breaks the mod |
 | `cpp_runtime` | `true` = the mod needs the new Microsoft C++ runtime |
 | `linux_build` / `windows_file` | the game also exists for Linux, but the mod needs the Windows version / file that only exists there |
@@ -224,6 +225,7 @@ Mod über ein Programm aus `tools.json`: statt `zip` einfach `"tool": "key-des-p
 | `own_dirs` | Ordner, die nur dem Mod gehören. **Beim Entfernen werden sie gelöscht** |
 | `settings_file` | Einstellungen des Mods, bleiben beim Aktualisieren erhalten |
 | `conflicts` | Startparameter, die den Mod stören |
+| `must_have` | Pflicht-Startparameter. Ohne sie bleibt „In VR spielen“ gesperrt |
 | `blocker` | Datei, die den Mod stört |
 | `cpp_runtime` | `true` = der Mod braucht die neue Microsoft-C++-Laufzeit |
 | `linux_build` / `windows_file` | das Spiel gibt es auch für Linux, der Mod braucht die Windows-Version / Datei, die nur bei dieser da ist |

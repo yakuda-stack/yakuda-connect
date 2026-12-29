@@ -1,4 +1,4 @@
-use crate::logic::system::shell;
+use crate::logic::system::{scale, shell};
 use crate::logic::tools::{archive, cargo, source, steam};
 use crate::logic::tools::catalog::Tool;
 use crate::logic::tools::status::{self, Source};
@@ -27,7 +27,7 @@ pub fn start_with(tool: &Tool, source: &Source, extra: &[&str]) -> Result<(), &'
     if matches!(source, Source::Tarball(_)) {
         command.current_dir(status::tool_dir(tool));
     }
-    let mut child = command
+    let mut child = scale::keep_from(&mut command)
     .args(&argv[1..])
     .stdin(Stdio::null())
     .stdout(Stdio::null())

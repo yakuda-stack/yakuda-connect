@@ -113,6 +113,8 @@ pub fn show(ui: &MainWindow, appid: &str) {
     logic.set_backup_info(i18n::tr(backup_info(appid)).into());
     logic.set_loaded(false);
     logic.set_ready(false);
+    logic.set_differs(false);
+    logic.set_optimizable(false);
     logic.set_removable(false);
     logic.set_old_exe(false);
     logic.set_proton_open(false);
@@ -133,6 +135,11 @@ pub fn show(ui: &MainWindow, appid: &str) {
 pub fn update(ui: &MainWindow, appid: &str) {
     show(ui, appid);
     run(ui, "zip");
+}
+
+pub fn optimize(ui: &MainWindow, appid: &str) {
+    let name = list::find(appid).map(|entry| entry.name.as_str()).unwrap_or_default();
+    ui.global::<OptimizeLogic>().invoke_show(appid.into(), name.into());
 }
 
 pub fn show_restore(ui: &MainWindow, appid: &str, id: &str) {
@@ -180,7 +187,7 @@ pub fn refresh(ui: &MainWindow) {
 fn show_view(ui: &MainWindow, appid: &str, view: View) {
     let logic = ui.global::<ModSetupLogic>();
     let changed = !logic.get_loaded() || logic.get_ready() != view.ready;
-    let current = view.steps.iter().position(|step| step.state != State::Done);
+    let current = view.steps.iter().position(Step::blocks);
     let steps: Vec<ModStep> = view.steps.iter().enumerate().map(|(index, step)| step_row(step, current == Some(index))).collect();
     let snapshots: Vec<SnapshotRow> = view.snapshots.iter().map(|snapshot| snapshot_row(snapshot, view.before.as_ref() == Some(&snapshot.id))).collect();
     logic.set_steps(ModelRc::new(VecModel::from(steps)));
@@ -198,6 +205,8 @@ fn show_view(ui: &MainWindow, appid: &str, view: View) {
     logic.set_program_installed(view.program.is_some());
     logic.set_program_info(if view.program.is_some() { info.join(" · ").into() } else { i18n::tr("mods_program_missing").into() });
     logic.set_ready(view.ready);
+    logic.set_differs(list::differs(&view.steps));
+    logic.set_optimizable(list::optimizable(&view.steps));
     logic.set_removable(view.removable);
     logic.set_old_exe(view.old_exe);
     logic.set_loaded(true);
@@ -365,10 +374,7 @@ fn changed_already(appid: &str) -> bool {
 fn act(ui: &MainWindow, appid: &str, action: &str) {
     match action {
         OPTIONS => ask(ui, OPTIONS),
-        "optimize" => {
-            let name = list::find(appid).map(|entry| entry.name.as_str()).unwrap_or_default();
-            ui.global::<OptimizeLogic>().invoke_show(appid.into(), name.into());
-        }
+        list::OPTIMIZE => optimize(ui, appid),
         "setup-file" => pick_setup(ui),
         "zip" => install_zip(ui, appid),
         "mono" => install_mono(ui),

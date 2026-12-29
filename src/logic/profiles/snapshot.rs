@@ -15,13 +15,15 @@ const APPS: &str = "apps";
 const RULES: &str = "rules";
 const FILES: [&str; 5] = ["my_games.json", "controls_profiles.json", "controls_layout.json", "controls_manifests.json", "turning.json"];
 pub const ACTIVE_KEY: &str = "app_profile_active";
-const GLOBAL_KEYS: [&str; 22] = [
+const GLOBAL_KEYS: [&str; 24] = [
     "first_run",
     "old_tools",
     "xrizer_question",
     "xrizer_vr_starts",
     "language",
     "renderer",
+    "ui_scale",
+    "ready_made_hint",
     "all_installed",
     "aur_popup_hidden",
     "arch_flatpak",

@@ -1,0 +1,51 @@
+import { Button } from "std-widgets.slint";
+import { Lang } from "../lang.slint";
+import { Theme } from "../theme.slint";
+import { CommandBox } from "command_box.slint";
+import { Popup } from "popup.slint";
+
+export global ReadyMadeLogic {
+    in-out property <bool> open: false;
+    in-out property <string> command;
+    callback close();
+}
+
+component Line inherits Text {
+    color: Theme.text;
+    wrap: word-wrap;
+}
+
+export component ReadyMadePopup inherits Popup {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("ready_made_title");
+    box-width: min(560px, root.width - 40px);
+    closable: true;
+    close => { ReadyMadeLogic.close(); }
+
+    Line { text: t("ready_made_text"); }
+
+    Line { text: t("ready_made_how"); }
+
+    CommandBox {
+        command: ReadyMadeLogic.command;
+        copy-label: t("copy_btn");
+    }
+
+    Line {
+        text: t("ready_made_hint");
+        color: Theme.secondary;
+    }
+
+    HorizontalLayout {
+        alignment: end;
+
+        Button {
+            text: t("ready_made_ok");
+            primary: true;
+            clicked => { ReadyMadeLogic.close(); }
+        }
+    }
+}

@@ -157,6 +157,10 @@ Status of the Rust rewrite / Stand des Rust-Umbaus · Version 0.1.0 · 2026-12-0
 - [x] Step M7 (2026-12-27, after a sketch): updates for mods and add-ons (`logic/mods/mod_updates.rs`, `widgets/mod_updates.rs`, `ui/widgets/mod_updates.slint`): checked once per app start, note and button on the Modding page and in the mod window, one window together with Proton via "⬆ n" in the sidebar. Tested with an imitated Steam and GitHub
   - [ ] M7 to be tested by yakuda: a real update of the Cyberpunk mod
   - [x] Version 2.0.1 prepared (2026-12-28): versions, changelog, highlights, comparison and code map
+- [x] Step M8 (2026-12-28): own launch options no longer block a mod. New state `Optional` for steps, "Play in VR" stays, yellow "Optimize" next to it; `must_have` in `modding.json` for options that are required (Left 4 Dead 2: `-insecure`). Version 2.0.2
+  - [ ] M8 to be tested by yakuda: Cyberpunk with own launch options
+- [x] Size of the interface (2026-12-29, wish from BarkBarklington, after a sketch): `logic/system/scale.rs`, row "Size (%)" in Settings → Language & rendering, 50 to 200 %, applies after a restart
+- [x] One-time note about `yakuda-connect-bin` (2026-12-29, yakuda's wish): `logic/system/ready_made.rs`, only for the normal AUR package and only once the AUR has the new one
 - [x] M6 bug (2026-12-23): Cyberpunk crashed at "Start in VR". The Proton environment had an old Microsoft C++ runtime (14.28), the mod needs 14.40 or newer. New step "Update the Microsoft C++ runtime" (Protontricks, `vcrun2022`)
 - [x] Steam format change (2026-12-23): Steam replaced `appcache/appinfo.vdf` with the folder `appcache/appinfo`. The game scan and the covers read both now. Older Protontricks versions (before 1.15.1) crash without the file, so the app tells Protontricks the Proton version directly
 - [x] Cyberpunk 2077 starts with the new C++ runtime and shows the VR picture on the desktop (tested by yakuda 2026-12-23). It did not reach the headset: Proton's VR check did not get through to WiVRn, so OpenXR answered -51
@@ -257,6 +261,8 @@ Status of the Rust rewrite / Stand des Rust-Umbaus · Version 0.1.0 · 2026-12-0
   - [x] Set the microphone of the PC right away and reset it, like Python; virtual sources and monitors are marked
   - [x] Automatic: choose microphone and sound for when the headset is connected (headset, any PC device or "do not change")
   - [x] Back to the PC on disconnect, as an option (on by default)
+  - [x] VR microphone and VR headphones are the default if nothing was chosen (2026-12-29)
+  - [x] Autostart programs marked "first" start as soon as both are there (2026-12-29, `first_ready` in `watcher.rs`)
 - [ ] Audio tab to be tested by yakuda with a real headset (so far only with an imitated `pactl`)
 - [x] Card "Community & Updates" (2026-12-24): Discord, Ko-fi, changelog, highlights, tour (`src/widgets/community.rs`, `src/logic/system/release_notes.rs`). The texts come from `CHANGELOG.md` and the new `HIGHLIGHTS.md` and are built into the app
   - [x] "Check for updates" is still an empty button (yakuda's wish, comes with the release) · Done on 2026-12-26
@@ -492,6 +498,7 @@ Status of the Rust rewrite / Stand des Rust-Umbaus · Version 0.1.0 · 2026-12-0
 - [ ] **Release list (compared with Python v1.6.3 on 2026-12-26)**
   - [x] `scripts/build_appimage.sh` (zig, glibc 2.35, `.zsync`, like LinuxVR-ViewShot); AppImage built and started
   - [x] `packaging/aur/PKGBUILD`, the `yc-…` commands come from `packaging/commands.sh`
+  - [x] `packaging/aur-bin/PKGBUILD`: package `yakuda-connect-bin` with the ready-made program (built and installed with `makepkg` and `pacman` from the 2.0.1 release)
   - [ ] Build the package once with `makepkg` on Arch (not possible here)
   - [x] `LICENSE`, `README.md`, `scripts/bump_version.py`, entry "yakuda-connect (Rust)" in `release_launcher.py`
   - [x] Pictures for the README (`assets/screenshots/`, example data), section "Coming from version 1"
@@ -663,6 +670,10 @@ Status of the Rust rewrite / Stand des Rust-Umbaus · Version 0.1.0 · 2026-12-0
 - [x] Schritt M7 (27.12.2026, nach Skizze): Updates für Mods und Zusätze (`logic/mods/mod_updates.rs`, `widgets/mod_updates.rs`, `ui/widgets/mod_updates.slint`): Suche einmal pro App-Start, Hinweis und Knopf auf der Modding-Seite und im Mod-Fenster, gemeinsames Fenster mit Proton über „⬆ n“ in der Seitenleiste. Mit nachgestelltem Steam und GitHub getestet
   - [ ] M7 von yakuda testen: ein echtes Update des Cyberpunk-Mods
   - [x] Version 2.0.1 vorbereitet (28.12.2026): Versionen, Changelog, Highlights, Vergleich und Code-Karte
+- [x] Schritt M8 (28.12.2026): Eigene Startparameter sperren einen Mod nicht mehr. Neuer Zustand `Optional` für Schritte, „In VR spielen“ bleibt, daneben gelb „Optimieren“; `must_have` in `modding.json` für Startparameter, die Pflicht sind (Left 4 Dead 2: `-insecure`). Version 2.0.2
+  - [ ] M8 von yakuda testen: Cyberpunk mit eigenen Startparametern
+- [x] Größe der Oberfläche (29.12.2026, Wunsch von BarkBarklington, nach Skizze): `logic/system/scale.rs`, Zeile „Größe (%)“ in Einstellungen → Sprache & Darstellung, 50 bis 200 %, gilt nach einem Neustart
+- [x] Einmaliger Hinweis auf `yakuda-connect-bin` (29.12.2026, Wunsch von yakuda): `logic/system/ready_made.rs`, nur beim normalen AUR-Paket und erst, wenn das neue im AUR liegt
 - [x] M6-Fehler (23.12.2026): Cyberpunk stürzte bei „Start in VR“ ab. In der Proton-Umgebung lag eine alte Microsoft-C++-Laufzeit (14.28), der Mod braucht 14.40 oder neuer. Neuer Schritt „Microsoft-C++-Laufzeit aktualisieren“ (Protontricks, `vcrun2022`)
 - [x] Steam-Formatwechsel (23.12.2026): Steam hat `appcache/appinfo.vdf` durch den Ordner `appcache/appinfo` ersetzt. Spielsuche und Cover lesen jetzt beides. Ältere Protontricks-Versionen (vor 1.15.1) stürzen ohne die Datei ab, deshalb sagt die App Protontricks die Proton-Version direkt
 - [x] Cyberpunk 2077 startet mit der neuen C++-Laufzeit und zeigt das VR-Bild auf dem Desktop (von yakuda getestet, 23.12.2026). In der Brille kam es nicht an: Protons VR-Prüfung kam nicht bis zu WiVRn, deshalb antwortete OpenXR mit -51
@@ -763,6 +774,8 @@ Status of the Rust rewrite / Stand des Rust-Umbaus · Version 0.1.0 · 2026-12-0
   - [x] Mikrofon vom PC sofort setzen und zurücksetzen, wie in Python; virtuelle Quellen und Monitore sind gekennzeichnet
   - [x] Automatisch: Mikrofon und Ton für die verbundene Brille wählen (Brille, jedes PC-Gerät oder „Nicht ändern“)
   - [x] Beim Trennen zurück auf den PC, als Option (standardmäßig an)
+  - [x] VR-Mikro und VR-Kopfhörer sind Standard, wenn nichts gewählt wurde (29.12.2026)
+  - [x] Autostart-Programme mit „zuerst“ starten, sobald beide da sind (29.12.2026, `first_ready` in `watcher.rs`)
 - [ ] Audio-Reiter von yakuda mit echter Brille testen (bisher nur mit nachgebautem `pactl`)
 - [x] Karte „Community & Updates“ (24.12.2026): Discord, Ko-fi, Changelog, Highlights, Tour (`src/widgets/community.rs`, `src/logic/system/release_notes.rs`). Die Texte kommen aus `CHANGELOG.md` und der neuen `HIGHLIGHTS.md` und stecken in der App
   - [x] „Nach Updates suchen“ ist noch ein leerer Knopf (Wunsch von yakuda, kommt mit dem Release) · Erledigt am 26.12.2026
@@ -998,6 +1011,7 @@ Status of the Rust rewrite / Stand des Rust-Umbaus · Version 0.1.0 · 2026-12-0
 - [ ] **Release-Liste (26.12.2026 mit Python v1.6.3 verglichen)**
   - [x] `scripts/build_appimage.sh` (zig, glibc 2.35, `.zsync`, wie bei LinuxVR-ViewShot); AppImage gebaut und gestartet
   - [x] `packaging/aur/PKGBUILD`, die `yc-…`-Befehle kommen aus `packaging/commands.sh`
+  - [x] `packaging/aur-bin/PKGBUILD`: Paket `yakuda-connect-bin` mit dem fertigen Programm (mit dem Release 2.0.1 über `makepkg` und `pacman` gebaut und installiert)
   - [ ] Das Paket einmal mit `makepkg` auf Arch bauen (geht hier nicht)
   - [x] `LICENSE`, `README.md`, `scripts/bump_version.py`, Eintrag „yakuda-connect (Rust)“ in `release_launcher.py`
   - [x] Bilder für die README (`assets/screenshots/`, Beispieldaten), Abschnitt „Coming from version 1“

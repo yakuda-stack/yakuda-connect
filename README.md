@@ -4,7 +4,7 @@
 
 [![Discord](https://img.shields.io/badge/Join_Our_Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/ShNKvvZu74)
 [![Ko-fi](https://img.shields.io/badge/Support_me_on_Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/yakuda_)
-[![Version](https://img.shields.io/badge/Version-v2.0.1-81a1c1?style=for-the-badge)](https://github.com/yakuda-stack/yakuda-connect/releases)
+[![Version](https://img.shields.io/badge/Version-v2.0.2-81a1c1?style=for-the-badge)](https://github.com/yakuda-stack/yakuda-connect/releases)
 
 `yakuda-connect` lets you play PC VR games on Linux with a standalone headset (Meta Quest, Pico, …) over Wi-Fi or USB and takes care of the setup that would normally need the terminal.
 
@@ -55,15 +55,15 @@
 | 🛠️ | **Sets everything up** | WiVRn, xrizer and OpenComposite, firewall, network buffers and VR priority. It can also put the WiVRn app onto your headset by USB. |
 | 🎮 | **All your VR games in one place** | Covers, favorites, Proton versions, launch options, "Optimize all" and backups per game. |
 | 🕹️ | **Change controller buttons** | One view for OpenVR and OpenXR games ([xrBinder](https://gitlab.com/mittorn/xrBinder)): profiles, deadzone, tilting, turning with the stick, XR HOTAS. |
-| 🧩 | **Modding page** | Beat Saber, Portal 2, Left 4 Dead 2, Cyberpunk 2077, Dead Space, Jedi Academy, Jedi Outcast and X4, with a backup before each mod. Shows new mod versions and updates them with one click. |
+| 🧩 | **Modding page** | Beat Saber, Portal 2, Left 4 Dead 2, Cyberpunk 2077, Dead Space, Jedi Academy, Jedi Outcast and X4, with a backup before each mod. Shows new mod versions and updates them with one click. Your own launch options are fine: "Play" stays, "Optimize" is only an offer. |
 | 🧰 | **VR tools** | Install, update, start and remove WayVR, SlimeVR, VRCX and many more. Add your own from GitHub, the AUR or Flathub. |
 | ⚙️ | **Autostart** | Programs start when the headset connects or when a game runs, and close when it is gone. |
-| 🔊 | **Sound** | Microphone and output switch to the headset and back. |
+| 🔊 | **Sound** | Microphone and output switch to the headset and back by themselves. WayVR starts as soon as they are there. |
 | 👤 | **Profiles** | Save, switch, lock, export and import all settings. |
 | 🎨 | **16 designs** | Your own colors and background picture too. |
 | ⌨️ | **Without a window** | `yc-help` lists the terminal commands. They save memory while you're in VR. |
 
-The app speaks **English, German and French**.
+The app speaks **English, German and French**. The size of the interface can be set from 50 to 200 % (Settings → Language & rendering).
 
 ---
 
@@ -71,11 +71,16 @@ The app speaks **English, German and French**.
 
 ### Method 1: AUR (Arch, CachyOS, EndeavourOS, Manjaro)
 
-```bash
-paru -S yakuda-connect
-```
+| Package | |
+|---|---|
+| `paru -S yakuda-connect-bin` | Ready-made program, installed in seconds |
+| `paru -S yakuda-connect` | Built on your PC, takes 5 to 30 minutes and about 7 GB of free memory |
 
-The package is built on your PC. That needs about 7 GB of free memory. If you have less, use one of the next two methods.
+Both are the same app with the same settings, only one can be installed at a time. Switch to the ready-made package:
+
+```bash
+sudo pacman -R yakuda-connect && paru -S yakuda-connect-bin
+```
 
 ### Method 2: One line (Fedora, Debian, Ubuntu, Linux Mint, openSUSE, …)
 
@@ -124,7 +129,7 @@ Update the way you always do. Your settings, paired headsets and WiVRn stay as t
 
 | Installed with | How to update |
 |---|---|
-| **AUR** | `paru -Syu` or `yay -Syu`. The package is now built on your PC (5 to 30 minutes, about 7 GB of free memory). |
+| **AUR** | `paru -Syu` or `yay -Syu`. The package is now built on your PC (5 to 30 minutes, about 7 GB of free memory). Faster: [switch to `yakuda-connect-bin`](#method-1-aur-arch-cachyos-endeavouros-manjaro). |
 | **One-line command** | Press the update arrow in the old app, or run the command from [Method 2](#method-2-one-line-fedora-debian-ubuntu-linux-mint-opensuse-) again. |
 | **AppImage** | Press the update arrow in the old app. It replaces the file and starts the new version. The file keeps its name, so your shortcuts keep working. Or download the new one yourself. |
 | **From source** | `git pull`, then `./install.sh` |

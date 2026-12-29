@@ -8,9 +8,9 @@ What can the Python version do, what can the Rust version do, and where do they 
 
 ---
 
-## 📌 Aktueller Stand / Current state — 2026-12-28
+## 📌 Aktueller Stand / Current state — 2026-12-29
 
-**Python v1.6.3** (letzte Python-Version / last Python version) · **Rust v2.0.1** (bereit zum Release / ready for release)
+**Python v1.6.3** (letzte Python-Version / last Python version) · **Rust v2.0.2** (bereit zum Release / ready for release)
 
 ### 🇩🇪 Deutsch
 
@@ -349,6 +349,8 @@ What can the Python version do, what can the Rust version do, and where do they 
 |---|---|---|
 | German, English, French | ✅ | ✅ |
 | Switchable GPU / software renderer | – | ➕ |
+| Size of the interface (50 to 200 %) | – | ➕ |
+| Ready-made AUR package `yakuda-connect-bin` | – | ➕ |
 | Themes, colours, background image | ✅ (8 themes) | ✅ (16 themes, 8 of them with their own picture, your own via `themes.json`) |
 | Community card: Discord, Ko-fi, changelog, highlights | ✅ | ✅ |
 | Advanced Mode (technical details for each action) | ✅ | ❌ |
@@ -373,6 +375,22 @@ What can the Python version do, what can the Rust version do, and where do they 
 ---
 
 ## 🕓 Verlauf / History
+
+### 2026-12-29 — Python v1.6.3 · Rust v2.0.2
+
+#### 🇩🇪 Deutsch
+
+* **Neu in Rust:** VR-Mikro und VR-Kopfhörer sind Standard, Programme mit „zuerst“ starten, sobald sie da sind.
+* **Neu in Rust:** Größe der Oberfläche einstellbar (50 bis 200 %).
+* **Neu in Rust:** AUR-Paket `yakuda-connect-bin` mit dem fertigen Programm, mit einmaligem Hinweis in der App.
+* **Neu in Rust:** Mods lassen sich auch mit eigenen Startparametern starten, „Optimieren“ steht daneben.
+
+#### 🇬🇧 English
+
+* **New in Rust:** VR microphone and VR headphones are the default, programs marked "first" start as soon as they are there.
+* **New in Rust:** adjustable size of the interface (50 to 200 %).
+* **New in Rust:** AUR package `yakuda-connect-bin` with the ready-made program, with a one-time note in the app.
+* **New in Rust:** mods can be started with your own launch options too, with "Optimize" next to it.
 
 ### 2026-12-28 — Python v1.6.3 · Rust v2.0.1
 

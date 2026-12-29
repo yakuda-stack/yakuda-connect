@@ -36,7 +36,9 @@ Explanations for parts that are not obvious at first sight. Claude leaves no com
 - Fällt die Bedingung vorher weg, wird die Zeit auf `None` gesetzt – beim nächsten Mal beginnt die Wartezeit von vorn.
 
 ### `step_vr` / `start_vr` – „Sofort starten“
-- Seit 23.12.2026: Auch die Programme mit dem Haken warten die Startzeit ab. Danach starten sie alle auf einmal, im selben Moment wie das erste normale Programm. Nur der Abstand gilt für sie nicht.
+- Seit 29.12.2026: Programme mit dem Haken starten, sobald `wivrn.sink` und `wivrn.source` da sind (`VrAudio`, `first_ready`). Die Wartezeit gilt für sie nicht. WiVRn legt beide erst an, wenn die Sitzung mit der Brille steht, das ist also ein besseres Zeichen als eine feste Zeit.
+- Fehlt nur das Mikrofon (z. B. in der Brille aus) oder gibt es kein `pactl`, zählt die normale Wartezeit. Kommt gar kein VR-Ton, geht es nach Wartezeit + 10 Sekunden (`AUDIO_LIMIT`) trotzdem los.
+- Die normalen Programme starten nie vor denen mit Haken.
 - `VR_INSTANT` verhindert, dass die Programme mit Haken bei derselben Verbindung ein zweites Mal gestartet werden. Beim Trennen setzt `step_vr` es zurück.
 - `start_all` überspringt Programme, die schon laufen. Darum kann `start_vr` jede Sekunde aufgerufen werden, ohne doppelt zu starten.
 
@@ -47,7 +49,7 @@ Explanations for parts that are not obvious at first sight. Claude leaves no com
 - `forget_retry` wird beim ▶/■-Knopf aufgerufen, damit ein von Hand beendetes WayVR nicht wieder aufgeht.
 
 ### `step_rules` – „Sofort starten“ bei Regeln
-- Seit 23.12.2026 genauso: erst die Wartezeit, dann die Programme mit Haken und das erste normale zusammen. `instant_done` merkt nur noch, dass die Regel gegriffen hat.
+- Bei Regeln weiter wie seit 23.12.2026: erst die Wartezeit, dann die Programme mit Haken und das erste normale zusammen. `instant_done` merkt nur noch, dass die Regel gegriffen hat.
 - Beim Stoppen zählt die Regel deshalb schon als „gestartet“ (`launched || instant_done`).
 - Läuft die Gruppe beim ersten Erfüllen schon (von Hand mit ▶ gestartet), übernimmt der Wächter sie nur und startet nichts dazu.
 - Die übrigen Programme kommen mit `add_group_staggered` dazu – das stoppt die Gruppe vorher nicht, sonst würden die Sofort-Programme wieder beendet.
@@ -539,6 +541,12 @@ Explanations for parts that are not obvious at first sight. Claude leaves no com
 - `flat` = von Haus aus kein VR-Spiel. Solche Spiele stehen erst im Reiter „Games“, wenn der Mod fertig ist.
 - Beat Saber gilt als gemoddet, wenn im Steam-Ordner oder in einer Beat-Saber-Kopie von BSManager ein `Plugins`-Ordner mit Inhalt liegt. BSManager legt sie unter Linux in `~/.local/share/BSManager/BSInstances` ab, bei älteren Installationen unter „Dokumente“, oder dort, wo es in seiner `config.json` steht (`installation-folder`).
 
+### `State::Optional` / `free` / `differs` / `optimizable`
+- `Optional` heißt: weicht von der Empfehlung ab, sperrt aber nichts. `free(true)` macht aus einem offenen Schritt oder einem Problem so einen Hinweis, `blocks` sagt, ob ein Schritt noch erledigt werden muss.
+- Das gilt erst, wenn der Mod installiert ist. Bei der ersten Einrichtung bleiben Proton und Startparameter ein normaler Schritt, sonst würde das Spiel ohne VR starten.
+- `optimizable` zeigt den gelben Knopf „Optimieren“. `differs` gilt auch, wenn nur ein eigener Startparameter stört (`conflicts`), dabei hilft „Optimieren“ nicht.
+- `must_have` in `modding.json` bleibt Pflicht. Left 4 Dead 2 hat VAC, ohne `-insecure` droht ein Bann.
+
 ## `src/logic/mods/addons.rs`
 
 ### `install` / `put`
@@ -1014,6 +1022,9 @@ Explanations for parts that are not obvious at first sight. Claude leaves no com
 - Fehlt das gewählte Gerät am Ende dieser Zeit, bleibt alles wie es ist und der gelbe Hinweis erscheint.
 - Erst nach 10 Sekunden ohne Verbindung gilt die Brille als getrennt. Kurze Aussetzer im WLAN schalten also nicht hin und her. Stoppt der Server, geht es sofort zurück.
 
+### `chosen_or_headset`
+- Hat noch niemand etwas gewählt, gilt die Brille. „Nicht ändern“ wird als leerer Text gespeichert und bleibt deshalb erhalten.
+
 ### `remember` / `watch` / `after_vr`
 - Solange der Server auf die Brille wartet, merkt sich `remember` alle 10 Sekunden, was am PC eingestellt ist. Dorthin geht es später zurück.
 - `watch` merkt sich, ob der Ton durch VR umgestellt ist. Hast du währenddessen selbst etwas anderes gewählt, bleibt deine Wahl auch nach dem Trennen.
@@ -1264,6 +1275,21 @@ Explanations for parts that are not obvious at first sight. Claude leaves no com
 ### `details` / `shortened`
 - Die Namen unter jedem Haken. Ab fünf stehen nur drei da und dann „und 2 weitere“.
 - `details` sucht auch Steam-Namen und läuft darum im Hintergrund-Thread von `look_around`.
+
+## Hinweis auf das fertige Paket: `src/logic/system/ready_made.rs`
+- Kommt genau einmal und nur, wenn pacman sagt, dass das laufende Programm zum Paket `yakuda-connect` gehört. Nutzer von AppImage, `install.sh` und `-bin` sehen ihn nie.
+- **`offered`:** Vorher fragt die App das AUR, ob `yakuda-connect-bin` da und mindestens so neu ist wie die App. Zwischen dem GitHub-Release und dem Hochladen des `-bin`-Pakets würde der Befehl sonst nur das alte Paket entfernen.
+- Ist die Update-Suche in den Einstellungen aus, fragt die App nicht im AUR nach und zeigt nichts.
+- `finish` läuft schon beim Öffnen des Fensters, nicht erst beim Schließen. So kommt der Hinweis auch dann nicht wieder, wenn die App abstürzt oder beendet wird.
+- Das Fenster wartet, bis das Dashboard frei ist (`first_run::may_start`), damit sich zwei Fenster nicht überdecken.
+
+## `src/logic/system/scale.rs`
+- Slint liest die Größe aus der Umgebungsvariable `SLINT_SCALE_FACTOR` (1.5 = 150 %). `apply` setzt sie aus der Einstellung `ui_scale`. Bei „Auto“ bleibt sie weg, dann gilt die Größe des Desktops.
+- **Warum erst nach einem Neustart:** Slint merkt sich den Wert beim ersten Fenster. `apply` muss darum in `main.rs` vor allem anderen laufen.
+- **`unsafe`:** `env::set_var` ist nur sicher, solange es keinen zweiten Thread gibt. Darum steht der Aufruf noch vor `log::start()`. Nicht weiter nach unten schieben.
+- **`keep_from`:** Gestartete Programme erben die Umgebung. Ohne diesen Schritt würden andere Slint-Apps (z. B. LinuxVR-ViewShot im Autostart) mit vergrößert. Beim Neustart der App ist er auch nötig, sonst bliebe nach „Auto“ die alte Größe.
+- Hat jemand die Variable selbst gesetzt und „Auto“ gewählt, bleibt sein Wert.
+- In `ui/tabs/settings.slint` steht das „%“ nur in der Beschriftung vorn. Mit „%“ auf jedem Knopf passt „200“ nicht mehr in das kleinste Fenster.
 
 ## `src/logic/system/xrizer_ask.rs`
 
@@ -1524,8 +1550,15 @@ Explanations for parts that are not obvious at first sight. Claude leaves no com
 - `!lto` und `!debug`: makepkg würde sonst Debug-Infos einbauen, dann braucht `rustc` noch mehr Speicher.
 - Kein `check()`: Die Tests würden die App ein zweites Mal bauen.
 
+## `packaging/aur-bin/PKGBUILD`
+- Paket `yakuda-connect-bin`: lädt die fertige AppImage vom GitHub-Release, packt sie aus und installiert dieselben Dateien wie das normale Paket. Es wird nichts gebaut, darum muss das Release vorher veröffentlicht sein.
+- `provides` und `conflicts`: Beide Pakete liefern `/usr/bin/yakuda-connect`, darum ersetzt eins das andere. Das Update in der App fragt pacman nach dem Paketnamen und klappt mit beiden.
+- `check()` startet das Programm mit `--version`. So fällt eine falsche oder kaputte AppImage vor dem Installieren auf.
+- `!strip`: Das Programm ist schon beim Bauen der AppImage verkleinert worden.
+- `sha256sums=('SKIP')` steht nur hier im Projekt. Im AUR-Ordner trägt `updpkgsums` die echte Prüfsumme ein, der Release-Launcher lässt den Commit sonst nicht zu.
+
 ## `scripts/bump_version.py` und `core/main.py`
-- Setzt die Version in `Cargo.toml`, `Cargo.lock`, `PKGBUILD`, `README.md` und `core/main.py`. Die Überschrift im Changelog schreibst du selbst, das Skript erinnert nur daran.
+- Setzt die Version in `Cargo.toml`, `Cargo.lock`, beiden `PKGBUILD`s, `README.md` und `core/main.py`. Die Überschrift im Changelog schreibst du selbst, das Skript erinnert nur daran.
 - **`core/main.py` nicht löschen:** Die Python-Version 1.x liest dort auf GitHub `APP_VERSION`. Ohne die Datei erfahren ihre Nutzer nie von einem Update.
 - `dc_bot.txt` steht zweimal in `.gitignore`: `/dc_bot.txt` versteht nur Git, `tar --exclude-vcs-ignores` braucht den Eintrag ohne Schrägstrich. Sonst landet die Datei im Quell-Archiv.
 

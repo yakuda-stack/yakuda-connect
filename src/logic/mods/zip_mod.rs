@@ -54,6 +54,7 @@ pub struct ZipMod {
     #[serde(rename = "settings_file")]
     config: String,
     conflicts: Vec<String>,
+    must_have: Vec<String>,
     blocker: String,
     root_marker: String,
     #[serde(rename = "move")]
@@ -72,6 +73,10 @@ impl ZipMod {
         && [&self.windows, &self.config, &self.blocker].into_iter().all(optional)
         && self.moves.values().all(|to| is_safe(to.trim_end_matches('/')))
     }
+
+    fn has_must(&self, options: &str) -> bool {
+        self.must_have.iter().all(|arg| options.split_whitespace().any(|token| token == arg))
+    }
 }
 
 pub fn is(appid: &str) -> bool {
@@ -88,10 +93,11 @@ pub fn steps(appid: &str) -> Vec<Step> {
     let options = plan.is_some_and(|plan| plan.missing.is_empty());
     let own = steam_config::launch_options(appid).unwrap_or_default();
     let installed = has_files(entry, &game);
+    let free = installed && entry.has_must(&own);
 
-    let mut steps = vec![Step::new(options && (!entry.linux_build || steam_config::proton(appid).is_some()), "mods_step_zip_settings", &["optimize"])];
+    let mut steps = vec![Step::new(options && (!entry.linux_build || steam_config::proton(appid).is_some()), "mods_step_zip_settings", &[list::OPTIMIZE]).free(free)];
     if own.split_whitespace().any(|token| entry.conflicts.iter().any(|conflict| conflict == token)) {
-        steps.push(Step { key: "mods_step_zip_conflict", state: State::Problem, actions: &["settings"] });
+        steps.push(Step { key: "mods_step_zip_conflict", state: State::Problem, actions: &["settings"] }.free(free));
     }
     if entry.linux_build {
         steps.push(Step::new(has_windows(entry, &game), "mods_step_zip_windows", &["library"]));
@@ -343,6 +349,14 @@ mod tests {
 
     fn entry(appid: &str) -> &'static ZipMod {
         find(appid).unwrap()
+    }
+
+    #[test]
+    fn left_4_dead_2_needs_insecure() {
+        let game = entry(LEFT_4_DEAD_2);
+        assert!(!game.has_must("gamemoderun %command%"));
+        assert!(game.has_must("gamemoderun %command% -insecure -novid"));
+        assert!(entry(CYBERPUNK).has_must(""));
     }
 
     #[test]

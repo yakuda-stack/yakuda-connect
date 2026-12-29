@@ -23,6 +23,7 @@ import { CommunityLogic, NotesPopup } from "widgets/community.slint";
 import { ProfilePopup, ProfilesLogic, ProfileSwitch, ProfileWindow } from "widgets/profiles.slint";
 import { FirstRunLogic, FirstRunPopup } from "widgets/first_run.slint";
 import { XrizerLogic, XrizerPopup } from "widgets/xrizer_ask.slint";
+import { ReadyMadeLogic, ReadyMadePopup } from "widgets/ready_made.slint";
 import { LockBar, LockCover, LockLogic } from "widgets/lock.slint";
 import { OldToolsLogic, OldToolsPopup } from "widgets/old_tools.slint";
 import { RuntimeAskPopup, RuntimeLogic } from "widgets/vr_runtime.slint";
@@ -245,6 +246,7 @@ export component MainWindow inherits Window {
     if AppUpdateLogic.open : AppUpdatePopup { }
     if FirstRunLogic.open : FirstRunPopup { }
     if XrizerLogic.open : XrizerPopup { }
+    if ReadyMadeLogic.open : ReadyMadePopup { }
     if OldToolsLogic.open : OldToolsPopup { }
     if RuntimeLogic.ask : RuntimeAskPopup { }
     if ProfilesLogic.window != ProfileWindow.none : ProfilePopup { }
@@ -312,6 +314,7 @@ export { AudioLogic } from "widgets/audio.slint";
 export { FirstRunChoice, FirstRunLogic } from "widgets/first_run.slint";
 export { OldHeadsetsLogic } from "widgets/old_headsets.slint";
 export { XrizerLogic } from "widgets/xrizer_ask.slint";
+export { ReadyMadeLogic } from "widgets/ready_made.slint";
 export { SteamAccessLogic } from "widgets/steam_access.slint";
 export { ProfileRow, ProfilesLogic, ProfileWindow } from "widgets/profiles.slint";
 export { MirrorLogic } from "widgets/mirror.slint";

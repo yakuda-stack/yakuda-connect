@@ -88,6 +88,7 @@ yakuda-connect/
     │   ├── mods.rs            Reiter „Modding“: Karten, Mod-Werkzeuge installieren und starten
     │   ├── first_run.rs       Einrichtung beim ersten Start: wann sie kommt, Schritte, Übersicht
     │   ├── xrizer_ask.rs      Fenster „Auf xrizer umstellen?“
+    │   ├── ready_made.rs      Einmaliger Hinweis auf yakuda-connect-bin
     │   ├── profiles.rs        App-Profile: Auswahl, Liste, Pop-ups, „App zurücksetzen“
     │   ├── server_fix.rs      „Beheben“ beim WiVRn-Server: Grund zeigen, nachfragen, reparieren
     │   ├── mirror.rs          Knopf „VR Mirror“ in der Headset-Karte und Fenster „was fehlt noch?“
@@ -113,7 +114,7 @@ yakuda-connect/
         │   ├── settings.rs    App-Einstellungen (~/.config/yakuda-connect-rust/settings.json)
         │   └── wivrn_config.rs  Werte in WiVRns config.json lesen/schreiben
         ├── system/
-        │   ├── mod.rs         meldet download, exit_guard, gpu, i18n, net, openvr_compat, renderer, shell, signals, terminals, tray, vr_backup, xrizer_ask an
+        │   ├── mod.rs         meldet download, exit_guard, gpu, i18n, net, openvr_compat, ready_made, renderer, scale, shell, signals, terminals, tray, vr_backup, xrizer_ask an
         │   ├── shell.rs       Programm im PATH finden, Befehl ausführen, Terminal öffnen
         │   ├── download.rs    Datei mit curl laden, mit Fortschritt
         │   ├── gpu.rs         Grafikkarten erkennen, Variablen für den Serverstart
@@ -124,9 +125,11 @@ yakuda-connect/
         │   ├── release_notes.rs  CHANGELOG.md und HIGHLIGHTS.md nach Sprache zerlegen
         │   ├── openvr_compat.rs  OpenVR-Layer finden (xrizer, OpenComposite, VapoR, andere)
         │   ├── xrizer_ask.rs   Frage „Auf xrizer umstellen?“: wann sie kommt, umstellen
+        │   ├── ready_made.rs  Hinweis auf yakuda-connect-bin: für wen, Befehl zum Umsteigen
         │   ├── restart.rs     App neu starten (Profil laden, Zurücksetzen)
         │   ├── exit_guard.rs  Wächter: Server nach Absturz / kill -9 beenden
         │   ├── renderer.rs    GPU oder Software zeichnen, Rückfall auf Software
+        │   ├── scale.rs       Größe der Oberfläche (50 bis 200 %)
         │   ├── terminals.rs   Terminal-Auswahl: Favorit, eigene Terminals
         │   ├── signals.rs     Strg+C / SIGTERM / SIGHUP abfangen
         │   ├── tray.rs        Tray-Icon und -Menü (ksni, StatusNotifierItem über D-Bus)
@@ -208,7 +211,7 @@ Aus den `use`-Zeilen der Dateien.
 | `logic/autostart/desktop_apps.rs` | `autostart/icon_find` |
 | `logic/autostart/trigger_picker.rs` | `autostart/desktop_apps`, `autostart/icon_find`, `autostart/kill_suggest`, `autostart/picker`, `autostart/process_watch`, `tools/steam` |
 | `logic/autostart/picker.rs` | `autostart/desktop_apps`, `autostart/kill_suggest`, `autostart/process_watch`, `autostart/trigger_picker` (`steam_appid`), `system/shell`, `tools/catalog`, `tools/icons`, `tools/launch`, `tools/status` |
-| `logic/autostart/watcher.rs` | `autostart/apps`, `autostart/process_watch`, `autostart/remote`, `autostart/runner`, `config/settings`, `dashboard`, `dashboard/session` |
+| `logic/autostart/watcher.rs` | `audio/devices`, `autostart/apps`, `autostart/process_watch`, `autostart/remote`, `autostart/runner`, `config/settings`, `dashboard`, `dashboard/session` |
 | `logic/config/lists.rs` | `system/i18n`, `system/log` |
 | `logic/config/online.rs` | `config/settings`, `system/log`, `system/shell` |
 | `logic/config/settings.rs` | – |
@@ -245,6 +248,8 @@ Aus den `use`-Zeilen der Dateien.
 | `logic/system/app_update.rs` | `config/online` (`newer`), `install` (`command_for`), `system/download`, `install/distro`, `system/i18n`, `system/log`, `system/restart`, `system/shell`, `tools/appimage` (`github`), `install.sh` (nur im Test) |
 | `logic/system/relay.rs` | `install/wivrn_apk` (`server_version`), `system/diagnose` (`distro`), `system/gpu`, `system/i18n`, `system/log`, `system/shell` |
 | `logic/system/renderer.rs` | `config/settings` |
+| `logic/system/scale.rs` | `config/settings` |
+| `logic/system/ready_made.rs` | `config/online` (`newer`), `config/settings`, `install` (`command_for`), `system/app_update` (`current`), `system/restart`, `system/shell`, `tools/updates` (`enabled`) |
 | `logic/system/net.rs` | `system/shell` |
 | `logic/system/openvr_compat.rs` | – |
 | `logic/system/xrizer_ask.rs` | `config/settings`, `config/wivrn_config`, `dashboard`, `system/openvr_compat`, `system/vr_backup` |
@@ -293,6 +298,7 @@ Aus den `use`-Zeilen der Dateien.
 | `logic/first_run/progress.rs` | `config/settings` |
 | `logic/first_run/python.rs` | `audio/auto` (`RETURN_KEY`), `autostart/apps`, `autostart/icon_find`, `autostart/tool_match`, `config/settings`, `design/*`, `games/my_games`, `system/i18n`, `tools/steam` |
 | `widgets/first_run.rs` | `first_run/*`, `performance/setup`, `performance/priority`, `tools/*`, `tabs/dashboard_tab`, `tabs/games_tab`, `tabs/settings_tab`, `widgets/audio`, `widgets/design`, `widgets/performance`, `widgets/tray`, `widgets/wayvr_design` |
+| `widgets/ready_made.rs` | `first_run/progress`, `system/ready_made`, `widgets/first_run` (`may_start`) |
 | `widgets/xrizer_ask.rs` | `first_run/progress`, `system/xrizer_ask`, `system/vr_backup`, `tabs/streaming_tab`, `widgets/first_run` (`may_start`) |
 | `widgets/profiles.rs` | `dashboard`, `profiles/pending`, `profiles/store`, `system/i18n`, `system/log`, `system/restart`, `system/shell`, `tabs/controls_tab` (`unsaved`) |
 | `widgets/server_fix.rs` | `dashboard/known_errors`, `dashboard/repair`, `system/i18n`, `system/shell`, `tabs/dashboard_tab` |
@@ -416,6 +422,7 @@ Wenn ich mit deinem Rechner verbunden bin, lese ich die Dateien selbst. Sonst sc
 | Texte ändern oder neue Texte | `locales/en.json`, `de.json`, `fr.json` (immer alle drei) |
 | Sprache / Übersetzung technisch | `logic/system/i18n.rs`, `src/tabs/settings_tab.rs`, `ui/lang.slint`, `ui/tabs/settings.slint` |
 | Renderer (GPU/Software) | `logic/system/renderer.rs`, `src/tabs/settings_tab.rs`, `ui/tabs/settings.slint` |
+| Größe der Oberfläche | `logic/system/scale.rs`, `src/main.rs`, `src/tabs/settings_tab.rs`, `ui/tabs/settings.slint`, `scale_…` in `locales/*.json` |
 | Tray / Minimieren / Schließen | `logic/system/tray.rs`, `src/widgets/tray.rs`, `src/tabs/settings_tab.rs`, `ui/tabs/settings.slint`, `src/main.rs` |
 | VR-Backup | `logic/system/vr_backup.rs`, `src/tabs/settings_tab.rs` (`setup_backup`, `run_backup`), `ui/tabs/settings.slint`, `locales/*.json` |
 | Performance-Setup, WLAN-Energiesparen | `logic/performance/*`, `src/widgets/performance.rs`, `ui/widgets/performance.slint`, `ui/tabs/settings.slint`, `locales/*.json` (`perf_*`) |
@@ -423,6 +430,7 @@ Wenn ich mit deinem Rechner verbunden bin, lese ich die Dateien selbst. Sonst sc
 | WayVR-Design | `logic/tools/wayvr_design.rs`, `src/widgets/wayvr_design.rs`, `ui/widgets/wayvr_design.slint`, `assets/wayvr_preview.jpg` |
 | Audio (Mikrofon, Ton in VR) | `logic/audio/*`, `src/widgets/audio.rs`, `ui/widgets/audio.slint`, `locales/*.json` (`audio_*`) |
 | Einrichtung beim ersten Start | `logic/first_run/*`, `src/widgets/first_run.rs`, `ui/widgets/first_run.slint`, `locales/*.json` (`first_run_*`). Neuer Schritt: `Page` in `progress.rs`, `open` in `first_run.rs`, Seite in `first_run.slint` |
+| Hinweis auf `yakuda-connect-bin` | `logic/system/ready_made.rs`, `src/widgets/ready_made.rs`, `ui/widgets/ready_made.slint`, `packaging/aur-bin/PKGBUILD`, `locales/*.json` (`ready_made_*`) |
 | Frage zu xrizer | `logic/system/xrizer_ask.rs`, `src/widgets/xrizer_ask.rs`, `ui/widgets/xrizer_ask.slint`, `locales/*.json` (`xrizer_ask_*`) |
 | App-Profile, App zurücksetzen | `logic/profiles/*`, `logic/system/restart.rs`, `src/widgets/profiles.rs`, `ui/widgets/profiles.slint`, `ui/app-window.slint` (`ProfileSwitch`), `locales/*.json` (`profiles_*`, `reset_*`) |
 | Neue Einstellung, die nicht ins Profil gehört | `logic/profiles/snapshot.rs` (`GLOBAL_KEYS`), beim Zurücksetzen behalten: `logic/profiles/reset.rs` (`KEPT`) |

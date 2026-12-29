@@ -12,6 +12,7 @@ PLACES = (
     ("Cargo.toml", r'^version = "([^"]+)"', "-"),
     ("Cargo.lock", r'^name = "yakuda-connect"\nversion = "([^"]+)"', "-"),
     ("packaging/aur/PKGBUILD", r"^pkgver=(\S+)", "_"),
+    ("packaging/aur-bin/PKGBUILD", r"^pkgver=(\S+)", "_"),
     ("core/main.py", r'^APP_VERSION = "v([^"]+)"', "-"),
     ("README.md", r"badge/Version-v([0-9A-Za-z._]+?)-[0-9a-f]{6}", "_"),
 )
