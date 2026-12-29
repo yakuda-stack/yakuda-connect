@@ -10,7 +10,7 @@ Up to version 1.6.3 yakuda-connect was written in Python. Those changes are in [
 #### 🇩🇪 Deutsch
 
 * **VR-Mikro und VR-Kopfhörer sind jetzt Standard.** Verbindet sich die Brille, stellt die App Mikrofon und Ton von selbst auf WiVRn um. Hast du in Einstellungen → Audio etwas anderes gewählt, bleibt das so.
-* **Neu: Größe der Oberfläche.** In Einstellungen → Sprache & Darstellung von 50 bis 200 %. „Auto“ nimmt wie bisher die Größe deines Desktops. Gilt nach einem Neustart der App. **Danke an BarkBarklington für die Idee!**
+* **Neu: Größe der Oberfläche.** In Einstellungen → Sprache & Darstellung von 50 bis 200 %. „Auto“ nimmt wie bisher die Größe deines Desktops. Gilt nach einem Neustart der App. **Danke für die Idee aus der Community!**
 * **WayVR startet mit dem VR-Ton:** Programme mit „⚡ zuerst“ im Autostart starten, sobald VR-Mikro und VR-Kopfhörer da sind, statt eine feste Zeit zu warten.
 * **Mods starten auch mit eigenen Startparametern.** Bisher verschwand „In VR spielen“, sobald Proton oder die Startparameter von der Empfehlung abwichen. Jetzt bleibt der Knopf da, und „Optimieren“ steht daneben. Gilt für Cyberpunk 2077, Portal, Portal 2, Left 4 Dead 2 und Dead Space.
 * **Deine Startparameter bleiben:** „Optimieren“ ergänzt die empfohlenen und lässt deine eigenen stehen.
@@ -21,7 +21,7 @@ Up to version 1.6.3 yakuda-connect was written in Python. Those changes are in [
 #### 🇬🇧 English
 
 * **VR microphone and VR headphones are now the default.** When the headset connects, the app switches microphone and sound to WiVRn by itself. If you chose something else in Settings → Audio, it stays that way.
-* **New: size of the interface.** In Settings → Language & rendering from 50 to 200 %. "Auto" uses the size of your desktop, as before. Applies after restarting the app. **Thanks to BarkBarklington for the idea!**
+* **New: size of the interface.** In Settings → Language & rendering from 50 to 200 %. "Auto" uses the size of your desktop, as before. Applies after restarting the app. **Thanks to the community for the idea!**
 * **WayVR starts with the VR sound:** programs marked "⚡ first" in the autostart start as soon as the VR microphone and VR headphones are there, instead of waiting for a fixed time.
 * **Mods start with your own launch options too.** Until now "Play in VR" disappeared as soon as Proton or the launch options differed from the recommendation. Now the button stays, with "Optimize" next to it. Applies to Cyberpunk 2077, Portal, Portal 2, Left 4 Dead 2 and Dead Space.
 * **Your launch options stay:** "Optimize" adds the recommended ones and keeps your own.
