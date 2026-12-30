@@ -159,6 +159,10 @@ Status of the Rust rewrite / Stand des Rust-Umbaus · Version 0.1.0 · 2026-12-0
   - [x] Version 2.0.1 prepared (2026-12-28): versions, changelog, highlights, comparison and code map
 - [x] Step M8 (2026-12-28): own launch options no longer block a mod. New state `Optional` for steps, "Play in VR" stays, yellow "Optimize" next to it; `must_have` in `modding.json` for options that are required (Left 4 Dead 2: `-insecure`). Version 2.0.2
   - [ ] M8 to be tested by yakuda: Cyberpunk with own launch options
+- [x] Step M9 (2026-12-30, after a sketch): rear-view mirror VR-RearView for Cyberpunk 2077 as an extra (`logic/mods/rearview.rs`, `RearviewPopup` in `ui/widgets/addons.slint`): one-time question, loads missing helper mods, updates also on the card of the Modding page. Tested with an imitated Steam and GitHub. Version 2.0.3
+  - [ ] M9 to be tested by yakuda: install, update and remove with the real game
+- [x] Autostart (2026-12-30): programs marked "first" start right when the headset connects, as in Python; the app recognizes its own server after being reopened (`is_ours`)
+  - [ ] to be tested by yakuda: WayVR with a real headset
 - [x] Size of the interface (2026-12-29, wish from the community, after a sketch): `logic/system/scale.rs`, row "Size (%)" in Settings → Language & rendering, 50 to 200 %, applies after a restart
 - [x] One-time note about `yakuda-connect-bin` (2026-12-29, yakuda's wish): `logic/system/ready_made.rs`, only for the normal AUR package and only once the AUR has the new one
 - [x] M6 bug (2026-12-23): Cyberpunk crashed at "Start in VR". The Proton environment had an old Microsoft C++ runtime (14.28), the mod needs 14.40 or newer. New step "Update the Microsoft C++ runtime" (Protontricks, `vcrun2022`)
@@ -672,6 +676,10 @@ Status of the Rust rewrite / Stand des Rust-Umbaus · Version 0.1.0 · 2026-12-0
   - [x] Version 2.0.1 vorbereitet (28.12.2026): Versionen, Changelog, Highlights, Vergleich und Code-Karte
 - [x] Schritt M8 (28.12.2026): Eigene Startparameter sperren einen Mod nicht mehr. Neuer Zustand `Optional` für Schritte, „In VR spielen“ bleibt, daneben gelb „Optimieren“; `must_have` in `modding.json` für Startparameter, die Pflicht sind (Left 4 Dead 2: `-insecure`). Version 2.0.2
   - [ ] M8 von yakuda testen: Cyberpunk mit eigenen Startparametern
+- [x] Schritt M9 (30.12.2026, nach Skizze): Rückspiegel VR-RearView für Cyberpunk 2077 als Zusatz (`logic/mods/rearview.rs`, `RearviewPopup` in `ui/widgets/addons.slint`): einmalige Frage, lädt fehlende Hilfsmods, Updates auch auf der Karte der Modding-Seite. Mit nachgestelltem Steam und GitHub getestet. Version 2.0.3
+  - [ ] M9 von yakuda testen: installieren, aktualisieren und entfernen mit dem echten Spiel
+- [x] Autostart (30.12.2026): Programme mit „zuerst“ starten direkt beim Verbinden der Brille, wie in Python; die App erkennt ihren eigenen Server nach dem Neuöffnen (`is_ours`)
+  - [ ] von yakuda testen: WayVR mit echter Brille
 - [x] Größe der Oberfläche (29.12.2026, Wunsch aus der Community, nach Skizze): `logic/system/scale.rs`, Zeile „Größe (%)“ in Einstellungen → Sprache & Darstellung, 50 bis 200 %, gilt nach einem Neustart
 - [x] Einmaliger Hinweis auf `yakuda-connect-bin` (29.12.2026, Wunsch von yakuda): `logic/system/ready_made.rs`, nur beim normalen AUR-Paket und erst, wenn das neue im AUR liegt
 - [x] M6-Fehler (23.12.2026): Cyberpunk stürzte bei „Start in VR“ ab. In der Proton-Umgebung lag eine alte Microsoft-C++-Laufzeit (14.28), der Mod braucht 14.40 oder neuer. Neuer Schritt „Microsoft-C++-Laufzeit aktualisieren“ (Protontricks, `vcrun2022`)

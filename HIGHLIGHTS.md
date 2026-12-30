@@ -2,6 +2,18 @@
 
 Highlights der Python-Version 1.x: [legacy/HIGHLIGHTS.md](legacy/HIGHLIGHTS.md) · Highlights of the Python version 1.x: [legacy/HIGHLIGHTS.md](legacy/HIGHLIGHTS.md)
 
+### 🚀 v2.0.3 — 2026-12-30
+
+#### 🇩🇪 Deutsch
+
+* **Rückspiegel für Cyberpunk 2077:** Mein Mod VR-RearView zeigt im Auto auf einem Tablet, was hinter dir ist, ohne Raytracing. Die App fragt, ob du ihn willst, installiert alles Nötige und hält ihn aktuell.
+* **WayVR startet sofort**, sobald die Brille verbunden ist. Außerdem startet der Autostart jetzt auch, wenn du die App bei laufendem Server neu geöffnet hast.
+
+#### 🇬🇧 English
+
+* **Rear-view mirror for Cyberpunk 2077:** my mod VR-RearView shows what is behind you on a tablet in the car, without ray tracing. The app asks whether you want it, installs everything it needs and keeps it up to date.
+* **WayVR starts right away** when the headset connects. Autostart now also works if you reopened the app while the server was running.
+
 ### 🚀 v2.0.2 — 2026-12-29
 
 #### 🇩🇪 Deutsch

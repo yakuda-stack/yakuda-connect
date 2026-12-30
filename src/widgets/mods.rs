@@ -1,7 +1,8 @@
 use crate::logic::games::covers;
 use crate::logic::mods::list::{self, Step};
 use crate::logic::mods::mods_list::{self, Mod};
-use crate::logic::mods::{mod_updates as updates, own_links, zip_mod};
+use crate::logic::mods::mod_updates::{self as updates, ModUpdate};
+use crate::logic::mods::own_links;
 use crate::logic::profiles::lock;
 use crate::logic::system::{i18n, shell};
 use crate::logic::tools::{appimage, catalog, icons, launch, status, steam};
@@ -104,8 +105,9 @@ pub fn refresh_rows(ui: &MainWindow) {
     let weak = ui.as_weak();
     std::thread::spawn(move || {
         let apps: Vec<String> = steam::installed_apps().into_iter().map(|app| app.appid).collect();
-        let infos: Vec<Info> = list::mods().iter().filter(|entry| list::listed(&entry.appid)).map(|entry| read(entry, apps.contains(&entry.appid))).collect();
-        let launchers: Vec<Info> = list::launchers().iter().map(|entry| read(entry, entry.tool.as_deref().is_some_and(list::tool_installed))).collect();
+        let updates = updates::available();
+        let infos: Vec<Info> = list::mods().iter().filter(|entry| list::listed(&entry.appid)).map(|entry| read(entry, apps.contains(&entry.appid), &updates)).collect();
+        let launchers: Vec<Info> = list::launchers().iter().map(|entry| read(entry, entry.tool.as_deref().is_some_and(list::tool_installed), &updates)).collect();
         for tool in list::launchers().iter().filter_map(|entry| catalog::find(&entry.appid)) {
             appimage::refresh_desktop_file(tool);
         }
@@ -149,7 +151,7 @@ fn fits(row: &ModRow, filter: i32) -> bool {
     }
 }
 
-fn read(entry: &'static Mod, installed: bool) -> Info {
+fn read(entry: &'static Mod, installed: bool, updates: &[ModUpdate]) -> Info {
     let steps = if installed { list::steps(&entry.appid) } else { Vec::new() };
     let open = steps.iter().position(Step::blocks);
     Info {
@@ -162,14 +164,12 @@ fn read(entry: &'static Mod, installed: bool) -> Info {
         step: open.unwrap_or_default() + 1,
         steps: steps.len(),
         step_key: open.map(|open| steps[open].key).unwrap_or_default(),
-        update: if installed { update_text(&entry.appid) } else { String::new() },
+        update: if installed { update_text(&entry.appid, updates) } else { String::new() },
     }
 }
 
-fn update_text(appid: &str) -> String {
-    let have = zip_mod::version(appid);
-    let version = updates::of(appid, &have).filter(|_| zip_mod::installed(appid));
-    version.map(|version| format!("{have} → {version}")).unwrap_or_default()
+fn update_text(appid: &str, updates: &[ModUpdate]) -> String {
+    updates.iter().filter(|update| update.appid == appid).map(ModUpdate::change).collect::<Vec<_>>().join(" · ")
 }
 
 fn row(info: &Info) -> ModRow {
@@ -248,7 +248,11 @@ fn run(ui: &MainWindow, appid: &str, action: &str) {
     let Some(entry) = list::find(appid) else { return; };
     match (action, entry.tool.as_deref()) {
         ("open", _) => mod_setup::show(ui, appid),
-        ("update", _) => mod_setup::update(ui, appid),
+        ("update", _) => {
+            if !mod_updates::update_game(ui, appid) {
+                mod_setup::update(ui, appid);
+            }
+        }
         (list::OPTIMIZE, _) => mod_setup::optimize(ui, appid),
         ("play", _) => vr_check::before_start(ui, appid, &entry.name, move |ui| play(ui, entry)),
         ("store", _) => {

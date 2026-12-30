@@ -1,7 +1,7 @@
 // Games.slint
 import { Button, LineEdit, ScrollView, Spinner } from "std-widgets.slint";
 import { Lang } from "../lang.slint";
-import { AddonAskPopup, AddonsLogic } from "../widgets/addons.slint";
+import { AddonAskPopup, AddonsLogic, RearviewPopup } from "../widgets/addons.slint";
 import { AddGameLogic, AddGamePopup, AddGameSteamPopup, HiddenGamesPopup, OwnGamePopup } from "../widgets/add_game.slint";
 import { LeftoversLink, LeftoversLogic, LeftoversPopup } from "../widgets/leftovers.slint";
 import { AllBackupsLogic, AllBackupsPopup, BackupsButton } from "../widgets/all_backups.slint";
@@ -581,6 +581,8 @@ export component GamesTab {
     if ModSetupLogic.cyberpunk-tip : CyberpunkTipPopup { }
 
     if AddonsLogic.ask != "" : AddonAskPopup { }
+
+    if AddonsLogic.rearview-open : RearviewPopup { }
 
     if GameBackupLogic.start-first : StartFirstPopup { }
 

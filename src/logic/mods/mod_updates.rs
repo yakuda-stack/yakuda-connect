@@ -18,6 +18,11 @@ impl ModUpdate {
     pub fn id(&self) -> String {
         if self.addon.is_empty() { self.appid.clone() } else { format!("{}/{}", self.appid, self.addon) }
     }
+
+    pub fn change(&self) -> String {
+        let change = format!("{} → {}", self.have, self.version);
+        ADDONS.iter().find(|addon| addon.key == self.addon).map_or(change.clone(), |addon| format!("{} {change}", addon.name))
+    }
 }
 
 pub fn check() -> bool {

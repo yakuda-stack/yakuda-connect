@@ -3,7 +3,7 @@ use crate::logic::mods::mod_updates::{self, ModUpdate};
 use crate::logic::mods::{addons, zip_mod};
 use crate::logic::system::i18n;
 use crate::widgets::mods;
-use crate::{AddonsLogic, GameSettingsLogic, MainWindow, ModSetupLogic, ModUpdateRow, ModUpdatesLogic, ModsLogic};
+use crate::{AddonsLogic, GameSettingsLogic, MainWindow, ModSetupLogic, ModUpdateRow, ModUpdatesLogic, ModsLogic, ProtonLogic};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::time::Duration;
 
@@ -50,6 +50,23 @@ pub fn show(ui: &MainWindow) {
             ui.global::<ModUpdatesLogic>().set_rows(ModelRc::new(VecModel::from(rows)));
         });
     });
+}
+
+pub fn update_game(ui: &MainWindow, appid: &str) -> bool {
+    let logic = ui.global::<ModUpdatesLogic>();
+    let addon = format!("{appid}/");
+    let ids: Vec<String> = logic.get_rows().iter().map(|row| row.id.into()).filter(|id: &String| id == appid || id.starts_with(&addon)).collect();
+    if !ids.iter().any(|id| id.starts_with(&addon)) {
+        return false;
+    }
+    let proton = ui.global::<ProtonLogic>();
+    if !proton.get_busy() {
+        proton.set_status("".into());
+        proton.set_finished(false);
+    }
+    proton.set_open(true);
+    run(ui, ids);
+    true
 }
 
 fn row(update: &ModUpdate) -> ModUpdateRow {

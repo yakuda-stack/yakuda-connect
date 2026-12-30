@@ -7,4 +7,4 @@ pub mod server;
 pub mod session;
 pub mod usb;
 pub mod usb_connect;
-pub use server::{exited_early, is_own, is_running, log_path, start, stop};
+pub use server::{exited_early, is_own, is_ours, is_running, log_path, start, stop};

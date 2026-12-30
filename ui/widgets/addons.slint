@@ -2,6 +2,7 @@ import { Button } from "std-widgets.slint";
 import { Lang } from "../lang.slint";
 import { FoldHead } from "fold.slint";
 import { SiteButton } from "info_tip.slint";
+import { UpdateButton } from "mod_updates.slint";
 import { Popup } from "popup.slint";
 import { Theme } from "../theme.slint";
 
@@ -24,8 +25,12 @@ export global AddonsLogic {
     in-out property <int> mood: 0;
     in-out property <string> ask;
     in-out property <string> ask-text;
+    in-out property <bool> rearview-open: false;
+    in-out property <bool> rearview-started: false;
     callback run(string, string);
     callback answer(bool);
+    callback answer-rearview(bool);
+    callback refresh();
 }
 
 component Hint inherits Text {
@@ -90,12 +95,21 @@ component AddonBox inherits Rectangle {
             }
         }
 
-        if addon.installed : VerticalLayout {
+        if addon.installed && addon.update : VerticalLayout {
+            alignment: center;
+
+            UpdateButton {
+                text: "⬆ " + t("games_proton_update_btn");
+                enabled: !root.busy;
+                clicked => { AddonsLogic.run(addon.key, "update"); }
+            }
+        }
+
+        if addon.installed && !addon.update : VerticalLayout {
             alignment: center;
 
             Button {
-                text: "⬆";
-                primary: addon.update;
+                text: "↻";
                 enabled: !root.busy;
                 clicked => { AddonsLogic.run(addon.key, "update"); }
             }
@@ -197,6 +211,126 @@ export component AddonAskPopup inherits Popup {
             text: Lang.tr("tools_install_btn", Lang.revision);
             primary: true;
             clicked => { AddonsLogic.answer(true); }
+        }
+    }
+}
+
+component RearviewText inherits VerticalLayout {
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    alignment: start;
+    spacing: 8px;
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+
+        Text {
+            text: "VR-RearView";
+            color: Theme.text-strong;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+
+        SiteButton {
+            clicked => { AddonsLogic.run("vr-rearview", "site"); }
+        }
+    }
+
+    Text {
+        text: t("addons_rearview_text");
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+
+    for point in ["addons_rearview_adjust", "addons_rearview_off", "addons_rearview_car", "addons_rearview_cost"] : Text {
+        text: "• " + t(point);
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+}
+
+component RearviewPicture inherits Rectangle {
+    width: 320px;
+    height: 217px;
+    border-radius: 6px * Theme.roundness;
+    clip: true;
+
+    Image {
+        width: 100%;
+        height: 100%;
+        source: @image-url("../../assets/rearview.jpg");
+        image-fit: cover;
+    }
+}
+
+export component RearviewPopup inherits Popup {
+    property <bool> narrow: root.width < 680px;
+
+    pure function t(key: string) -> string {
+        Lang.tr(key, Lang.revision)
+    }
+
+    title: t("addons_rearview_title");
+    box-width: min(740px, root.width - 32px);
+
+    if !narrow : HorizontalLayout {
+        spacing: 16px;
+
+        VerticalLayout {
+            alignment: start;
+
+            RearviewPicture { }
+        }
+
+        RearviewText {
+            horizontal-stretch: 1;
+        }
+    }
+
+    if narrow : RearviewText { }
+
+    Rectangle {
+        height: 1px;
+        background: Theme.inner;
+    }
+
+    if !AddonsLogic.rearview-started : Hint {
+        text: t("addons_rearview_helpers") + "\n" + t("addons_rearview_later");
+    }
+
+    if AddonsLogic.rearview-started && AddonsLogic.status != "" : Text {
+        text: AddonsLogic.status;
+        color: AddonsLogic.mood == 1 ? #a3be8c : AddonsLogic.mood == 2 ? Theme.danger : Theme.accent;
+        wrap: word-wrap;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: end;
+
+        if !AddonsLogic.rearview-started : Button {
+            text: t("addons_rearview_no");
+            clicked => { AddonsLogic.answer-rearview(false); }
+        }
+
+        if !AddonsLogic.rearview-started : Button {
+            text: t("addons_rearview_yes");
+            primary: true;
+            clicked => { AddonsLogic.answer-rearview(true); }
+        }
+
+        if AddonsLogic.rearview-started && AddonsLogic.busy : Button {
+            text: t("tools_cancel");
+            clicked => { AddonsLogic.run("", "cancel"); }
+        }
+
+        if AddonsLogic.rearview-started && !AddonsLogic.busy : Button {
+            text: t("mods_cp_tip_ok");
+            primary: true;
+            clicked => { AddonsLogic.rearview-open = false; }
         }
     }
 }

@@ -145,7 +145,7 @@ fn cleanup_script(groups: &[u32], kills: &[String]) -> String {
     script
 }
 
-fn start_time(pid: u32) -> Option<u64> {
+pub fn start_time(pid: u32) -> Option<u64> {
     let stat = fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
     stat.rsplit_once(')')?.1.split_whitespace().nth(19)?.parse().ok()
 }

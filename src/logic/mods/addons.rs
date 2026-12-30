@@ -2,7 +2,7 @@ use crate::logic::games::prefix::Prefix;
 use crate::logic::games::registry;
 use crate::logic::mods::game_files::{self, GameFiles};
 use crate::logic::mods::zip_mod::{self, CYBERPUNK, Release};
-use crate::logic::mods::{jedi, list};
+use crate::logic::mods::{jedi, list, rearview};
 use crate::logic::tools::appimage;
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File};
@@ -44,7 +44,8 @@ pub struct Addon {
     ending: &'static str,
 }
 
-pub static ADDONS: [Addon; 3] = [
+pub static ADDONS: [Addon; 4] = [
+    Addon { key: rearview::KEY, name: "VR-RearView", author: "yakuda-stack", site: "https://github.com/yakuda-stack/VR-RearView", repo: "yakuda-stack/VR-RearView", asset: "vr-rearview", ending: ".zip" },
     Addon { key: CAS, name: "OpenXR CAS", author: "elliotttate", site: "https://github.com/elliotttate/OpenXR-CAS", repo: "elliotttate/OpenXR-CAS", asset: "win64", ending: ".zip" },
     Addon { key: TOOLKIT, name: "VR Performance Toolkit", author: "fholger", site: "https://github.com/fholger/vrperfkit", repo: "fholger/vrperfkit", asset: "vrperfkit", ending: ".zip" },
     Addon { key: OPTISCALER, name: "OptiScaler", author: "OptiScaler-Team", site: "https://github.com/optiscaler/OptiScaler", repo: "optiscaler/OptiScaler", asset: "optiscaler", ending: ".7z" },
@@ -97,6 +98,9 @@ pub fn has_upscaler(appid: &str) -> bool {
 }
 
 fn fits(appid: &str, key: &str, files: &GameFiles) -> bool {
+    if key == rearview::KEY {
+        return rearview::fits(appid);
+    }
     if jedi::is(appid) {
         return false;
     }
@@ -116,7 +120,7 @@ pub fn installed(appid: &str, key: &str) -> bool {
     there && if key == CAS {
         registry::value(&read(prefix.machine_registry()), LAYER_KEY, LAYER_VALUE).is_some()
     } else {
-        registry::value(&read(prefix.registry()), OVERRIDES, stem(&record.dll)).is_some()
+        record.dll.is_empty() || registry::value(&read(prefix.registry()), OVERRIDES, stem(&record.dll)).is_some()
     }
 }
 
@@ -130,7 +134,12 @@ pub fn used() -> Vec<(String, &'static str, String)> {
 }
 
 pub fn latest(key: &str) -> Result<String, &'static str> {
-    newest(ADDONS.iter().find(|addon| addon.key == key).ok_or("addons_failed")?).map(|release| release.version)
+    let addon = ADDONS.iter().find(|addon| addon.key == key).ok_or("addons_failed")?;
+    newest(addon.repo, addon.asset, addon.ending).map(|release| release.version)
+}
+
+pub fn known(appid: &str, key: &str) -> bool {
+    load(appid, key).is_some()
 }
 
 pub fn folder(appid: &str, key: &str) -> Option<PathBuf> {
@@ -147,7 +156,15 @@ pub fn install(appid: &str, key: &str, report: &dyn Fn(u64)) -> Result<(), &'sta
     let addon = ADDONS.iter().find(|addon| addon.key == key).ok_or("addons_failed")?;
     let files = game_files::inspect(appid).filter(|files| !files.anti_cheat && fits(appid, key, files)).ok_or("addons_not_fitting")?;
     let prefix = Prefix::find(appid).filter(Prefix::ready).ok_or("addons_start_first")?;
-    let release = newest(addon)?;
+    let old = load(appid, key).unwrap_or_default();
+    let mut releases = vec![newest(addon.repo, addon.asset, addon.ending)?];
+    if key == rearview::KEY {
+        let game = list::game_dir(appid).ok_or("addons_not_fitting")?;
+        let ours: Vec<PathBuf> = old.files.iter().map(|file| file.path.clone()).collect();
+        for helper in rearview::needed(&game, &ours)? {
+            releases.push(newest(helper.repo, helper.asset, addon.ending)?);
+        }
+    }
 
     let work = home().join(CACHE).join(format!("{appid}-{key}"));
     let _ = fs::remove_dir_all(&work);
@@ -155,29 +172,42 @@ pub fn install(appid: &str, key: &str, report: &dyn Fn(u64)) -> Result<(), &'sta
     fs::create_dir_all(&unpacked).map_err(|_| "mods_zip_download_failed")?;
     let archive = work.join("archive");
     zip_mod::start();
-    let result = zip_mod::load(&release, &archive, report)
-    .and_then(|()| unpack(&archive, addon.ending, &unpacked))
+    let count = releases.len() as u64;
+    let result = releases
+    .iter()
+    .zip(0u64..)
+    .try_for_each(|(release, index)| {
+        zip_mod::load(release, &archive, &|percent| report((index * 100 + percent) / count))?;
+        unpack(&archive, addon.ending, &unpacked)
+    })
     .and_then(|()| {
-        let old = load(appid, key).unwrap_or_default();
         let (base, dll, plan) = plan(appid, key, &files, &prefix, &unpacked, &old)?;
-        put(appid, key, Record { version: release.version.clone(), base, dll, files: Vec::new() }, &old, &plan)?;
+        put(appid, key, Record { version: releases[0].version.clone(), base: base.clone(), dll, files: Vec::new() }, &old, &plan)?;
+        if key == rearview::KEY {
+            rearview::remove_old_scripts(&base, &plan.iter().map(|(_, to)| to.clone()).collect::<Vec<_>>());
+        }
         switch(key, &prefix, &load(appid, key).unwrap_or_default().dll, true).map_err(|_| "addons_registry_failed")
     });
     let _ = fs::remove_dir_all(work);
     result
 }
 
-fn newest(addon: &Addon) -> Result<Release, &'static str> {
-    let releases = appimage::github(&format!("https://api.github.com/repos/{}/releases?per_page=30", addon.repo)).map_err(|_| "games_proton_no_answer")?;
+fn newest(repo: &str, asset: &str, ending: &str) -> Result<Release, &'static str> {
+    let releases = appimage::github(&format!("https://api.github.com/repos/{repo}/releases?per_page=30")).map_err(|_| "games_proton_no_answer")?;
     zip_mod::pick_by(&releases, &|name| {
         let name = name.to_lowercase();
-        name.contains(addon.asset) && name.ends_with(addon.ending) && !["pdb", "symbol", "debug", "source"].iter().any(|word| name.contains(word))
+        name.contains(asset) && name.ends_with(ending) && !["pdb", "symbol", "debug", "source"].iter().any(|word| name.contains(word))
     })
     .ok_or("mods_zip_no_release")
 }
 
 pub fn remove(appid: &str, key: &str) -> Result<bool, &'static str> {
-    let record = load(appid, key).ok_or("addons_failed")?;
+    let mut record = load(appid, key).ok_or("addons_failed")?;
+    if key == rearview::KEY && rearview::others_need_helpers(&record.base) {
+        let base = record.base.clone();
+        record.files.retain(|file| rearview::is_own(&base, &file.path));
+        record.dll = String::new();
+    }
     if let Some(prefix) = Prefix::find(appid).filter(Prefix::ready) {
         switch(key, &prefix, &record.dll, false).map_err(|_| "addons_registry_failed")?;
     }
@@ -195,6 +225,18 @@ fn plan(appid: &str, key: &str, files: &GameFiles, prefix: &Prefix, unpacked: &P
     let relative = |path: &Path| path.strip_prefix(unpacked).map(Path::to_path_buf).unwrap_or_default();
     let find = |name: &str| all.iter().find(|path| file_name(path).eq_ignore_ascii_case(name)).cloned().ok_or("mods_zip_wrong_package");
     match key {
+        rearview::KEY => {
+            let game = list::game_dir(appid).ok_or("addons_not_fitting")?;
+            if !rearview::complete(&game, unpacked) {
+                return Err("mods_zip_wrong_package");
+            }
+            let mut plan: Plan = all.iter().map(|path| (path.clone(), zip_mod::real_path(&game, &relative(path).to_string_lossy()))).collect();
+            plan.sort_by_key(|(from, _)| *from != unpacked.join(rearview::ARCHIVE));
+            let registry = fs::read(prefix.registry()).unwrap_or_default();
+            let set = !old.dll.is_empty() || registry::value(&registry, OVERRIDES, stem(rearview::LOADER)).is_none();
+            let dll = if set && rearview::has_loader(&game, unpacked) { rearview::LOADER.into() } else { String::new() };
+            Ok((game, dll, plan))
+        }
         CAS => {
             let base = prefix.drive_c().join(LAYER_DIR);
             let mut plan = vec![(find(LAYER_DLL)?, base.join(LAYER_DLL)), (find(LAYER_JSON)?, base.join(LAYER_JSON))];
@@ -260,12 +302,12 @@ fn put(appid: &str, key: &str, mut record: Record, old: &Record, plan: &Plan) ->
         }
         let original = match known {
             Some(file) => file.original.clone(),
-            None if there => {
+            None if there && !(key == rearview::KEY && rearview::is_own(&record.base, to)) => {
                 let name = format!("{index}-{}", file_name(to));
                 fs::copy(to, originals.join(&name)).map_err(failed)?;
                 Some(name)
             }
-            None => None,
+            _ => None,
         };
         let keep = there && is_config(to);
         let size = fs::metadata(if keep { to } else { from }).map_err(failed)?.len();
@@ -326,6 +368,9 @@ fn take_back(record: &Record, store: &Path) -> io::Result<bool> {
 }
 
 fn switch(key: &str, prefix: &Prefix, dll: &str, on: bool) -> io::Result<()> {
+    if key != CAS && dll.is_empty() {
+        return Ok(());
+    }
     let (path, section, name, value) = if key == CAS {
         (prefix.machine_registry(), LAYER_KEY, LAYER_VALUE, "dword:00000000")
     } else {

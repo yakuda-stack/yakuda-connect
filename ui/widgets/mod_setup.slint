@@ -688,7 +688,10 @@ export component CyberpunkTipPopup inherits Popup {
         Button {
             text: t("mods_cp_tip_ok");
             primary: true;
-            clicked => { ModSetupLogic.cyberpunk-tip = false; }
+            clicked => {
+                ModSetupLogic.cyberpunk-tip = false;
+                AddonsLogic.refresh();
+            }
         }
     }
 }

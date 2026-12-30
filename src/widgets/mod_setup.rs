@@ -3,7 +3,7 @@ use crate::logic::autostart::process_watch;
 use crate::logic::games::{backup, dead_space, my_games, prefix, steam_config};
 use crate::logic::mods::list::{self, State, Step};
 use crate::logic::mods::snapshot::{self, Reason, Snapshot};
-use crate::logic::mods::{cpp_runtime, jedi, mod_updates, zip_mod};
+use crate::logic::mods::{addons as extras, cpp_runtime, jedi, mod_updates, rearview, zip_mod};
 use crate::logic::system::{i18n, shell};
 use crate::logic::tools::{status, steam};
 use crate::tabs::games_tab;
@@ -555,6 +555,9 @@ fn change(task: &Task) -> Outcome {
         }
         _ => {
             let before = snapshot::before(appid).ok_or("mods_remove_failed")?;
+            if extras::known(appid, rearview::KEY) {
+                extras::remove(appid, rearview::KEY)?;
+            }
             let changed = snapshot::remove_mod(appid).map_err(|_| "mods_remove_failed")?;
             if !snapshot::restore_settings(appid, &before) {
                 return Err("mods_settings_failed");

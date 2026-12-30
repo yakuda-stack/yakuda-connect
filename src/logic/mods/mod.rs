@@ -6,5 +6,6 @@ pub mod list;
 pub mod mod_updates;
 pub mod mods_list;
 pub mod own_links;
+pub mod rearview;
 pub mod snapshot;
 pub mod zip_mod;

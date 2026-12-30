@@ -4,6 +4,7 @@ use crate::logic::autostart::remote::{self, Role};
 use crate::logic::autostart::{process_watch, runner};
 use crate::logic::config::settings;
 use crate::logic::dashboard::{self, session::{self, Link}};
+use crate::logic::system::log;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
@@ -23,13 +24,14 @@ const MAX_GAP: u64 = 60;
 const DEFAULT_DELAY: u64 = 5;
 const DEFAULT_GAP: u64 = 3;
 const TICK: Duration = Duration::from_secs(1);
+#[allow(dead_code)]
 const AUDIO_LIMIT: Duration = Duration::from_secs(10);
 const DISCONNECT_GRACE: Duration = Duration::from_secs(15);
 const TRIGGER_GRACE: Duration = Duration::from_secs(3);
 const OVERLAYS: [&str; 2] = ["wayvr", "wlx-overlay-s"];
-const EARLY_EXIT: Duration = Duration::from_secs(10);
-const RETRY_WAIT: Duration = Duration::from_secs(4);
-const MAX_RETRIES: u32 = 6;
+const EARLY_EXIT: Duration = Duration::from_secs(20);
+const RETRY_WAIT: Duration = Duration::from_secs(1);
+const MAX_RETRIES: u32 = 15;
 
 static LAUNCHED: AtomicBool = AtomicBool::new(false);
 static VR_INSTANT: AtomicBool = AtomicBool::new(false);
@@ -55,6 +57,7 @@ struct Retry {
     tries: u32,
 }
 
+#[allow(dead_code)]
 #[derive(Clone, Copy)]
 enum VrAudio {
     Both,
@@ -64,6 +67,7 @@ enum VrAudio {
 }
 
 impl VrAudio {
+    #[allow(dead_code)]
     fn now() -> VrAudio {
         if !devices::available() {
             return VrAudio::Unknown;
@@ -235,11 +239,10 @@ fn start_vr() -> Option<&'static str> {
     let delay = Duration::from_secs(start_delay());
     let mut key = None;
     if !instant.is_empty() && !VR_INSTANT.load(Ordering::SeqCst) {
-        if !first_ready(waited, delay, VrAudio::now()) {
-            return None;
-        }
         VR_INSTANT.store(true, Ordering::SeqCst);
-        if runner::start_all(&instant) > 0 {
+        let count = runner::start_all(&instant);
+        log::info(format!("Autostart: headset is there, {count} first program(s) started"));
+        if count > 0 {
             key = Some("dashboard_autostart_auto_started");
             *lock_retries() = instant.into_iter().filter(is_overlay).map(|app| Retry { app, started: Instant::now(), gone_since: None, tries: 0 }).collect();
         }
@@ -249,12 +252,16 @@ fn start_vr() -> Option<&'static str> {
     }
     *lock_vr_ready() = None;
     LAUNCHED.store(true, Ordering::SeqCst);
-    if runner::start_all_staggered(&timed, Duration::from_secs(gap())) == 0 {
+    let count = runner::start_all_staggered(&timed, Duration::from_secs(gap()));
+    if count > 0 {
+        log::info(format!("Autostart: {count} more program(s) started"));
+    } else {
         return key;
     }
     Some("dashboard_autostart_auto_started")
 }
 
+#[allow(dead_code)]
 fn first_ready(waited: Duration, delay: Duration, audio: VrAudio) -> bool {
     match audio {
         VrAudio::Both => true,
@@ -286,6 +293,7 @@ fn retry_overlays() {
             return false;
         }
         retry.tries += 1;
+        log::info(format!("Autostart: {} closed right away, attempt {}", retry.app.name, retry.tries));
         retry.gone_since = None;
         retry.started = Instant::now();
         runner::start_group(&group, std::slice::from_ref(&retry.app));
@@ -416,7 +424,7 @@ pub fn rule_group(id: u64) -> String {
 }
 
 fn allowed() -> bool {
-    HOST.load(Ordering::SeqCst) || dashboard::is_own() || (external_enabled() && !remote::alive(Role::Host))
+    HOST.load(Ordering::SeqCst) || dashboard::is_own() || ((dashboard::is_ours() || external_enabled()) && !remote::alive(Role::Host))
 }
 
 fn gone_too_long() -> bool {
@@ -435,7 +443,7 @@ fn gone_too_long() -> bool {
 }
 
 fn switched_off() -> bool {
-    restart_on_poweroff_enabled() && dashboard::is_own() && session::stale_session()
+    restart_on_poweroff_enabled() && dashboard::is_ours() && session::stale_session()
 }
 
 #[cfg(test)]

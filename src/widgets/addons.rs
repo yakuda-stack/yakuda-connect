@@ -1,11 +1,11 @@
 use crate::logic::games::{prefix, steam_config};
 use crate::logic::mods::addons::{self, ADDONS, CAS, OPTISCALER, Offer};
-use crate::logic::mods::{mod_updates as updates, zip_mod};
+use crate::logic::mods::{mod_updates as updates, rearview, zip_mod};
 use crate::logic::system::{i18n, shell};
 use crate::widgets::game_settings::{self, CACHYOS, Mood};
-use crate::widgets::mod_updates;
+use crate::widgets::{mod_updates, mods};
 use crate::{AddonRow, AddonsLogic, GameSettingsLogic, MainWindow, ModSetupLogic};
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 pub fn setup(ui: &MainWindow) {
     let logic = ui.global::<AddonsLogic>();
@@ -24,6 +24,24 @@ pub fn setup(ui: &MainWindow) {
         logic.set_ask("".into());
         if yes {
             install(&ui, &key);
+        }
+    });
+
+    let weak = ui.as_weak();
+    logic.on_refresh(move || {
+        let Some(ui) = weak.upgrade() else { return; };
+        refresh(&ui);
+    });
+
+    let weak = ui.as_weak();
+    logic.on_answer_rearview(move |yes| {
+        let Some(ui) = weak.upgrade() else { return; };
+        let logic = ui.global::<AddonsLogic>();
+        rearview::asked();
+        logic.set_rearview_started(yes);
+        logic.set_rearview_open(yes);
+        if yes {
+            install(&ui, rearview::KEY);
         }
     });
 }
@@ -49,12 +67,23 @@ fn refresh(ui: &MainWindow) {
     std::thread::spawn(move || {
         let offers = addons::offers(&appid);
         let upscaler = addons::has_upscaler(&appid);
+        let ask = rearview::should_ask(&appid);
         let _ = weak.upgrade_in_event_loop(move |ui| {
             if self::appid(&ui) != appid {
                 return;
             }
             let logic = ui.global::<AddonsLogic>();
-            logic.set_rows(ModelRc::new(VecModel::from(offers.list.iter().map(row).collect::<Vec<_>>())));
+            let setup = ui.global::<ModSetupLogic>();
+            if ask && setup.get_open() && !setup.get_busy() && !setup.get_cyberpunk_tip() && setup.get_ask().is_empty() {
+                logic.set_rearview_started(false);
+                logic.set_rearview_open(true);
+            }
+            let first = logic.get_rows().row_count() == 0;
+            let rows: Vec<AddonRow> = offers.list.iter().map(row).collect();
+            if first && rows.iter().any(|row| row.update) {
+                logic.set_open(true);
+            }
+            logic.set_rows(ModelRc::new(VecModel::from(rows)));
             logic.set_anti_cheat(offers.anti_cheat);
             logic.set_upscaler(upscaler);
             game_settings::upscaler_known(&ui, &appid);
@@ -97,7 +126,7 @@ fn run(ui: &MainWindow, key: &str, action: &str) {
 fn install(ui: &MainWindow, key: &str) {
     let key = key.to_string();
     let weak = ui.as_weak();
-    let done = if key == CAS { "addons_done_cas" } else if key == OPTISCALER { "addons_done_optiscaler" } else { "addons_done_vrperfkit" };
+    let done = if key == rearview::KEY { "addons_done_vr_rearview" } else if key == CAS { "addons_done_cas" } else if key == OPTISCALER { "addons_done_optiscaler" } else { "addons_done_vrperfkit" };
     work(ui, "mods_zip_searching", move |appid| {
         let report = |percent: u64| {
             let _ = weak.upgrade_in_event_loop(move |ui| set_status(&ui, i18n::tr("mods_zip_loading").replace("{n}", &percent.to_string()), Mood::Info));
@@ -134,6 +163,7 @@ fn work(ui: &MainWindow, running: &str, job: impl FnOnce(&str) -> Result<String,
             }
             refresh(&ui);
             mod_updates::show(&ui);
+            mods::refresh_rows(&ui);
         });
     });
 }

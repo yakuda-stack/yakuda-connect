@@ -36,7 +36,8 @@ Explanations for parts that are not obvious at first sight. Claude leaves no com
 - Fällt die Bedingung vorher weg, wird die Zeit auf `None` gesetzt – beim nächsten Mal beginnt die Wartezeit von vorn.
 
 ### `step_vr` / `start_vr` – „Sofort starten“
-- Seit 29.12.2026: Programme mit dem Haken starten, sobald `wivrn.sink` und `wivrn.source` da sind (`VrAudio`, `first_ready`). Die Wartezeit gilt für sie nicht. WiVRn legt beide erst an, wenn die Sitzung mit der Brille steht, das ist also ein besseres Zeichen als eine feste Zeit.
+- Seit 30.12.2026: Programme mit dem Haken starten im selben Moment, in dem die Brille verbunden ist, wie in der Python-Version. Ist die VR-Sitzung noch nicht bereit, fängt `retry_overlays` das ab. Die nächsten beiden Punkte gelten nicht mehr. `VrAudio`, `first_ready` und `AUDIO_LIMIT` sind nur noch da, falls man es wieder braucht.
+- 29.12.2026: Programme mit dem Haken starten, sobald `wivrn.sink` und `wivrn.source` da sind (`VrAudio`, `first_ready`). Die Wartezeit gilt für sie nicht. WiVRn legt beide erst an, wenn die Sitzung mit der Brille steht, das ist also ein besseres Zeichen als eine feste Zeit.
 - Fehlt nur das Mikrofon (z. B. in der Brille aus) oder gibt es kein `pactl`, zählt die normale Wartezeit. Kommt gar kein VR-Ton, geht es nach Wartezeit + 10 Sekunden (`AUDIO_LIMIT`) trotzdem los.
 - Die normalen Programme starten nie vor denen mit Haken.
 - `VR_INSTANT` verhindert, dass die Programme mit Haken bei derselben Verbindung ein zweites Mal gestartet werden. Beim Trennen setzt `step_vr` es zurück.
@@ -44,6 +45,7 @@ Explanations for parts that are not obvious at first sight. Claude leaves no com
 
 ### `retry_overlays` – WayVR startet zu früh
 - `session::link()` meldet die Brille, sobald die Netzwerkverbindung steht. Die OpenXR-Sitzung von WiVRn kann etwas später bereit sein. WayVR findet dann keine Brille und beendet sich.
+- Neuer Versuch 1 Sekunde nach dem Ende, höchstens 15-mal (`RETRY_WAIT`, `MAX_RETRIES`). Läuft WayVR 20 Sekunden (`EARLY_EXIT`), gilt es als gestartet.
 - WayVR beendet sich dabei mit Code 0 („alles ok“). Der Fehler ist also nur daran zu erkennen, dass es sehr früh wieder weg ist.
 - Deshalb gilt das nur für die Namen in `OVERLAYS`: Ein eigenes Skript, das normal schnell fertig ist, soll nicht mehrmals laufen.
 - `forget_retry` wird beim ▶/■-Knopf aufgerufen, damit ein von Hand beendetes WayVR nicht wieder aufgeht.
@@ -53,6 +55,11 @@ Explanations for parts that are not obvious at first sight. Claude leaves no com
 - Beim Stoppen zählt die Regel deshalb schon als „gestartet“ (`launched || instant_done`).
 - Läuft die Gruppe beim ersten Erfüllen schon (von Hand mit ▶ gestartet), übernimmt der Wächter sie nur und startet nichts dazu.
 - Die übrigen Programme kommen mit `add_group_staggered` dazu – das stoppt die Gruppe vorher nicht, sonst würden die Sofort-Programme wieder beendet.
+
+### `allowed` – wessen Server ist das?
+- `dashboard::is_own` kennt nur den Server, den genau diese laufende App gestartet hat. Nach einem Neustart der App ist das vergessen.
+- `dashboard::is_ours` (in `logic/dashboard/server.rs`) schaut zusätzlich in `~/.cache/yakuda-connect-rust/server.started`: Dort stehen PID und Startzeit des Servers. Beides zusammen gehört nur zu einem Prozess, eine später neu vergebene PID passt also nicht.
+- Läuft der Terminal-Modus (`Role::Host`), startet nur er die Programme, sonst kämen sie doppelt.
 
 ## `src/logic/system/exit_guard.rs`
 
@@ -560,6 +567,28 @@ Explanations for parts that are not obvious at first sight. Claude leaves no com
 - Wine nimmt normalerweise seine eigene `winmm.dll`. Der Eintrag `native,builtin` in der `user.reg` sagt: erst die aus dem Spielordner. So müssen die Startparameter nicht geändert werden, denn `WINEDLLOVERRIDES` benutzt dort oft schon der VR-Mod, und ein zweiter Eintrag würde den ersten überschreiben.
 - OptiScaler heißt deshalb `winmm.dll` (sonst `version.dll` oder `wininet.dll`) und nicht `dxgi.dll`. Der Cyberpunk-VR-Mod verträgt keine zweite `dxgi.dll`.
 - OpenXR CAS ist ein OpenXR-Layer. Es steht in der `system.reg` unter `ApiLayers\\Implicit`, dort sucht der OpenXR-Loader danach.
+
+### `switch` ohne DLL
+- Ist `dll` leer, gibt es nichts umzustellen (Rückspiegel, wenn RED4ext schon vorher eingerichtet war).
+
+## `src/logic/mods/rearview.rs`
+
+### `HELPERS` / `needed`
+- VR-RearView braucht vier Hilfsmods. `marker` ist die Datei, an der die App erkennt, ob einer schon da ist. Geladen wird nur, was fehlt oder was die App früher selbst installiert hat. Diese werden bei jedem Update mit erneuert.
+- RED4ext lädt über `bin/x64/winmm.dll`. Hat OptiScaler diesen Namen schon, bricht die App ab, ohne etwas zu ändern (`addons_loader_taken`). Andersherum geht es: Ist RED4ext zuerst da, nimmt OptiScaler `version.dll`.
+
+### `should_ask` / `asked`
+- Gefragt wird genau einmal (`rearview_asked` in den Einstellungen) und nur, wenn der VR-Mod da ist, das Spiel einmal lief und der Rückspiegel nicht schon von Hand installiert wurde.
+
+### `is_own` / `remove_old_scripts`
+- Eine von Hand installierte Version wird übernommen: Sie zählt nicht als Original und kommt beim Entfernen nicht zurück.
+- redscript übersetzt alles im Ordner. Skripte, die es in der neuen Version nicht mehr gibt, müssen deshalb weg, sonst gibt es Fehler beim Start.
+
+### `others_need_helpers`
+- Liegen noch andere Mods im Spiel, bleiben die Hilfsmods und der Registry-Eintrag beim Entfernen da. Danach gehören sie dem Nutzer.
+
+### Entfernen zusammen mit dem VR-Mod
+- `change` in `src/widgets/mod_setup.rs` entfernt zuerst den Rückspiegel. Seine Skripte rufen Funktionen vom VR-Port auf, ohne ihn meldet das Spiel einen Skript-Fehler.
 
 ## `src/logic/mods/game_files.rs`
 

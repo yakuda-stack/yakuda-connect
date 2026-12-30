@@ -8,9 +8,9 @@ What can the Python version do, what can the Rust version do, and where do they 
 
 ---
 
-## 📌 Aktueller Stand / Current state — 2026-12-29
+## 📌 Aktueller Stand / Current state — 2026-12-30
 
-**Python v1.6.3** (letzte Python-Version / last Python version) · **Rust v2.0.2** (bereit zum Release / ready for release)
+**Python v1.6.3** (letzte Python-Version / last Python version) · **Rust v2.0.3** (bereit zum Release / ready for release)
 
 ### 🇩🇪 Deutsch
 
@@ -129,6 +129,7 @@ What can the Python version do, what can the Rust version do, and where do they 
 | Games-Tab: Warnung, wenn ein Spiel nur flach starten würde | – | ➕ |
 | Games-Tab: Übersicht aller Sicherungen, auch von gelöschten Spielen | – | ➕ |
 | Games-Tab: Zusätze (OpenXR CAS, VR Performance Toolkit, OptiScaler) | – | ➕ |
+| Games-Tab: Rückspiegel VR-RearView für Cyberpunk 2077 | – | ➕ |
 | Games-Tab: automatische Sicherungen abschaltbar | – | ➕ |
 | Games-Tab: Schalter für OptiScaler (Cyberpunk 2077 mit Proton-CachyOS) | – | ➕ |
 | Games-Tab: Favoriten | – | ➕ |
@@ -309,6 +310,7 @@ What can the Python version do, what can the Rust version do, and where do they 
 | Games tab: warning when a game would only start flat | – | ➕ |
 | Games tab: overview of all backups, also of removed games | – | ➕ |
 | Games tab: extras (OpenXR CAS, VR Performance Toolkit, OptiScaler) | – | ➕ |
+| Games tab: rear-view mirror VR-RearView for Cyberpunk 2077 | – | ➕ |
 | Games tab: automatic backups can be switched off | – | ➕ |
 | Games tab: switch for OptiScaler (Cyberpunk 2077 with Proton-CachyOS) | – | ➕ |
 | Games tab: favorites | – | ➕ |
@@ -375,6 +377,18 @@ What can the Python version do, what can the Rust version do, and where do they 
 ---
 
 ## 🕓 Verlauf / History
+
+### 2026-12-30 — Python v1.6.3 · Rust v2.0.3
+
+#### 🇩🇪 Deutsch
+
+* **Neu in Rust:** Rückspiegel VR-RearView für Cyberpunk 2077 als Zusatz, mit Frage nach der Installation, Hilfsmods und Updates.
+* **Rust holt auf:** WayVR startet wie in Python sofort beim Verbinden der Brille, auch wenn die App bei laufendem Server neu geöffnet wurde.
+
+#### 🇬🇧 English
+
+* **New in Rust:** rear-view mirror VR-RearView for Cyberpunk 2077 as an extra, with a question after the install, helper mods and updates.
+* **Rust is catching up:** WayVR starts right away when the headset connects, as in Python, even if the app was reopened while the server was running.
 
 ### 2026-12-29 — Python v1.6.3 · Rust v2.0.2
 

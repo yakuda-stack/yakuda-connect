@@ -4,7 +4,7 @@
 
 [![Discord](https://img.shields.io/badge/Join_Our_Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/ShNKvvZu74)
 [![Ko-fi](https://img.shields.io/badge/Support_me_on_Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/yakuda_)
-[![Version](https://img.shields.io/badge/Version-v2.0.2-81a1c1?style=for-the-badge)](https://github.com/yakuda-stack/yakuda-connect/releases)
+[![Version](https://img.shields.io/badge/Version-v2.0.3-81a1c1?style=for-the-badge)](https://github.com/yakuda-stack/yakuda-connect/releases)
 
 `yakuda-connect` lets you play PC VR games on Linux with a standalone headset (Meta Quest, Pico, …) over Wi-Fi or USB and takes care of the setup that would normally need the terminal.
 
@@ -55,10 +55,10 @@
 | 🛠️ | **Sets everything up** | WiVRn, xrizer and OpenComposite, firewall, network buffers and VR priority. It can also put the WiVRn app onto your headset by USB. |
 | 🎮 | **All your VR games in one place** | Covers, favorites, Proton versions, launch options, "Optimize all" and backups per game. |
 | 🕹️ | **Change controller buttons** | One view for OpenVR and OpenXR games ([xrBinder](https://gitlab.com/mittorn/xrBinder)): profiles, deadzone, tilting, turning with the stick, XR HOTAS. |
-| 🧩 | **Modding page** | Beat Saber, Portal 2, Left 4 Dead 2, Cyberpunk 2077, Dead Space, Jedi Academy, Jedi Outcast and X4, with a backup before each mod. Shows new mod versions and updates them with one click. Your own launch options are fine: "Play" stays, "Optimize" is only an offer. |
+| 🧩 | **Modding page** | Beat Saber, Portal 2, Left 4 Dead 2, Cyberpunk 2077, Dead Space, Jedi Academy, Jedi Outcast and X4, with a backup before each mod. Shows new mod versions and updates them with one click. For Cyberpunk 2077 also the rear-view mirror [VR-RearView](https://github.com/yakuda-stack/VR-RearView), if you want it. Your own launch options are fine: "Play" stays, "Optimize" is only an offer. |
 | 🧰 | **VR tools** | Install, update, start and remove WayVR, SlimeVR, VRCX and many more. Add your own from GitHub, the AUR or Flathub. |
-| ⚙️ | **Autostart** | Programs start when the headset connects or when a game runs, and close when it is gone. |
-| 🔊 | **Sound** | Microphone and output switch to the headset and back by themselves. WayVR starts as soon as they are there. |
+| ⚙️ | **Autostart** | Programs start as soon as the headset connects (WayVR first) or when a game runs, and close when it is gone. |
+| 🔊 | **Sound** | Microphone and output switch to the headset and back by themselves. |
 | 👤 | **Profiles** | Save, switch, lock, export and import all settings. |
 | 🎨 | **16 designs** | Your own colors and background picture too. |
 | ⌨️ | **Without a window** | `yc-help` lists the terminal commands. They save memory while you're in VR. |

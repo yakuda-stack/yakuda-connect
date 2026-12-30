@@ -5,6 +5,29 @@ Bis Version 1.6.3 war yakuda-connect in Python geschrieben. Diese Änderungen st
 Up to version 1.6.3 yakuda-connect was written in Python. Those changes are in [legacy/CHANGELOG.md](legacy/CHANGELOG.md). What differs between the two: [VERGLEICH.md](VERGLEICH.md).
 
 
+### 🚀 v2.0.3 — 2026-12-30
+
+#### 🇩🇪 Deutsch
+
+* **Neu: Rückspiegel für Cyberpunk 2077.** Mein eigener Mod [VR-RearView](https://github.com/yakuda-stack/VR-RearView) zeigt im Auto auf einem Tablet, was hinter dir ist, ganz ohne Raytracing.
+* **Kein Zwang:** Nach der Installation des VR-Mods fragt die App einmal, ob du ihn haben willst. Wer den VR-Mod schon hat, wird beim Öffnen von Cyberpunk im Modding-Reiter gefragt. Später geht es jederzeit unter „Zusätze“, und im Spiel kannst du ihn ausschalten.
+* **Alles dabei:** Die App lädt auch RED4ext, redscript, ArchiveXL und Mod Settings, wenn sie fehlen. Was schon da ist, bleibt unverändert.
+* **Updates für Zusätze auf der Modding-Seite:** Eine neue Version des Rückspiegels oder von OptiScaler steht jetzt auch auf der Karte des Spiels, „⬆ Aktualisieren“ nimmt alles zusammen.
+* **WayVR startet wieder sofort**, sobald die Brille verbunden ist, wie in der Python-Version: ohne Wartezeit und ohne auf den VR-Ton zu warten. Gilt für alle Programme mit „⚡ zuerst“ im Reiter „VR“. Schließt sich WayVR gleich wieder, weil die VR-Sitzung noch nicht bereit ist, versucht die App es jetzt nach 1 statt 4 Sekunden erneut.
+* **Behoben: Autostart startete gar nicht.** Hast du die App neu geöffnet, während der WiVRn-Server weiterlief, hielt sie ihn für extern gestartet. War „Auch bei extern gestartetem Server“ aus, startete dann kein Programm. Jetzt erkennt sie ihren eigenen Server wieder.
+* **Klarer Pfeil:** Bei „Zusätze“ erscheint der gelbe Knopf „⬆ Aktualisieren“ nur noch, wenn es ein Update gibt. Neu installieren heißt jetzt „↻“.
+
+#### 🇬🇧 English
+
+* **New: rear-view mirror for Cyberpunk 2077.** My own mod [VR-RearView](https://github.com/yakuda-stack/VR-RearView) shows what is behind you on a tablet in the car, no ray tracing needed.
+* **Your choice:** after installing the VR mod the app asks once whether you want it. If you already have the VR mod, it asks when you open Cyberpunk on the Modding page. Later you find it under "Extras" at any time, and you can turn it off in the game.
+* **Everything included:** the app also downloads RED4ext, redscript, ArchiveXL and Mod Settings if they are missing. What is already there stays unchanged.
+* **Updates for extras on the Modding page:** a new version of the mirror or of OptiScaler now also shows on the card of the game, "⬆ Update" takes everything together.
+* **WayVR starts right away again** as soon as the headset connects, as in the Python version: without a wait and without waiting for the VR sound. Applies to all programs marked "⚡ first" on the "VR" tab. If WayVR closes again because the VR session is not ready yet, the app now tries again after 1 second instead of 4.
+* **Fixed: autostart did not start at all.** If you reopened the app while the WiVRn server kept running, it took the server for an external one. With "Also when the server was started externally" turned off, no program started then. Now the app recognizes its own server.
+* **Clearer arrow:** under "Extras" the yellow button "⬆ Update" only appears when there is an update. Installing again is now "↻".
+
+
 ### 🚀 v2.0.2 — 2026-12-29
 
 #### 🇩🇪 Deutsch
